@@ -52,7 +52,7 @@ def parse_csv(body, source, now):
     return result
 
 
-def query(source, places, history=False):
+def query(source, places, history=False, minutes=0):
     if source in SENSORS:
         suffix = "7d" if history else "24h"
         return (
@@ -63,7 +63,8 @@ def query(source, places, history=False):
     params = {k: ",".join(f"{p['location'][k]:.2f}" for p in places) for k in ("latitude", "longitude")}
     params.update(
         timeformat="unixtime",
-        forecast_hours=36,
+        # Keep a full day visible until the next poll, allowing for hourly rounding.
+        forecast_hours=max(36, math.ceil(minutes / 60) + 25),
         hourly=",".join(v for k, v in FIELDS.items() if (k == "pm") == air),
     )
     if air:
@@ -109,6 +110,18 @@ def parse_forecast(body, places, source, now):
     return result
 
 
+def forecast_expiry(series):
+    """First uncovered hour across saved places, ignoring trailing empty slots."""
+
+    def expiry(slots):
+        for slot in reversed(slots):
+            if any(value is not None for key, value in slot.items() if key != "time"):
+                return slot["time"] + 3600
+        return 0
+
+    return min((expiry(slots) for slots in series.values()), default=0)
+
+
 def date_seconds(value):
     try:
         return int(parsedate_to_datetime(value).timestamp())
@@ -132,6 +145,7 @@ def unavailable(h, now):
     return bool(
         h.get("error")
         or not h.get("ok")
+        or ("valid_until" in h and now >= h["valid_until"])
         or now - h["ok"] >= period * 2
         or (h.get("published") and now - h["published"] > max(14400, 2 * period))
     )
@@ -144,7 +158,7 @@ class Client:
         self.blocked = {}
 
     async def fetch(self, source, places, health, now, history):
-        url, params = query(source, places, history)
+        url, params = query(source, places, history, health["minutes"])
         group = "firms" if source in SENSORS else "open-meteo"
         if self.blocked.get(group, 0) > now:
             health.update(due=self.blocked[group], error="Provider rate limit")
@@ -189,6 +203,7 @@ class Client:
                 )
             else:
                 parsed = parse_forecast(body, places, source, now)
+                health["valid_until"] = forecast_expiry(parsed)
             health.update(ok=now, error=None, errors=0, due=due)
             return parsed
         except (

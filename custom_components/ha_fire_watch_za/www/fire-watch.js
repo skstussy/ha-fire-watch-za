@@ -235,6 +235,15 @@ class FireWatch extends HTMLElement {
     clearInterval(this.playTimer);
     this.playing = false;
   }
+  schedulePlayback() {
+    clearInterval(this.playTimer);
+    // Keep the same overlapping observation windows at every speed.
+    this.playTimer = setInterval(() => {
+      const next = this.end + this.span * 75;
+      if (next >= this.data.now) this.stop();
+      this.playAt(next);
+    }, 700 / this.speed);
+  }
   playAt(t) {
     this.selected = null;
     this.cursor = Math.min(this.data.now, t);
@@ -274,7 +283,10 @@ class FireWatch extends HTMLElement {
       this.selected = null;
       this.render();
     }
-    if (el.id === "speed") this.speed = Number(el.value);
+    if (el.id === "speed") {
+      this.speed = Number(el.value);
+      if (this.playing) this.schedulePlayback();
+    }
     if (el.dataset.layer) {
       this.layers[el.dataset.layer] = el.checked;
       this.selected = null;
@@ -327,11 +339,7 @@ class FireWatch extends HTMLElement {
         this.selected = null;
         this.popup = false;
         if (this.end >= this.data.now) this.cursor = this.data.now - this.span * 3600 + this.span * 75;
-        this.playTimer = setInterval(() => {
-          const next = this.end + this.span * 75 * this.speed;
-          if (next >= this.data.now) this.stop();
-          this.playAt(next);
-        }, 700);
+        this.schedulePlayback();
       }
     } else if (["mute", "test", "clear", "refresh"].includes(a)) {
       if (this.data.demo) this.message = "Sample mode · no changes or messages sent";
@@ -517,7 +525,7 @@ class FireWatch extends HTMLElement {
          k,
          h,
        ]) => `<div class="list"><div class="row"><b>${features[k] || { weather: "Open-Meteo · Weather", air: "Open-Meteo · CAMS global" }[k]}</b>${h.failed ? warn(h.error || "Delayed") : ok("Current")}</div>
-   <p>Last attempted ${stamp(h.attempt)} · Validated ${stamp(h.ok)} · Published ${stamp(h.published)}</p><p>${h.calls || 0} calls · ${h.minutes} min interval · Next eligible ${stamp(h.due)}</p></div>`,
+   <p>Last attempted ${stamp(h.attempt)} · Validated ${stamp(h.ok)} · ${h.valid_until ? "Forecast expires " + stamp(h.valid_until) : "Published " + stamp(h.published)}</p><p>${h.calls || 0} calls · ${h.minutes} min interval · Next eligible ${stamp(h.due)}</p></div>`,
      )
      .join("")}
    ${!this.data.health.air ? "<p>Forecasts disabled. Enable under Configure → Data providers.</p>" : ""}<div class="divider">${external}</div></section>

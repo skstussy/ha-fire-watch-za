@@ -105,3 +105,37 @@ def test_authenticated_card_contract(browser):
         "commands.at(-1).revision===42 && document.querySelector('fire-watch-za').data.rows.length>0"
     )
     page.close()
+
+
+@pytest.mark.parametrize("speed", [1, 2, 4])
+@pytest.mark.parametrize("span", [24, 48, 168])
+def test_playback_visits_every_observation(browser, speed, span):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").wait_for()
+    result = page.evaluate(
+        """([speed, span]) => {
+        const card = document.querySelector("fire-watch-za");
+        card.click("tab:1");
+        card.click("span:"+span);
+        const example = card.data.rows[0];
+        card.data.rows = Array.from({length:span+1}, (_,i) =>
+            [card.data.now-i*3600, ...example.slice(1)]);
+        let advance, delay;
+        window.setInterval = (fn, ms) => { advance = fn; delay = ms; return 123; };
+        card.click("play");
+        const start = card.end;
+        card.change({id:"speed",value:speed,dataset:{}});
+        if (card.end !== start) throw Error("speed change moved cursor");
+        const seen = new Set();
+        for (let frame=0; frame<60; frame++) {
+            card.visible.forEach(r => seen.add(r[0]));
+            if (!card.playing) break;
+            advance();
+        }
+        return [seen.size,card.end===card.data.now,!card.playing,delay];
+    }""",
+        [speed, span],
+    )
+    page.close()
+    assert result == [span + 1, True, True, 700 / speed]

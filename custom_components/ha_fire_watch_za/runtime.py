@@ -5,7 +5,7 @@ from time import time
 
 from .const import DAY, DOMAIN, SENSORS
 from .model import decisions, merge, quiet, snapshot
-from .providers import unavailable
+from .providers import forecast_expiry, unavailable
 
 
 class Watch:
@@ -34,6 +34,9 @@ class Watch:
             if h.get("minutes") != interval and not h.get("error"):
                 h["due"] = h.get("ok", 0) + interval * 60
             h["minutes"] = interval
+            if k not in SENSORS and h.get("ok"):
+                # Also cover stored forecasts from versions without expiry metadata.
+                h["valid_until"] = forecast_expiry(self.forecasts.get(k, {}))
             if k in SENSORS and not self.history:
                 h["history"] = False
             if k in SENSORS and self.history and not h.get("history") and not h.get("error"):
@@ -114,7 +117,7 @@ class Watch:
             await self.save()
         await self.tick()
 
-    def evaluate(self, t, fresh):
+    def evaluate(self, t, fresh, imported):
         failed = {k for k, h in self.health.items() if unavailable(h, t)}
         results = {}
         events = {}
@@ -122,7 +125,7 @@ class Watch:
             self.mutes[key] = [m for m in self.mutes[key] if m[2] > t]
             snap, valid = snapshot(p, self.rows, self.forecasts, failed, t, self.mutes[key])
             results[key] = snap
-            events[key] = decisions(p, snap, valid, fresh, failed, self.states[key], t)
+            events[key] = decisions(p, snap, valid, fresh, failed, self.states[key], t, imported)
         return results, events
 
     async def tick(self, _now=None):
@@ -131,15 +134,15 @@ class Watch:
         async with self.lock:
             t = int(time())
             incoming = []
-            live = set()
-            repaired = set()
+            cutoffs = {}
             changed = False
             for source, h in self.health.items():
                 if self.closed:
                     return
                 if t < h.get("due", 0):
                     continue
-                baseline = not h.get("ok") or bool(h.get("error")) or t - h["ok"] > h["minutes"] * 120
+                previous = h.get("ok")
+                recovering = unavailable(h, t)
                 backfill = (
                     source in SENSORS
                     and self.history
@@ -153,10 +156,10 @@ class Watch:
                     continue
                 if source in SENSORS:
                     incoming.extend(content)
-                    if not baseline and not backfill and not unavailable(h, t):
-                        live.add(source)
-                    elif baseline or backfill:
-                        repaired.add(source)
+                    if previous and not unavailable(h, t):
+                        # A recovery file can contain both archive rows and new heat.
+                        # Ordinary polls still allow delayed satellite publication.
+                        cutoffs[source] = previous if recovering or backfill else 0
                 else:
                     self.forecasts[source] = content
             self.coverage = [item for item in self.coverage if item[0] >= t - 7 * DAY]
@@ -170,12 +173,16 @@ class Watch:
                 changed = True
             else:
                 new = []
-            fresh = {tuple(r[:4]) for r in new if r[3] in live}
+            fresh, imported = set(), set()
+            for row in new:
+                if t - row[0] > 21600:
+                    continue
+                target = fresh if row[0] > cutoffs.get(row[3], t) else imported
+                target.add(tuple(row[:4]))
             prior = str(self.states)
-            if repaired:
-                for state in self.states.values():
-                    state.pop("smoke", None)
-            self.snap, events = await self.hass.async_add_executor_job(self.evaluate, t, fresh)
+            self.snap, events = await self.hass.async_add_executor_job(
+                self.evaluate, t, fresh, imported
+            )
             if self.closed:
                 return
             messages = []

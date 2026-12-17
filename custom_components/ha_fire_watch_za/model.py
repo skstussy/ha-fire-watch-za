@@ -183,13 +183,18 @@ def snapshot(p, rows, forecasts, failed, t, mutes):
     return snap, valid
 
 
-def decisions(p, snap, valid, fresh, failed, state, t):
+def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
     """Return one edge per event. Establish baselines without alerting on first sync."""
     events = {}
     previous = state.setdefault("failed", sorted(failed))
     if newly_failed := set(failed) - set(previous):
         events["stale"] = "Data unavailable or delayed · " + ", ".join(sorted(newly_failed))
     state["failed"] = sorted(failed)
+    last = state.setdefault("last", {})
+
+    def ready(event):
+        return t - last.get(event, -DAY) >= p["cooldown"] * 60
+
     changes = [i for i in valid if tuple(i[0][:4]) in fresh and 0 <= t - i[0][0] <= 21600]
     if changes:
         r, d, b = min(changes, key=lambda i: i[1])
@@ -199,28 +204,32 @@ def decisions(p, snap, valid, fresh, failed, state, t):
     peak = snap["peak"]
     if peak is not None:
         above = peak >= p["threshold"]
-        if above and state.get("high") is False:
+        # Keep a suppressed crossing armed. Recheck live evidence after cooldown.
+        if above and state.get("high") is False and ready("particles"):
             events["particles"] = (
                 f"Regional PM2.5 forecast reaches {peak:.1f} µg/m³ within six hours. Source unknown."
             )
-        if "high" not in state or above or peak < 0.9 * p["threshold"]:
+        if "high" not in state or "particles" in events or peak < 0.9 * p["threshold"]:
             state["high"] = above
     smoke = snap["smoke"]
-    if smoke and state.get("smoke") is False:
+    if smoke and tuple(smoke["row"][:4]) in imported:
+        # A nearer archive row must not mask a simultaneous live match.
+        live = [item for item in valid if tuple(item[0][:4]) not in imported]
+        smoke = alignment(p, live, snap["hours"][:6], t)
+    if smoke and state.get("smoke") is False and ready("smoke"):
         events["smoke"] = (
             f"Possible smoke · heat {smoke['km']} km {compass(smoke['bearing'])} at {clock(smoke['row'][0])} SAST. "
             f"Wind from {compass(smoke['direction'])} at {smoke['wind']} km/h aligns {clock(smoke['start'])}–{clock(smoke['end'])} SAST. "
             + (f"Regional PM2.5 {smoke['pm']} µg/m³. " if smoke["pm"] is not None else "")
             + "Exposure unverified."
         )
-    if snap["possible"] is not None:
-        state["smoke"] = bool(smoke)
+    if snap["possible"] is not None and (not smoke or "smoke" not in state or "smoke" in events):
+        state["smoke"] = snap["possible"]
     if not state.get("ready"):
         state["ready"] = True
         return {}
-    last = state.setdefault("last", {})
     for key in list(events):
-        if t - last.get(key, -DAY) < p["cooldown"] * 60:
+        if not ready(key):
             del events[key]
         else:
             last[key] = t

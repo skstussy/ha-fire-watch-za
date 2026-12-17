@@ -9,7 +9,7 @@ import pytest
 import yaml
 
 from custom_components.ha_fire_watch_za import model as m
-from custom_components.ha_fire_watch_za.const import DOMAIN, EVENTS
+from custom_components.ha_fire_watch_za.const import DOMAIN, EVENTS, VERSION
 from custom_components.ha_fire_watch_za.providers import (
     Client,
     failure,
@@ -205,7 +205,9 @@ async def test_schedule_and_delivery(monkeypatch):
 
 def test_release_files():
     path = WWW.parent
-    assert json.loads((path / "manifest.json").read_text())["domain"] == DOMAIN
+    manifest = json.loads((path / "manifest.json").read_text())
+    assert manifest["domain"] == DOMAIN
+    assert manifest["version"] == VERSION
     assert set(yaml.safe_load((path / "triggers.yaml").read_text())) == set(EVENTS)
     assert (path / "translations/en.json").read_bytes() == (path / "strings.json").read_bytes()
     assert (ROOT / "hacs.json").is_file()
@@ -259,3 +261,123 @@ async def test_quiet_digest_and_no_history_alert():
         await watch.tick()
     assert watch.notify.await_count == 1
     assert "24 h" in watch.notify.call_args.args[1]
+
+
+def make_watch(fetch, data=None):
+    async def executor(fn, *args):
+        return fn(*args)
+
+    opts = dict(places=[P], history=True, forecast=True, firms=60, air=2880, weather=180)
+    watch = Watch(
+        SimpleNamespace(async_add_executor_job=executor),
+        SimpleNamespace(options=opts),
+        SimpleNamespace(blocked={}, fetch=fetch),
+        SimpleNamespace(async_save=AsyncMock()),
+        data or {},
+        NOW,
+        Mock(),
+    )
+    watch.notify = AsyncMock()
+    return watch
+
+
+@pytest.mark.parametrize("gap", [4500, 26 * 3600])
+async def test_recovery_separates_recent_heat_from_history(gap):
+    recovered = NOW + gap
+
+    async def fetch(k, places, h, t, history):
+        if k == "N20" and t == NOW + 3600:
+            h.update(error="HTTP 503", due=recovered)
+            return None
+        h.update(ok=t, due=t + 3600, history=True, error=None)
+        if k == "weather":
+            return {"home": [hour | {"time": hour["time"] + t - t % 3600 - NOW} for hour in hours()]}
+        if k == "air":
+            return {}
+        if k != "N20" or t < recovered:
+            return []
+        if t == recovered:
+            assert history == (gap > 86400)
+        return [
+            [recovered - 600, *ROW[1:]],
+            [NOW - 60, -30, 24.95, *ROW[3:]],
+            [recovered - 24000, *ROW[1:]],
+        ]
+
+    watch = make_watch(fetch)
+    with patch(
+        "custom_components.ha_fire_watch_za.runtime.time",
+        side_effect=[NOW, NOW + 3600, recovered, recovered + 3600],
+    ):
+        await watch.tick()
+        await watch.tick()
+        assert not watch.notify.called
+        await watch.tick()
+        assert len(watch.rows) == 3
+        watch.notify.assert_awaited_once()
+        assert "1 new heat" in watch.notify.call_args.args[1]
+        assert {a["event"] for a in watch.audit if a["time"] == recovered} == {"detection", "smoke"}
+        assert "9.6 km" in next(a["reason"] for a in watch.audit if a["event"] == "smoke")
+        await watch.tick()
+        watch.notify.assert_awaited_once()
+
+
+def test_import_alone_cannot_start_smoke_alert():
+    state = {"ready": True, "smoke": False}
+    snap, valid = m.snapshot(P, [ROW], {"weather": {"home": hours()}}, set(), NOW, [])
+    assert snap["possible"]
+    assert not m.decisions(P, snap, valid, set(), set(), state, NOW, {tuple(ROW[:4])})
+    assert not m.decisions(P, snap, valid, set(), set(), state, NOW + 300)
+
+
+@pytest.mark.parametrize("still_active", [True, False])
+def test_cooldown_rechecks_current_smoke_and_particles(still_active):
+    state = {}
+
+    def check(minutes, active):
+        forecast = hours(270 if active else 90, pm=42 if active else 12)
+        snap, valid = m.snapshot(P, [ROW], {"weather": {"home": forecast}}, set(), NOW, [])
+        return set(m.decisions(P, snap, valid, set(), set(), state, NOW + minutes * 60))
+
+    assert not check(0, False)
+    assert check(5, True) == {"smoke", "particles"}
+    assert not check(10, False)
+    assert not check(20, True)
+    state = json.loads(json.dumps(state))
+    assert not check(64, still_active)
+    assert check(65, still_active) == ({"smoke", "particles"} if still_active else set())
+    assert not check(130, still_active)
+
+
+async def test_air_forecast_horizon_and_expiration():
+    places = [P, P | {"id": "farm"}]
+    times = [NOW + i * 3600 for i in range(36)]
+
+    async def chunks(size):
+        yield json.dumps(
+            [{"hourly": {"time": times, "pm2_5": pm}} for pm in [[12] * 36, [25] * 35 + [None]]]
+        ).encode()
+
+    session = Mock()
+    session.get.return_value = AsyncMock()
+    session.get.return_value.__aenter__.return_value = SimpleNamespace(
+        headers={}, status=200, content=SimpleNamespace(iter_chunked=chunks)
+    )
+    h = {"minutes": 2880}
+    result = await Client(session, None).fetch("air", places, h, NOW, False)
+    assert result
+    assert session.get.call_args.kwargs["params"]["forecast_hours"] >= 73
+    assert not unavailable(h, NOW + 35 * 3600 - 1)
+    assert unavailable(h, NOW + 35 * 3600)
+    assert unavailable(h, NOW + 37 * 3600)
+
+
+def test_legacy_forecast_expires_before_next_poll():
+    data = dict(
+        points={"home": P["location"]},
+        forecasts={"air": {"home": hours(pm=40)}},
+        health={"air": dict(minutes=2880, ok=NOW, due=NOW + 48 * 3600)},
+    )
+    watch = make_watch(None, data)
+    assert not unavailable(watch.health["air"], NOW)
+    assert unavailable(watch.health["air"], NOW + 6 * 3600)

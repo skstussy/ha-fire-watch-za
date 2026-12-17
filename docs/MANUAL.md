@@ -1,6 +1,6 @@
 # Fire Watch ZA · User manual
 
-**Version 0.1.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 0.1.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
 
@@ -10,7 +10,7 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 ### From the local ZIP
 
-1. Extract `ha-fire-watch-za-0.1.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+1. Extract `ha-fire-watch-za-0.1.1.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
@@ -54,7 +54,7 @@ Use **Settings → Devices & services → Fire Watch ZA → Configure** to edit,
 
 ### Historical playback
 
-Choose **History** or select a range in the playback panel. Pick 24 hours, 48 hours or seven days. The bars count visible observations inside the active radius in 48 equal intervals. Drag the slider or step one interval at a time. Play at 1×, 2× or 4×. Each frame shows the preceding one, two or seven hours respectively for the three ranges. Time labels use SAST.
+Choose **History** or select a range in the playback panel. Pick 24 hours, 48 hours or seven days. The bars count visible observations inside the active radius in 48 equal intervals. Drag the slider or step one interval at a time. Play at 1×, 2× or 4×. Higher speeds shorten the time between frames and keep every observation window. Each frame shows the preceding one, two or seven hours respectively for the three ranges. Time labels use SAST.
 
 ![Seven-day playback with simulated retrieval history](history.png)
 
@@ -83,7 +83,7 @@ Register your phone through the Home Assistant Companion App and allow notificat
 
 | Visual trigger | When it fires |
 | --- | --- |
-| New nearby heat detection | New eligible pixels in an ordinary refresh are grouped once per location, with the nearest reading in the message. Observations over six hours old do not trigger this event. |
+| New nearby heat detection | New eligible pixels are grouped once per location, with the nearest reading in the message. Observations over six hours old do not trigger this event. |
 | Possible smoke nearby | An eligible wind alignment begins after a known non-match. |
 | Regional PM2.5 elevated | The six-hour peak reaches the threshold. The alert re-arms below 90% of the threshold. |
 | Provider delayed | Another enabled source enters a failed or delayed state. |
@@ -92,13 +92,15 @@ Create a visual automation using **Settings → Automations & scenes → Create 
 
 The **Alerts** panel records recent triggers during the current session, including those without phone delivery. Leave phone selections empty and do not attach outgoing automations to observe matches silently. The preview estimates detection messages from retained acquisition times, current mutes, radius, confidence, cooldown and quiet hours. It cannot reconstruct when an observation arrived or the forecast that was available then.
 
+The first sync establishes a silent baseline. After a source recovers, a previously unseen observation can trigger an alert if the satellite recorded it after the last successful check and within the past six hours. Older observations are retained for history. When smoke alignment or elevated PM2.5 returns during cooldown, Fire Watch checks again at the first scheduled evaluation after cooldown. It sends a single alert if current data still meets the criteria.
+
 A quiet-period digest combines still-relevant event categories on the first check after quiet hours. The integration stores cooldowns and observation identities locally across restarts. Each place is independent, so overlapping radii may alert the same phone for different places. A failed push is recorded as an error without automatic repeated delivery.
 
 An administrator can select a current observation and **Mute 1 km area for 24h**. This affects possible smoke and heat detection alerts for one saved place. A genuine new heat source within the area can also be muted. Markers, regional PM2.5 and source health remain visible. Use **Clear all mutes** to restore matching early. Up to 20 recent mutes are kept per place.
 
 ## Providers, privacy and troubleshooting
 
-- The initial history import uses three regional NASA files. Subsequent checks use recent files and conditional requests when available. Forecast requests batch saved locations. Default intervals are 60 minutes for NASA, 180 for weather and 720 for air quality. Configure up to four times these intervals. The local scheduler checks every five minutes, with jitter, cache directives and retry delays. **Check due** honours all cooldowns.
+- The initial history import uses three regional NASA files. Subsequent checks use recent files and conditional requests when available. Forecast requests batch saved locations and request enough hours to cover the polling interval plus a day. The Sources panel shows when the forecast runs out. The source becomes unavailable when coverage ends at any saved location, even if the next poll is due later. Default intervals are 60 minutes for NASA, 180 for weather and 720 for air quality. Configure up to four times these intervals. The local scheduler checks every five minutes, with jitter, cache directives and retry delays. **Check due** honours all cooldowns.
 - **Sources** shows last attempt, validation, publication when available, next eligible time and persisted local call counters. An HTTP error immediately degrades the affected provider. Two missed intervals also make a source unavailable. The NASA publication-age check uses the greater of four hours or two intervals. A successful contact never establishes a recent local overpass. Failed sources are excluded from fresh alert decisions, while cached observations can remain visible with a warning.
 - **Missing card** — restart after installing, refresh the frontend, clear the Companion App frontend cache if necessary, then search the card picker. A blank chart while sources are pending is expected. A disabled forecast source makes forecast-dependent controls unavailable.
 - **Missing map detail** — national terrain is local. Extra local detail is bundled for the Cape Town region. Enable street tiles for street-level context elsewhere. The tile host learns the visible area and IP. GWIS receives a fixed national extent and date. A blank or failed forecast layer has no risk meaning. Use the official SAWS link to check the national fire danger index.
