@@ -59,7 +59,18 @@ async def test_install_reload_remove(tmp_path):
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.state == ConfigEntryState.LOADED
             rt = entry.runtime_data
-            assert len(rt.entities) >= 10
+            assert {entity.key for entity in rt.entities} == {
+                "count",
+                "distance",
+                "bearing",
+                "status",
+                "frp",
+                "group_count",
+                "age",
+                "lag",
+                "six",
+                "checked",
+            }
             assert len(hass.states.async_entity_ids("binary_sensor")) >= 2
             assert rt.payload()["snap"][first_id(rt)]["count"] == 0
             pushed = []

@@ -56,7 +56,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 "trend",
             )
         )
-        and (key != "trend" or rt.places[p].get("local_pm"))
+        and (key != "trend" or p.get("local_pm"))
     ]
     async_add_entities(rt.entities)
 
