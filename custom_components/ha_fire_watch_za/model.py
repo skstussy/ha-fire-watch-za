@@ -389,6 +389,7 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         # A nearer archive row must not mask a simultaneous live match.
         live = [item for item in valid if tuple(item[0][:4]) not in imported]
         smoke = alignment(p, live, snap["hours"][:6], t)
+    snap["decision_smoke"] = smoke
     if smoke and state.get("smoke") is False and ready("smoke"):
         events["smoke"] = (
             f"Possible smoke · heat {smoke['km']} km {compass(smoke['bearing'])} at {clock(smoke['row'][0])} SAST. "

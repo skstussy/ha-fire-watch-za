@@ -430,7 +430,7 @@ def test_measurements_and_alert_rules():
     assert check(None)[0]["possible"] is None
     assert check([NOW - 600, 20])[0]["possible"] is False
     snap, events = check(reading)
-    assert snap["trend"] == "rising" and set(events) == {"smoke", "local"}
+    assert snap["trend"] == "rising" and set(events) == {"smoke", "local", "rising"}
     assert not check(reading)[1]
 
 

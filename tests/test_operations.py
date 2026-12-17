@@ -286,3 +286,46 @@ def test_named_hotspot_escalation(confidence, frp, muted):
     rule = [row[1], row[2], NOW + 60, "Farm", 5]
     assert m.muted([rule], (row, 1, 90), NOW) is muted
     assert not m.muted([rule], (row, 1, 90), NOW + 60)
+
+
+def test_recovered_smoke_evidence_uses_live_row():
+    old = [NOW - 3600, -30, 24.95, *ROW[3:]]
+    live = [NOW - 120, -30, 24.90, *ROW[3:]]
+    fresh = {tuple(live[:4])}
+    s, valid = m.snapshot(P, [old, live], {"weather": {"home": hours()}}, set(), NOW, [], fresh=fresh)
+    events = m.decisions(
+        P, s, valid, fresh, set(), {"ready": True, "smoke": False}, NOW, {tuple(old[:4])}
+    )
+    assert "9.6 km" in events["smoke"]
+    assert op.evidence(P, s)["smoke"]["row"] == live
+
+
+@pytest.mark.parametrize("peak,expected", [(17, False), (18, True), (24, True)])
+def test_first_measurable_rise(peak, expected):
+    w = make_watch(None)
+    for h in w.health.values():
+        h.update(ok=NOW, due=NOW + 20000)
+    for i, v in enumerate([8, 9, peak, peak + 1 if expected else peak]):
+        t = NOW + i * 300
+        _, events = w.evaluate(t, set(), set(), {"home": [t, v]})
+        assert ("rising" in events["home"]) == (expected and i == 2)
+
+
+async def test_digest_device_filters():
+    w = make_watch(None)
+    w.places["home"] = dict(
+        P, phones=["mobile_app_all", "mobile_app_zone", "mobile_app_off"], alerts=["detection", "zone"]
+    )
+    w.preferences = {"home": {"mobile_app_zone": "urgent", "mobile_app_off": "off"}}
+    w.states["home"] = {"pending": ["detection", "zone"], "ready": True}
+    w.rows = [ROW]
+    for h in w.health.values():
+        h.update(ok=NOW, due=NOW + 20000)
+    with patch("custom_components.ha_fire_watch_za.runtime.time", return_value=NOW):
+        await w.tick()
+    sent = {
+        phone: call.args[1] for call in w.notify.await_args_list for phone in call.args[0]["phones"]
+    }
+    assert sent["mobile_app_zone"] == "Earlier heat observation in a monitored zone"
+    assert "24 h" in sent["mobile_app_all"]
+    assert "mobile_app_off" not in sent

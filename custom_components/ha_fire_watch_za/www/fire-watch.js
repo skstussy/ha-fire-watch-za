@@ -512,7 +512,7 @@ class FireWatch extends HTMLElement {
       this.stop();this.tab=1;this.received=true;this.reconstruction=event;
       this.cursor=this.replayTime(event);
       this.span=this.retention*24;this.ensureHistory();this.selected=null;
-      const r=event.evidence.smoke?.row||event.evidence.point;
+      const r=this.eventPoint(event);
       if(r){this.map.focus(r[1],r[2],10.5);this.layers[r[3]]=true}
     }else if(["bookmark","ack","snooze"].includes(a)){
       if(!this.data.demo){this.read(a,{id:b});return true}
@@ -545,8 +545,13 @@ class FireWatch extends HTMLElement {
     }else return false;
     this.render();return true
   }
+  eventPoint(e){
+    const v=e.evidence;
+    return Object.keys(e.events).some(k=>["smoke","shift","window","approaching"].includes(k))
+      ? v.smoke?.row||v.point : v.point||v.smoke?.row;
+  }
   replayTime(e){
-    const r=e.evidence.smoke?.row||e.evidence.point;
+    const r=this.eventPoint(e);
     return Math.max(this.data.now-this.retention*86400,Math.min(this.data.now,r?.[this.received?7:0]??e.time))
   }
   briefing(){
@@ -574,7 +579,7 @@ class FireWatch extends HTMLElement {
   }
   evidencePanel(e){
     if(!e)return "";
-    const v=e.evidence,r=v.smoke?.row||v.point;
+    const v=e.evidence,r=this.eventPoint(e);
     return `<section class="card pad evidence">${title("Decision record","clock",warn(e.status))}
       <div class="caps">${stamp(e.time)} SAST</div>
       ${Object.entries(e.events).map(([k,val])=>`<div class="divider"><b>${names[k]}</b><p>${esc(val)}</p></div>`).join("")}

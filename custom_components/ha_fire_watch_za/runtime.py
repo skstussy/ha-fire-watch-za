@@ -32,6 +32,32 @@ def make_delta(old, new, revision):
     return dict(revision=revision, keep=keep, rows=new[: len(new) - shared])
 
 
+def summary_lines(p, snap, state, pending):
+    """Recheck each category after quiet hours, keeping device filters independent."""
+    lines = []
+    if set(pending) & {"smoke", "shift", "window", "approaching", "alignment"} and snap["smoke"]:
+        lines.append("Possible smoke")
+    if "particles" in pending and (snap["peak"] or 0) >= p["threshold"]:
+        lines.append("Elevated regional particles")
+    if "stale" in pending and state.get("failed"):
+        lines.append("Provider delayed")
+    if set(pending) & {"detection", "repeat", "closer"} and snap["count"]:
+        lines.append("Heat observed in the last 24 h")
+    if "local" in pending and (snap["local"] or 0) >= p.get("local_threshold", 35):
+        lines.append("Elevated household PM2.5")
+    if "restored" in pending and not state["failed"]:
+        lines.append("Providers available")
+    if "indoor" in pending and (snap["indoor"] or 0) >= p.get("indoor_limit", 35):
+        lines.append("Indoor PM2.5 elevated")
+    if "weather_watch" in pending and snap["fire_weather"]:
+        lines.append("Personal weather thresholds met")
+    if set(pending) & {"property", "zone", "area"} and snap["count"]:
+        lines.append("Earlier heat observation in a monitored zone")
+    if "station_lost" in pending and snap["station_missing"]:
+        lines.append("Weather station reading unavailable.")
+    return lines
+
+
 class Watch:
     def __init__(self, hass, entry, client, store, data, now, dispatch):
         self.dispatch = dispatch
@@ -316,7 +342,7 @@ class Watch:
                     self.snap[key]["snoozed"] = self.states[key]["snoozed"]
             target = entry[2] if len(entry) > 2 else None
             phones = self.places[key].get("phones", [])
-            label = f" · Device {phones.index(target) + 1}" if target in phones else ""
+            label = f" Â· Device {phones.index(target) + 1}" if target in phones else ""
             self.record(
                 t,
                 key,
@@ -363,7 +389,7 @@ class Watch:
                     "notify",
                     phone,
                     {
-                        "title": "Fire Watch ZA · " + p["name"],
+                        "title": "Fire Watch ZA Â· " + p["name"],
                         "message": message,
                         "data": {"actions": buttons},
                     },
@@ -399,7 +425,9 @@ class Watch:
             self.tested = t
             self.notification_error = False
             async with self.lock:
-                success = await self.notify(p, "Test notification · no incident reported by this test.")
+                success = await self.notify(
+                    p, "Test notification Â· no incident reported by this test."
+                )
                 await self.save()
             if not success:
                 raise ValueError
@@ -640,41 +668,7 @@ class Watch:
                 else:
                     pending = state.pop("pending", [])
                     snap = self.snap[key]
-                    digest = []
-                    if "smoke" in pending and snap["smoke"]:
-                        digest.append("Possible smoke")
-                    if "particles" in pending and (snap["peak"] or 0) >= p["threshold"]:
-                        digest.append("Elevated regional particles")
-                    if "stale" in pending and state.get("failed"):
-                        digest.append("Provider delayed")
-                    if "detection" in pending and snap["count"]:
-                        digest.append("Heat observed in the last 24 h")
-                    if "local" in pending and (snap["local"] or 0) >= p.get("local_threshold", 35):
-                        digest.append("Elevated household PM2.5")
-                    if (
-                        set(pending).intersection({"shift", "window"})
-                        and snap["smoke"]
-                        and "smoke" not in pending
-                    ):
-                        digest.append("Possible smoke")
-                    if (
-                        set(pending).intersection({"repeat", "closer"})
-                        and snap["count"]
-                        and "detection" not in pending
-                    ):
-                        digest.append("Heat observed in the last 24 h")
-                    if "restored" in pending and not state["failed"]:
-                        digest.append("Providers available")
-                    if "indoor" in pending and (snap["indoor"] or 0) >= p.get("indoor_limit", 35):
-                        digest.append("Indoor PM2.5 elevated")
-                    if "weather_watch" in pending and snap["fire_weather"]:
-                        digest.append("Personal weather thresholds met")
-                    if set(pending).intersection({"property", "zone", "area"}) and snap["count"]:
-                        digest.append("Earlier heat observation in a monitored zone")
-                    if "station_lost" in pending and snap["station_missing"]:
-                        digest.append("Weather station reading unavailable.")
-                    if set(pending).intersection({"approaching", "alignment"}) and snap["smoke"]:
-                        digest.append("Possible smoke")
+                    digest = summary_lines(p, snap, state, pending)
                     if digest or selected:
                         record["digest"] = digest
                         grouped = {}
@@ -685,15 +679,14 @@ class Watch:
                                 for k, v in selected.items()
                                 if mode == "all" or (mode == "urgent" and k in URGENT)
                             }
-                            lines = [
-                                *chosen.values(),
-                                *(
-                                    digest
-                                    if mode == "all"
-                                    or (mode == "urgent" and URGENT.intersection(pending))
-                                    else []
-                                ),
-                            ]
+                            filtered = (
+                                digest
+                                if mode == "all"
+                                else summary_lines(p, snap, state, URGENT.intersection(pending))
+                                if mode == "urgent"
+                                else []
+                            )
+                            lines = [*chosen.values(), *filtered]
                             if not lines:
                                 continue
                             remind = bool(

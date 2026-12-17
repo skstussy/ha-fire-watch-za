@@ -111,7 +111,7 @@ def extra_edges(s, state):
     for key, (value, message) in flags.items():
         if value is None:
             continue
-        if value and state.get(key) is False:
+        if value and state.get(key, key != "rising") is False:
             result[key] = message
         state[key] = value
     return result
@@ -200,6 +200,7 @@ def evidence(p, s):
         "end",
     )
     return dict(
+        smoke=s.get("decision_smoke", s.get("smoke")),
         rules={k: p[k] for k in keys if k in p},
         **{
             k: s.get(k)
@@ -210,7 +211,6 @@ def evidence(p, s):
                 "indoor",
                 "wind",
                 "direction",
-                "smoke",
                 "peak",
                 "support",
                 "point",
