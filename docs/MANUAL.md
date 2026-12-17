@@ -15,9 +15,9 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
 
-### Through HACS after publication
+### Through HACS
 
-Use **HACS → Custom repositories** to add the published repository as an **Integration**. Download it, restart Home Assistant and continue from step 2. Install using one method at a time. This build does not require a separate frontend download or manual dashboard resource. Local files alone do not create a GitHub release or a HACS listing.
+Use [Add to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) or open **HACS → Custom repositories** and add `https://github.com/skstussy/ha-fire-watch-za` as an **Integration**. Download Fire Watch ZA, restart Home Assistant and continue from step 2. Use one installation method at a time. The dashboard card is bundled and loads automatically.
 
 ## Choose your first place
 

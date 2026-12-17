@@ -1,6 +1,7 @@
 {
   "domain": "ha_fire_watch_za",
   "name": "Fire Watch ZA",
+  "categories": ["weather_alerts"],
   "codeowners": ["@skstussy"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "websocket_api"],

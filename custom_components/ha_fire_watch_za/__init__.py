@@ -9,6 +9,16 @@ from .providers import Client
 from .runtime import Watch
 
 
+def _validate_config(config):
+    """Only accept UI configuration. Keep the offline preview independent of Core."""
+    from homeassistant.helpers import config_validation as cv
+
+    return cv.config_entry_only_config_schema(DOMAIN)(config)
+
+
+CONFIG_SCHEMA = _validate_config
+
+
 async def async_setup(hass, config):
     import probatio as vol
     from homeassistant.components import websocket_api

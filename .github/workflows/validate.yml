@@ -16,7 +16,7 @@ jobs:
       - run: ruff check . && ruff format --check .
       - run: python -m pytest -q tests --ignore=tests/test_homeassistant.py
       - run: python tools/package.py
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: fire-watch-za
           path: dist/*
