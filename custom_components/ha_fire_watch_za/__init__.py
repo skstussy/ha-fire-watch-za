@@ -65,6 +65,13 @@ async def async_setup(hass, config):
         if not connection.user.is_admin:
             from homeassistant.auth.permissions.const import POLICY_READ
 
+            if any(
+                p.get("local_pm")
+                and not connection.user.permissions.check_entity(p["local_pm"], POLICY_READ)
+                for p in rt.places.values()
+            ):
+                connection.send_error(msg["id"], "unauthorized", "Household sensor access required")
+                return
             if not rt.entities or not all(
                 entity.entity_id
                 and connection.user.permissions.check_entity(entity.entity_id, POLICY_READ)
@@ -108,14 +115,15 @@ async def async_setup_entry(hass, entry):
         ids = {value for domain, value in device.identifiers if domain == DOMAIN}
         if ids and not ids.intersection(rt.places) and device.config_entries == {entry.entry_id}:
             registry.async_remove_device(device.id)
-    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor", "binary_sensor"])
+    entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", rt.phone_action))
     entry.async_on_unload(async_track_time_interval(hass, rt.tick, timedelta(minutes=5)))
     entry.async_create_background_task(hass, rt.tick(), NAME + " refresh")
     return True
 
 
 async def async_unload_entry(hass, entry):
-    if not await hass.config_entries.async_unload_platforms(entry, ["sensor"]):
+    if not await hass.config_entries.async_unload_platforms(entry, ["sensor", "binary_sensor"]):
         return False
     rt = hass.data.pop(DOMAIN)
     rt.closed = True

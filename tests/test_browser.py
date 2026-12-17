@@ -107,8 +107,8 @@ def test_authenticated_card_contract(browser):
     page.close()
 
 
-@pytest.mark.parametrize("speed", [1, 2, 4])
-@pytest.mark.parametrize("span", [24, 48, 168])
+@pytest.mark.parametrize("speed", [1, 2, 4, 8])
+@pytest.mark.parametrize("span", [24, 48, 168, 336, 720])
 def test_playback_visits_every_observation(browser, speed, span):
     page = browser.new_page()
     page.goto(build().as_uri())
@@ -139,3 +139,47 @@ def test_playback_visits_every_observation(browser, speed, span):
     )
     page.close()
     assert result == [span + 1, True, True, 700 / speed]
+
+
+@pytest.mark.parametrize("width", [320, 390, 1280])
+def test_release_features(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(4500)
+    page.goto(build().as_uri())
+
+    def click(action):
+        page.locator(f'[data-do="{action}"]').first.click()
+        assert page.locator(".frame").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+
+    page.locator(".drift").first.wait_for(state="attached")
+    assert page.locator(".stream").first.evaluate("e=>getComputedStyle(e).animationName") == "none"
+    click("expand")
+    assert page.locator(".wide").count()
+    click("expand")
+    click("tab:7")
+    click("group:0")
+    assert "FRP" in page.locator(".selected").inner_text()
+    click("tab:8")
+    assert page.locator(".hours .aligned").count() >= 2
+    click("tab:6")
+    assert page.locator(".estate").count() == 2
+    click("visit:1")
+    assert page.locator("#place").input_value() == "farm"
+    page.select_option("#place", "home")
+    click("tab:1")
+    click("span:720")
+    if width == 1280:
+        for ext in ("geojson", "csv"):
+            with page.expect_download() as download:
+                click("download:" + ext)
+            assert download.value.suggested_filename.endswith(ext)
+            assert "acquired_utc" in download.value.path().read_text()
+    click("pass:prev")
+    assert not page.locator(".drift").count()
+    assert "Saved conditions" in page.locator(".side").inner_text()
+    click("loop")
+    click("live")
+    assert not errors
+    page.close()

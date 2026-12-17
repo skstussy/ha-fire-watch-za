@@ -48,7 +48,13 @@ def parse_csv(body, source, now):
                 raise ValueError
         elif conf not in ("low", "nominal", "high"):
             raise ValueError
-        result.append([stamp, lat, lon, source, conf, r["satellite"], r["version"], now])
+        try:
+            frp = float(r.get("frp") or "nan")
+        except ValueError:
+            frp = None
+        if frp is not None and (not math.isfinite(frp) or frp < 0):
+            frp = None
+        result.append([stamp, lat, lon, source, conf, r["satellite"], r["version"], now, frp])
     return result
 
 
@@ -78,36 +84,46 @@ def parse_forecast(body, places, source, now):
     if isinstance(payload, dict):
         payload = [payload]
     result = {}
-    for p, record in zip(places, payload, strict=True):
-        series = record["hourly"]
-        slots = []
-        for i, stamp in enumerate(series["time"]):
-            if not isinstance(stamp, int) or (slots and stamp - slots[-1]["time"] != 3600):
-                raise ValueError
-            h = {"time": stamp}
-            for key, field in FIELDS.items():
-                if (source == "air") != (key == "pm"):
-                    continue
-                value = series[field][i]
-                if value is not None and (
-                    not math.isfinite(value)
-                    or not -100 <= value <= 10000
-                    or (key != "temperature" and value < 0)
-                    or (key == "direction" and value > 360)
-                    or (key == "humidity" and value > 100)
-                ):
-                    raise ValueError
-                h[key] = value
-            slots.append(h)
-        if (
-            not slots
-            or slots[0]["time"] > now
-            or slots[-1]["time"] < now + 5 * 3600
-            or not any(any(v is not None for k, v in h.items() if k != "time") for h in slots)
-        ):
-            raise ValueError
-        result[p["id"]] = slots
+    for place, record in zip(places, payload, strict=True):
+        try:
+            result[place["id"]] = _parse_record(record, source, now)
+        except ValueError, TypeError, KeyError, IndexError, OverflowError:
+            # A missing grid cell must not disable other locations in this batch.
+            continue
+    if not result:
+        raise ValueError("No valid forecast")
     return result
+
+
+def _parse_record(record, source, now):
+    series = record["hourly"]
+    slots = []
+    for i, stamp in enumerate(series["time"]):
+        if not isinstance(stamp, int) or (slots and stamp - slots[-1]["time"] != 3600):
+            raise ValueError
+        h = {"time": stamp}
+        for key, field in FIELDS.items():
+            if (source == "air") != (key == "pm"):
+                continue
+            value = series[field][i]
+            if value is not None and (
+                not math.isfinite(value)
+                or not -100 <= value <= 10000
+                or (key != "temperature" and value < 0)
+                or (key == "direction" and value > 360)
+                or (key == "humidity" and value > 100)
+            ):
+                raise ValueError
+            h[key] = value
+        slots.append(h)
+    if (
+        not slots
+        or slots[0]["time"] > now
+        or slots[-1]["time"] < now + 5 * 3600
+        or not any(any(v is not None for k, v in h.items() if k != "time") for h in slots)
+    ):
+        raise ValueError
+    return slots
 
 
 def forecast_expiry(series):
@@ -120,6 +136,19 @@ def forecast_expiry(series):
         return 0
 
     return min((expiry(slots) for slots in series.values()), default=0)
+
+
+def set_expiry(health, series, places):
+    health["valid_by_place"] = {
+        p["id"]: forecast_expiry({"slots": series.get(p["id"], [])}) for p in places
+    }
+    health["valid_until"] = min(health["valid_by_place"].values(), default=0)
+
+
+def place_health(health, place):
+    if "valid_by_place" not in health:
+        return health
+    return {**health, "valid_until": health["valid_by_place"].get(place, 0)}
 
 
 def date_seconds(value):
@@ -203,7 +232,7 @@ class Client:
                 )
             else:
                 parsed = parse_forecast(body, places, source, now)
-                health["valid_until"] = forecast_expiry(parsed)
+                set_expiry(health, parsed, places)
             health.update(ok=now, error=None, errors=0, due=due)
             return parsed
         except (

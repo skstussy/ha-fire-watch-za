@@ -4,6 +4,7 @@ import itertools
 import math
 from datetime import datetime, timedelta, timezone
 
+from .analytics import groups, power, trend
 from .const import DAY, SENSORS
 
 SAST = timezone(timedelta(hours=2))
@@ -143,7 +144,41 @@ def merge(rows, incoming, now, days):
     return ordered[:75000], new, len(ordered) > 75000
 
 
-def snapshot(p, rows, forecasts, failed, t, mutes):
+def outlook_windows(p, valid, hours, t):
+    """Consecutive wind alignment intervals for each eligible recent source."""
+    windows = []
+    count = 0
+    for row, km, bearing in valid:
+        if not (0 <= t - row[0] <= 21600 and 0.5 <= km <= 25):
+            continue
+        runs = []
+        for h in hours:
+            angle = h.get("direction")
+            if (
+                angle is None
+                or (h.get("wind") or 0) < 5
+                or abs((angle - bearing + 180) % 360 - 180) > 30
+                or (p.get("require_pm") and not pm_high(h, p))
+            ):
+                continue
+            if runs and runs[-1][1] == h["time"]:
+                runs[-1][1] += 3600
+            else:
+                runs.append([h["time"], h["time"] + 3600])
+        matched = False
+        for start, end in runs:
+            if end - start < 7200:
+                continue
+            matched = True
+            windows.append(
+                dict(start=start, end=end, km=round(km, 1), bearing=round(bearing), point=row[:4])
+            )
+        count += int(matched)
+    matching_hours = sorted({stamp for w in windows for stamp in range(w["start"], w["end"], 3600)})
+    return sorted(windows, key=lambda w: (w["start"], w["km"]))[:48], count, matching_hours
+
+
+def snapshot(p, rows, forecasts, failed, t, mutes, reading=None, fresh=()):
     items = list(nearby(p, rows))
     recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
     closest = min(recent, key=lambda i: i[1], default=None)
@@ -159,10 +194,28 @@ def snapshot(p, rows, forecasts, failed, t, mutes):
     particles = [h["pm"] for h in outlook if h.get("pm") is not None]
     valid = [i for i in recent if eligible(p, i) and not muted(mutes, i, t)]
     smoke = alignment(p, valid, outlook, t)
+    windows, aligned, matching_hours = outlook_windows(p, valid, hours, t)
+    changes = {tuple(i[0][:4]) for i in valid if tuple(i[0][:4]) in fresh and t - i[0][0] <= 21600}
+    grouped = groups(recent, position, changes)
+    local = reading[1] if reading else None
+    if p.get("require_local") and (local is None or local < p.get("local_threshold", 35)):
+        smoke = None
     wind_ok = len(outlook) == 6 and all(
         h.get("wind") is not None and h.get("direction") is not None for h in outlook
     )
     snap = dict(
+        groups=grouped[:100],
+        group_count=len(grouped) if not set(SENSORS).issubset(failed) else None,
+        frp=max((power(i[0]) for i in recent if power(i[0]) is not None), default=None),
+        age=(t - closest[0][0]) // 60 if closest else None,
+        lag=(closest[0][7] - closest[0][0]) // 60 if closest else None,
+        six=sum(t - i[0][0] <= 21600 for i in recent) if not set(SENSORS).issubset(failed) else None,
+        windows=windows,
+        aligned=aligned,
+        matching_hours=matching_hours,
+        local=local,
+        local_time=reading[0] if reading else None,
+        failed=sorted(failed),
         count=len(recent) if not set(SENSORS).issubset(failed) else None,
         distance=round(closest[1], 2) if closest else None,
         bearing=compass(closest[2]) if closest else None,
@@ -173,6 +226,7 @@ def snapshot(p, rows, forecasts, failed, t, mutes):
         if smoke
         else False
         if wind_ok
+        and (not p.get("require_local") or reading is not None)
         and not set(SENSORS).intersection(failed)
         and (not p.get("require_pm") or len(particles) == 6)
         else None,
@@ -189,6 +243,8 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
     previous = state.setdefault("failed", sorted(failed))
     if newly_failed := set(failed) - set(previous):
         events["stale"] = "Data unavailable or delayed · " + ", ".join(sorted(newly_failed))
+    if recovered := set(previous) - set(failed):
+        events["restored"] = "Data available again · " + ", ".join(sorted(recovered))
     state["failed"] = sorted(failed)
     last = state.setdefault("last", {})
 
@@ -201,6 +257,29 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         events["detection"] = (
             f"{len(changes)} new heat observation(s). Nearest {d:.1f} km {compass(b)} at {clock(r[0])} SAST · {r[3]}. Fire unconfirmed."
         )
+        if state.get("nearest") is not None and d + 0.1 < state["nearest"]:
+            events["closer"] = f"New satellite heat at {d:.1f} km {compass(b)}. Fire unconfirmed."
+        repeat = [
+            g
+            for g in snap["groups"]
+            if g["repeated"] and g.get("fresh") and g["id"] not in state.get("repeats", [])
+        ]
+        if repeat:
+            events["repeat"] = (
+                f"Repeated satellite heat near {repeat[0]['km']:.1f} km. Fire unconfirmed."
+            )
+    state["repeats"] = [g["id"] for g in snap["groups"] if g["repeated"]]
+    state["nearest"] = min((item[1] for item in valid), default=None)
+    local = snap.get("local")
+    reading = [snap["local_time"], local] if local is not None else None
+    snap["trend"] = trend(state, reading, t)
+    if local is not None:
+        threshold = p.get("local_threshold", 35)
+        if local >= threshold and state.get("local_high") is False and ready("local"):
+            events["local"] = f"Household PM2.5 measured {local:.1f} µg/m³. Source unknown."
+            state["local_high"] = True
+        if "local_high" not in state or local < 0.9 * threshold:
+            state["local_high"] = local >= threshold
     peak = snap["peak"]
     if peak is not None:
         above = peak >= p["threshold"]
@@ -223,6 +302,19 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
             + (f"Regional PM2.5 {smoke['pm']} µg/m³. " if smoke["pm"] is not None else "")
             + "Exposure unverified."
         )
+    if smoke:
+        if (
+            "smoke" in events
+            and smoke["start"] > t
+            and snap.get("direction") is not None
+            and abs((snap["direction"] - smoke["bearing"] + 180) % 360 - 180) > 30
+        ):
+            events["shift"] = (
+                f"Forecast wind turns towards this place at {clock(smoke['start'])} SAST. Exposure unverified."
+            )
+        if smoke["start"] <= t < smoke["end"] and state.get("next_window") == smoke["start"]:
+            events["window"] = "Previously forecast wind alignment has begun. Possible smoke only."
+    state["next_window"] = smoke["start"] if smoke and smoke["start"] > t else None
     if snap["possible"] is not None and (not smoke or "smoke" not in state or "smoke" in events):
         state["smoke"] = snap["possible"]
     if not state.get("ready"):

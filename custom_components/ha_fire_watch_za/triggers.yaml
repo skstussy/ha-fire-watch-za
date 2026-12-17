@@ -18,3 +18,33 @@ stale:
     place:
       selector:
         text:
+restored:
+  fields:
+    place:
+      selector:
+        text:
+local:
+  fields:
+    place:
+      selector:
+        text:
+closer:
+  fields:
+    place:
+      selector:
+        text:
+repeat:
+  fields:
+    place:
+      selector:
+        text:
+shift:
+  fields:
+    place:
+      selector:
+        text:
+window:
+  fields:
+    place:
+      selector:
+        text:

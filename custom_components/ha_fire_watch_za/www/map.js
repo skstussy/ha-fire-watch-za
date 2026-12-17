@@ -307,10 +307,35 @@ export class Atlas {
       ctx.setLineDash([]);
       if (r > 75 && r < h) label(card.place.radius + " km", cx, cy + r - 8, "#a9dbff", 11);
     }
-    if (L.wind && !card.past && card.snap.direction != null && card.snap.wind >= 5) {
+    const archived=card.past ? card.archived : null;
+    const angle=card.past ? archived?.[2] : card.snap.direction;
+    const speed=card.past ? archived?.[1] : card.snap.wind;
+    const flow=el.parentElement.querySelector(".flow");
+    if(flow) {
+      let markup="";
+      if(angle!=null && speed>=5){
+        if (L.sector && !card.past) {
+          const drawn=[];
+          for(const row of card.near){
+            if(card.snap.failed?.includes(row[3]) || card.end-row[0]>21600 || (!card.place.low && tone(row)===0)) continue;
+            const x=X(row[2]), y=Y(row[1]);
+            if (Math.hypot(x-cx,y-cy)<km*.5 || Math.hypot(x-cx,y-cy)>km*25 || drawn.some(([a,b])=>Math.hypot(x-a,y-b)<22)) continue;
+            drawn.push([x,y]);
+            const d=Math.min(230,km*12);
+            markup += `<g transform="translate(${x} ${y}) rotate(${angle})">
+              <path fill="url(#ember)" d="M0 0 L${-d*.5} ${d*.866} A${d} ${d} 0 0 0 ${d*.5} ${d*.866} Z"/>
+              <path class="drift" d="M0 0 V${d*.93}"/></g>`;
+            if(drawn.length>=16) break;
+          }
+        }
+        if (L.wind) markup+=`<g transform="translate(${cx} ${cy}) rotate(${angle})">${[-18,0,18].map(x=>`<path class="stream" d="M${x} -${Math.min(145,r)} V${Math.min(145,r)}"/>`).join("")}</g>`;
+      }
+      flow.innerHTML=`<defs><linearGradient id="ember" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffac62" stop-opacity=".48"/><stop offset="1" stop-color="#ffb777" stop-opacity="0"/></linearGradient></defs>${markup}`;
+    }
+    if (L.wind && angle!=null && speed>=5) {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.rotate(card.snap.direction * DEG);
+      ctx.rotate(angle * DEG);
       for (let i = -1; i <= 1; i++) {
         const x = i * 18;
         for (let y = -Math.min(150, r); y <= Math.min(150, r); y += 44)

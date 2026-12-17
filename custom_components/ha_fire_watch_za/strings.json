@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Monitoring location",
-        "description": "Choose a South African point. Smoke estimates cover 0.5–25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "description": "Choose a South African point. Smoke estimates cover 0.5Ã¢â‚¬â€œ25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
         "data": {
           "name": "Location name",
           "location": "Monitoring point",
@@ -16,23 +16,28 @@
           "end": "Quiet hours end (SAST)",
           "alerts": "Phone notifications",
           "local_pm": "Household PM2.5 sensor",
-          "phones": "Companion App devices"
+          "phones": "Companion App devices",
+          "local_threshold": "Household PM2.5 threshold",
+          "require_local": "Require elevated household PM2.5 for smoke alerts"
         }
       },
       "providers": {
         "title": "Data providers",
-        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01Ã‚Â° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
         "data": {
           "forecast": "Enable weather and regional PM2.5 forecasts",
-          "history": "Keep seven days of playback locally",
+          "history": "Enable extended playback (otherwise 24 hours)",
           "firms": "NASA refresh",
           "weather": "Weather refresh",
-          "air": "Air quality refresh"
+          "air": "Air quality refresh",
+          "days": "Local retention when enabled",
+          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire"
         }
       }
     },
     "error": {
-      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa."
+      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa. Select a household sensor if required for smoke alerts.",
+      "dashboard": "Enter a dashboard path such as /lovelace/fire."
     },
     "abort": {
       "single_instance_allowed": "Fire Watch ZA is already set up. Add locations through Configure."
@@ -50,7 +55,7 @@
       },
       "place": {
         "title": "Monitoring location",
-        "description": "Choose a South African point. Smoke estimates cover 0.5–25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "description": "Choose a South African point. Smoke estimates cover 0.5Ã¢â‚¬â€œ25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
         "data": {
           "name": "Location name",
           "location": "Monitoring point",
@@ -63,18 +68,22 @@
           "end": "Quiet hours end (SAST)",
           "alerts": "Phone notifications",
           "local_pm": "Household PM2.5 sensor",
-          "phones": "Companion App devices"
+          "phones": "Companion App devices",
+          "local_threshold": "Household PM2.5 threshold",
+          "require_local": "Require elevated household PM2.5 for smoke alerts"
         }
       },
       "providers": {
         "title": "Data providers",
-        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01Ã‚Â° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
         "data": {
           "forecast": "Enable weather and regional PM2.5 forecasts",
-          "history": "Keep seven days of playback locally",
+          "history": "Enable extended playback (otherwise 24 hours)",
           "firms": "NASA refresh",
           "weather": "Weather refresh",
-          "air": "Air quality refresh"
+          "air": "Air quality refresh",
+          "days": "Local retention when enabled",
+          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire"
         }
       },
       "edit": {
@@ -92,7 +101,8 @@
       }
     },
     "error": {
-      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa."
+      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa. Select a household sensor if required for smoke alerts.",
+      "dashboard": "Enter a dashboard path such as /lovelace/fire."
     },
     "abort": {
       "limit": "A maximum of 12 locations is supported."
@@ -132,6 +142,66 @@
     "stale": {
       "name": "Provider delayed",
       "description": "A provider becomes stale or unavailable.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "restored": {
+      "name": "Provider restored",
+      "description": "Provider restored at the selected location.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "local": {
+      "name": "Household PM2.5 elevated",
+      "description": "Household PM2.5 elevated at the selected location.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "closer": {
+      "name": "Closer heat observation",
+      "description": "Closer heat observation at the selected location.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "repeat": {
+      "name": "Repeated heat observations",
+      "description": "Repeated heat observations at the selected location.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "shift": {
+      "name": "Forecast wind shifts towards location",
+      "description": "Forecast wind shifts towards location at the selected location.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "window": {
+      "name": "Possible smoke window begins",
+      "description": "Possible smoke window begins at the selected location.",
       "fields": {
         "place": {
           "name": "Location name",

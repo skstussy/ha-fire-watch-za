@@ -6,7 +6,14 @@ async def async_get_config_entry_diagnostics(hass, entry):
     return {
         "locations": len(rt.places),
         "records": len(rt.rows),
-        "health": rt.health,
+        "health": {
+            k: {field: value for field, value in h.items() if field not in ("valid_by_place", "etag")}
+            for k, h in rt.health.items()
+        },
+        "checks": {k: sum(r[1] == k for r in rt.coverage) for k in rt.health},
+        "failed_checks": {k: sum(r[1] == k and not r[2] for r in rt.coverage) for k in rt.health},
+        "retention_days": rt.days,
+        "event_count": len(rt.audit),
         "limited": rt.truncated,
         "notification_error": rt.notification_error,
     }

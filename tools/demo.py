@@ -92,6 +92,14 @@ def sample():
                 stamp + 7200,
             ]
         )
+    rows.extend(
+        [
+            [t - 15300, -33.87, 18.57, "N21", "high", "N21", "2.0NRT", t - 11900],
+            [t - 23500, -33.76, 18.85, "N20", "nominal", "N20", "2.0NRT", t - 15800],
+        ]
+    )
+    for row in rows:
+        row.append(round(rng.uniform(0.3, 36), 1))
     rows.sort(reverse=True)
     health = {
         k: dict(
@@ -159,7 +167,26 @@ def sample():
         health=health,
         snap=snap,
         history=True,
-        audit=[],
+        days=30,
+        archive={
+            "home": [
+                [t - i * 3600, 14 + i % 13, 210 + i % 90, 10 + i % 20, None] for i in range(165, -1, -1)
+            ]
+        },
+        audit=[
+            dict(
+                place="home",
+                time=t - 2800,
+                event="smoke",
+                reason="Simulated westerly wind alignment. Exposure unverified.",
+            ),
+            dict(
+                place="home",
+                time=t - 3000,
+                event="detection",
+                reason="Sample heat observations west of Home.",
+            ),
+        ],
         coverage=[[t - i * 3600, k, i != 5] for i in range(167) for k in ("N20", "N21", "MODIS")],
     )
 

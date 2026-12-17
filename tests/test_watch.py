@@ -316,7 +316,9 @@ async def test_recovery_separates_recent_heat_from_history(gap):
         assert len(watch.rows) == 3
         watch.notify.assert_awaited_once()
         assert "1 new heat" in watch.notify.call_args.args[1]
-        assert {a["event"] for a in watch.audit if a["time"] == recovered} == {"detection", "smoke"}
+        expected = {"detection", "smoke", "delivery", "restored"}
+        expected.add("repeat")
+        assert sorted(a["event"] for a in watch.audit if a["time"] == recovered) == sorted(expected)
         assert "9.6 km" in next(a["reason"] for a in watch.audit if a["event"] == "smoke")
         await watch.tick()
         watch.notify.assert_awaited_once()
@@ -381,3 +383,142 @@ def test_legacy_forecast_expires_before_next_poll():
     watch = make_watch(None, data)
     assert not unavailable(watch.health["air"], NOW)
     assert unavailable(watch.health["air"], NOW + 6 * 3600)
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("0", 0), ("1.25", 1.25), ("-4", None), ("NaN", None), ("", None), ("bad", None)]
+)
+def test_optional_power(value, expected):
+    raw = f"latitude,longitude,acq_date,acq_time,satellite,confidence,version,frp\n-30,25,2026-12-17,1115,N20,high,2.0NRT,{value}\n"
+    assert parse_csv(raw.encode(), "N20", NOW)[0][8] == expected
+
+
+def test_groups_and_legacy_rows():
+    rows = [
+        ROW,
+        [NOW - 60, -30, 24.901, "N21", "high", "N21", "2.0", NOW, 55],
+        [NOW - 48000, *ROW[1:], 5],
+        [NOW - 100, -30, 25.1, *ROW[3:], 12],
+    ]
+    snap, _ = m.snapshot(P, rows, {}, set(), NOW, [])
+    assert snap["frp"] == 55 and snap["group_count"] == 3 and snap["six"] == 3
+    (repeated,) = [g for g in snap["groups"] if g["repeated"]]
+    assert repeated["count"] == 2 and repeated["sources"] == ["N20", "N21"]
+    reverse, _ = m.snapshot(P, rows[::-1], {}, set(), NOW, [])
+    assert snap["groups"] == reverse["groups"]
+
+
+def test_measurements_and_alert_rules():
+    from custom_components.ha_fire_watch_za.analytics import measurement
+
+    entity = SimpleNamespace(
+        state="0.042",
+        attributes={"unit_of_measurement": "mg/m³"},
+        last_reported=datetime.fromtimestamp(NOW, UTC),
+    )
+    reading = measurement(entity, NOW)
+    assert reading == [NOW, 42] and measurement(entity, NOW + 1801) is None
+    entity.attributes["unit_of_measurement"] = "ppm"
+    assert measurement(entity, NOW) is None
+    p = P | {"require_local": True, "local_threshold": 35}
+    state = {}
+
+    def check(measure):
+        snap, items = m.snapshot(p, [ROW], {"weather": {"home": hours()}}, set(), NOW, [], measure)
+        return snap, m.decisions(p, snap, items, set(), set(), state, NOW)
+
+    assert check(None)[0]["possible"] is None
+    assert check([NOW - 600, 20])[0]["possible"] is False
+    snap, events = check(reading)
+    assert snap["trend"] == "rising" and set(events) == {"smoke", "local"}
+    assert not check(reading)[1]
+
+
+def test_outlook_and_wind_shift():
+    h = hours()
+    h[0]["direction"] = 90
+    h += [slot | {"time": slot["time"] + 12 * 3600} for slot in hours()]
+    forecast = {"weather": {"home": h}}
+    state = {"ready": True, "smoke": False}
+
+    def check(t):
+        snap, valid = m.snapshot(P, [ROW], forecast, set(), t, [])
+        return snap, m.decisions(P, snap, valid, set(), set(), state, t)
+
+    snap, events = check(NOW)
+    assert snap["aligned"] == 1 and len(snap["windows"]) == 2
+    assert set(events) == {"smoke", "shift"}
+    assert set(check(NOW + 3600)[1]) == {"window"}
+    assert not check(NOW + 3900)[1]
+    assert not check(NOW + 21600)[0]["windows"]
+
+
+def test_place_scoped_forecasts():
+    from custom_components.ha_fire_watch_za.providers import set_expiry
+
+    farm = P | {"id": "farm"}
+    payload = [{"hourly": {"time": [h["time"] for h in hours()], "pm2_5": [7] * 6}}, {"hourly": {}}]
+    parsed = parse_forecast(json.dumps(payload), [P, farm], "air", NOW)
+    watch = make_watch(None)
+    watch.places["farm"] = farm
+    watch.mutes["farm"] = []
+    watch.states["farm"] = {}
+    watch.archive["farm"] = []
+    watch.forecasts = {"air": parsed}
+    h = watch.health["air"]
+    h.update(ok=NOW)
+    set_expiry(h, parsed, [P, farm])
+    snaps, _ = watch.evaluate(NOW, set(), set(), {})
+    assert snaps["home"]["pm"] == 7 and "air" not in snaps["home"]["failed"]
+    assert snaps["farm"]["peak"] is None and "air" in snaps["farm"]["failed"]
+    assert watch.archive["home"][-1][3] == 7
+
+
+async def test_actions_and_durable_audit():
+    watch = make_watch(None)
+    buttons = watch.buttons("home", NOW)
+    assert buttons[0]["uri"] == "/lovelace"
+    with patch("custom_components.ha_fire_watch_za.runtime.time", return_value=NOW):
+        await watch.phone_action(SimpleNamespace(data={"action": "FWZA_WAIT_invalid"}))
+        assert not watch.audit
+        await watch.phone_action(SimpleNamespace(data=buttons[2]))
+        assert watch.states["home"]["snoozed"] == NOW + 1800
+        await watch.phone_action(SimpleNamespace(data=buttons[1]))
+        assert len(watch.audit) == 1
+        saved = watch.store.async_save.call_args.args[0]
+        restored = make_watch(None, saved)
+        assert restored.audit == watch.audit and restored.states == watch.states
+        later = watch.buttons("home", NOW - 4000)
+        await watch.phone_action(SimpleNamespace(data=later[2]))
+        assert len(watch.audit) == 1
+        await watch.phone_action(SimpleNamespace(data=watch.buttons("home", NOW)[1]))
+        assert watch.audit[0]["reason"] == "Alert acknowledged"
+
+
+def test_retention_and_upgrade():
+    legacy = {
+        "rows": [ROW],
+        "points": {"home": P["location"]},
+        "config": {"home": P},
+        "states": {"home": {"ready": True, "high": True}},
+    }
+    watch = make_watch(None, legacy)
+    assert watch.days == 7 and watch.states["home"]["high"] and watch.rows == [ROW]
+    rows = [[NOW - age * 86400, *ROW[1:]] for age in (1, 7, 14, 29, 31)]
+    for days, expected in [(1, 1), (7, 2), (14, 3), (30, 4)]:
+        assert len(m.merge([], rows, NOW, days)[0]) == expected
+
+
+@pytest.mark.parametrize("gap,n", [(43200, 1), (43201, 2)])
+def test_group_gap_boundary(gap, n):
+    older = [ROW[0] - gap, *ROW[1:]]
+    assert m.snapshot(P, [ROW, older], {}, set(), NOW, [])[0]["group_count"] == n
+
+
+def test_same_pass_unrelated_group_is_not_a_repeat():
+    east = [ROW[0], -30, 25.1, *ROW[3:]]
+    rows = [ROW, east, [ROW[0] - 1800, *ROW[1:]]]
+    state = {"ready": True}
+    fresh = {tuple(east[:4])}
+    snap, valid = m.snapshot(P, rows, {}, set(), NOW, [], fresh=fresh)
+    assert set(m.decisions(P, snap, valid, fresh, set(), state, NOW)) == {"detection"}

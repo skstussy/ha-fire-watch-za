@@ -1,7 +1,7 @@
 """Fire Watch ZA shared settings."""
 
 DOMAIN = "ha_fire_watch_za"
-VERSION = "0.1.1"
+VERSION = "0.2.0"
 NAME = "Fire Watch ZA"
 DAY = 86400
 SENSORS = {
@@ -10,7 +10,18 @@ SENSORS = {
     "MODIS": "modis-c6.1/csv/MODIS_C6_1",
 }
 INTERVALS = {"firms": 60, "weather": 180, "air": 720}
-EVENTS = ("detection", "smoke", "particles", "stale")
+EVENTS = (
+    "detection",
+    "smoke",
+    "particles",
+    "stale",
+    "restored",
+    "local",
+    "closer",
+    "repeat",
+    "shift",
+    "window",
+)
 FIELDS = {
     "temperature": "temperature_2m",
     "humidity": "relative_humidity_2m",

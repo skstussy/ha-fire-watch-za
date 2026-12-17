@@ -49,13 +49,32 @@ async def test_install_reload_remove(tmp_path):
             first = step["data_schema"]({})
             step = await entries.flow.async_configure(step["flow_id"], first)
             assert step["step_id"] == "providers", step
-            result = await entries.flow.async_configure(step["flow_id"], step["data_schema"]({}))
+            settings = step["data_schema"]({})
+            invalid = await entries.flow.async_configure(
+                step["flow_id"], settings | {"dashboard": "//example.org"}
+            )
+            assert invalid["errors"] == {"dashboard": "dashboard"}
+            result = await entries.flow.async_configure(step["flow_id"], settings)
             entry = result["result"]
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.state == ConfigEntryState.LOADED
             rt = entry.runtime_data
-            assert len(rt.entities) == 4
+            assert len(rt.entities) >= 10
+            assert len(hass.states.async_entity_ids("binary_sensor")) >= 2
             assert rt.payload()["snap"][first_id(rt)]["count"] == 0
+            pushed = []
+
+            async def phone(call):
+                pushed.append(call.data)
+
+            hass.services.async_register("notify", "mobile_app_watch", phone)
+            key = first_id(rt)
+            assert await rt.notify(rt.places[key] | {"phones": ["mobile_app_watch"]}, "Test")
+            actions = pushed[0]["data"]["actions"]
+            assert len(actions) == 3 and actions[0]["uri"] == "/lovelace"
+            hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]})
+            await hass.async_block_till_done()
+            assert rt.audit[0]["reason"] == "Alert acknowledged"
             listener = WatchTrigger(
                 hass, TriggerConfig(key=DOMAIN + ".smoke", target=None, options={"place": "Home"})
             )
@@ -67,6 +86,7 @@ async def test_install_reload_remove(tmp_path):
             remove()
             assert await entries.async_reload(entry.entry_id)
             await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.runtime_data.audit[0]["reason"] == "Alert acknowledged"
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

@@ -35,6 +35,10 @@ Allow for hours of [global processing latency](https://www.earthdata.nasa.gov/s3
 
 **Optional later.** The [area API](https://firms.modaps.eosdis.nasa.gov/api/area/) requires a [free MAP_KEY](https://firms.modaps.eosdis.nasa.gov/api/map_key/), with 5,000 transactions per ten minutes. A query can cost multiple transactions. Consider it only for smaller transfers. Never embed a shared key. Exclude Suomi NPP from live polling because [NASA lists its final date as 2 November 2026](https://firms.modaps.eosdis.nasa.gov/download/).
 
+### Fire radiative power in v0.2.0
+
+The public Southern Africa 24-hour NOAA-20, NOAA-21 and MODIS CSV feeds above each returned a numeric `frp` column during release checks. The integration reads fire radiative power in megawatts from the CSV without rescaling. It leaves missing, non-finite, negative and unparseable values unknown. Older stored observations can have no FRP field. For a group or location the display uses the highest reported individual value. It does not sum repeated observations or translate FRP into severity, burned area or risk to a building.
+
 ## Weather, PM2.5 and smoke
 
 **Recommend opt-in Open-Meteo for personal use.** These [weather](https://api.open-meteo.com/v1/forecast?hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m,rain,precipitation&latitude=-33.92,-33.96,-29.86,-29.12,-28.74,-26.2,-25.86,-25.47,-23.90&longitude=18.42,25.60,31.02,26.22,24.77,28.05,25.64,30.98,29.45&forecast_days=2&timezone=Africa%2FJohannesburg) and [air quality](https://air-quality-api.open-meteo.com/v1/air-quality?hourly=pm2_5&domains=cams_global&latitude=-33.92,-33.96,-29.86,-29.12,-28.74,-26.2,-25.86,-25.47,-23.90&longitude=18.42,25.60,31.02,26.22,24.77,28.05,25.64,30.98,29.45&forecast_days=2&timezone=Africa%2FJohannesburg) requests each returned 48 hourly slots for Cape Town, Gqeberha, Durban, Bloemfontein, Kimberley, Johannesburg, Mahikeng, Mbombela and Polokwane. These are two calendar days in SAST. Use forecast hours for a rolling forecast.

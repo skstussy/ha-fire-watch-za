@@ -1,5 +1,6 @@
 """One shared installation with individually editable monitoring places."""
 
+import re
 from uuid import uuid4
 
 import probatio as vol
@@ -38,6 +39,8 @@ def place_schema(hass, p):
         vol.Required("location", default=p.get("location", home)): selector({"location": {}}),
         vol.Required("radius", default=p.get("radius", 25)): number(1, 150, "km"),
         vol.Required("threshold", default=p.get("threshold", 35)): number(1, 500, "µg/m³"),
+        vol.Required("local_threshold", default=p.get("local_threshold", 35)): number(1, 500, "µg/m³"),
+        vol.Required("require_local", default=p.get("require_local", False)): bool,
         vol.Required("require_pm", default=p.get("require_pm", False)): bool,
         vol.Required("low", default=p.get("low", False)): bool,
         vol.Required("cooldown", default=p.get("cooldown", 60)): number(10, 720, "min"),
@@ -51,6 +54,12 @@ def place_schema(hass, p):
                     ("smoke", "Possible smoke"),
                     ("particles", "Regional PM2.5"),
                     ("stale", "Provider delayed"),
+                    ("restored", "Provider restored"),
+                    ("local", "Household PM2.5 elevated"),
+                    ("closer", "Closer heat observation"),
+                    ("repeat", "Repeated heat observations"),
+                    ("shift", "Wind shift towards location"),
+                    ("window", "Possible smoke window now"),
                 ]
             ],
             True,
@@ -70,6 +79,7 @@ def valid(place, others):
     loc = place["location"]
     return (
         1 <= len(place["name"].strip()) <= 36
+        and (not place.get("require_local") or bool(place.get("local_pm")))
         and -35 <= loc["latitude"] <= -22
         and 16 <= loc["longitude"] <= 33.1
         and not any(p["name"].casefold() == place["name"].strip().casefold() for p in others)
@@ -81,6 +91,10 @@ def sources(data):
         {
             vol.Required("forecast", default=data.get("forecast", False)): bool,
             vol.Required("history", default=data.get("history", True)): bool,
+            vol.Required("days", default=str(data.get("days", 7))): choices(
+                [{"value": str(d), "label": f"{d} days"} for d in (7, 14, 30)]
+            ),
+            vol.Optional("dashboard", default=data.get("dashboard", "/lovelace")): str,
             **{
                 vol.Required(k, default=data.get(k, v)): number(v, v * 4, "min")
                 for k, v in INTERVALS.items()
@@ -105,6 +119,12 @@ class Setup(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_providers(self, user_input=None):
+        if user_input and not re.fullmatch(
+            r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", user_input.get("dashboard", "/lovelace")
+        ):
+            return self.async_show_form(
+                step_id="providers", data_schema=sources(user_input), errors={"dashboard": "dashboard"}
+            )
         if user_input:
             return self.async_create_entry(
                 title=NAME, data={}, options=dict(user_input, places=[self.place])
@@ -130,6 +150,12 @@ class Manage(config_entries.OptionsFlowWithReload):
         return self.async_create_entry(data=dict(self.settings, places=self.places))
 
     async def async_step_providers(self, user_input=None):
+        if user_input and not re.fullmatch(
+            r"/[A-Za-z0-9_-]+(?:/[A-Za-z0-9_-]+)*", user_input.get("dashboard", "/lovelace")
+        ):
+            return self.async_show_form(
+                step_id="providers", data_schema=sources(user_input), errors={"dashboard": "dashboard"}
+            )
         if user_input:
             self.settings = user_input
             return self.finish()

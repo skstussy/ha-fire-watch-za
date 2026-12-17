@@ -7,6 +7,16 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 METRICS = {
+    "group_count": ("Observation groups 24 h", None, "map-marker-multiple"),
+    "age": ("Nearest observation age", "min", "clock-outline"),
+    "lag": ("Nearest observation receipt delay", "min", "timer-outline"),
+    "frp": ("Peak fire radiative power 24 h", "MW", "fire"),
+    "six": ("Heat observations six hours", None, "satellite-variant"),
+    "remaining": ("Forecast coverage remaining", "min", "calendar-clock"),
+    "trend": ("Household PM2.5 trend", None, "chart-line"),
+    "checked": ("Last satellite check", None, "satellite"),
+    "next_window": ("Next wind alignment", None, "weather-windy"),
+    "duration": ("Wind alignment duration", "min", "timer-outline"),
     "count": ("Heat observations 24 h", None, "radar"),
     "distance": ("Nearest heat detection", "km", "map-marker-distance"),
     "bearing": ("Heat direction", None, "compass"),
@@ -29,7 +39,24 @@ async def async_setup_entry(hass, entry, async_add_entities):
         Metric(rt, p, key)
         for p in rt.places.values()
         for key in METRICS
-        if rt.options["forecast"] or key in ("count", "distance", "bearing", "status")
+        if (
+            rt.options["forecast"]
+            or key
+            in (
+                "group_count",
+                "age",
+                "lag",
+                "frp",
+                "six",
+                "checked",
+                "count",
+                "distance",
+                "bearing",
+                "status",
+                "trend",
+            )
+        )
+        and (key != "trend" or rt.places[p].get("local_pm"))
     ]
     async_add_entities(rt.entities)
 
@@ -50,6 +77,8 @@ class Metric(SensorEntity):
             "sw_version": VERSION,
         }
         self._attr_name = title
+        if key in ("checked", "next_window"):
+            self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
         self._attr_native_unit_of_measurement = unit
 
@@ -62,6 +91,15 @@ class Metric(SensorEntity):
 
     @property
     def native_value(self):
+        from datetime import UTC, datetime
+
+        s = self.rt.snap.get(self.place, {})
+        if self.key in ("next_window", "duration", "checked"):
+            w = next(iter(s.get("windows", [])), {})
+            if self.key == "duration":
+                return (w["end"] - w["start"]) // 60 if w else None
+            stamp = s.get("checked") if self.key == "checked" else w.get("start")
+            return datetime.fromtimestamp(stamp, UTC) if stamp else None
         if self.key == "status":
             if self.place not in self.rt.snap:
                 return "starting"
