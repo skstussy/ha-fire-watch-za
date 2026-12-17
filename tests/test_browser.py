@@ -198,10 +198,10 @@ def test_weather_properties_and_national(browser, width):
         assert page.locator(".frame").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
 
     click("tab:9")
-    assert page.locator(".forecast").count() == 3
+    assert page.locator(".forecast").count() == 7
     assert page.locator(".matched").count() == 1
     click("locale")
-    assert "Driedaagse vooruitsig" in page.locator(".outlook").inner_text()
+    assert "Sewedaagse vooruitsig" in page.locator(".outlook").inner_text()
     click("locale")
     click("tab:10")
     assert page.locator(".province").count() == 9
@@ -340,4 +340,89 @@ def test_live_load_respects_configured_chart_range(browser, span):
         span,
     )
     assert requested == span
+    page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+@pytest.mark.parametrize("lang", ["en", "af"])
+def test_intelligence_views(browser, width, lang):
+    page = browser.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    page.set_default_timeout(5000)
+    page.evaluate("lang=>document.querySelector('fire-watch-za').setConfig({language:lang})", lang)
+
+    def click(key):
+        page.locator(f'[data-do="{key}"]').first.click()
+        assert page.locator(".frame").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), key
+
+    click("tab:12")
+    assert page.locator(".airtiles article").count() == 6
+    click("tab:13")
+    assert page.locator(".calendar5 i").count() == 365
+    click("tab:8")
+    assert page.locator(".loft-grid i.on").count() >= 6
+    click("tab:5")
+    page.locator("#directory").fill("Tshwane")
+    assert page.locator(".content .row.list:visible").count() == 1
+    click("tab:7")
+    page.locator("#groupNote").fill("<img src=x onerror=alert(1)>")
+    click("note")
+    assert not page.locator(".investigation img").count()
+    with page.expect_download() as file:
+        click("exportGroup")
+    assert "unconfirmed" in file.value.path().read_text()
+    click("follow")
+    click("first")
+    click("sync")
+    click("unfollow")
+    click("span:6")
+    click("live")
+    click("layers")
+    page.locator('[data-layer="footprints"]').check()
+    page.locator('[data-layer="repeat"]').check()
+    click("layers")
+    assert not errors
+    page.close()
+
+
+@pytest.mark.parametrize(
+    "kind", ["overview", "map", "smoke", "properties", "weather", "air", "timeline"]
+)
+def test_modules(browser, kind):
+    page = browser.new_page(viewport={"width": 390, "height": 900})
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    assert page.evaluate(
+        """kind=>{
+        const card=document.createElement("fire-watch-za-"+kind);
+        card.data=document.querySelector("fire-watch-za").data;
+        document.body.append(card);card.setConfig({});
+        const frame=card.shadowRoot.querySelector('.frame');
+        return card.config.widget===kind&&frame.scrollWidth<=frame.clientWidth+1&&
+            card.shadowRoot.querySelector("main").childElementCount>0
+    }""",
+        kind,
+    )
+    page.close()
+
+
+def test_shared_reads(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    assert page.evaluate("""async()=>{
+        const card=document.querySelector("fire-watch-za");
+        const sample={...card.data,demo:false};
+        let calls=0;
+        const hass={connection:{},callWS:async()=>{calls++;return sample}};
+        const cards=["air","overview"].map(name=>{
+            const el=document.createElement("fire-watch-za-"+name);
+            el.setConfig({});el._hass=hass;return el;
+        });
+        await Promise.all(cards.map(el=>el.read()));
+        return calls===1&&cards.every(c=>c.data.now===sample.now)
+    }""")
     page.close()

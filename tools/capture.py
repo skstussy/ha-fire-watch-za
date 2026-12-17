@@ -25,6 +25,8 @@ def main():
 
         shot("dashboard")
         for index, name in [
+            (12, "air"),
+            (13, "analytics"),
             (11, "drill"),
             (4, "sources"),
             (9, "danger"),

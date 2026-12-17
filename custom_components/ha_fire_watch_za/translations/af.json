@@ -37,7 +37,25 @@
           "station_gust": "Stasie · Rukwind",
           "station_temperature": "Stasie · Temperatuur",
           "station_humidity": "Stasie · Humiditeit (%)",
-          "station_rain": "Stasie · Reënvaltempo (mm/h)"
+          "station_rain": "Stasie · Reënvaltempo (mm/h)",
+          "pm10_out": "Buitelug-PM10-sensor",
+          "pm10_in": "Binnenshuise PM10-sensor",
+          "room2": "Kamer 2 PM2.5",
+          "room3": "Kamer 3 PM2.5",
+          "pm10_limit": "Buitelug-PM10-drempel",
+          "dry_limit": "Droëtydperkdrempel",
+          "estate_type": "Tipe eiendom",
+          "evening": "Aandverslag",
+          "evening_at": "Aandtyd (SAST)",
+          "weekdays": "Verslae slegs op weeksdae",
+          "changes_only": "Verslae slegs by verandering",
+          "include_summary": "Sluit tellings by ander plekke se verslae in",
+          "shared_ack": "Erken vir die hele huishouding",
+          "repeat_limit": "Maksimum herinnerings",
+          "expiry": "Waarskuwing verval na",
+          "push_enabled": "Laat direkte kennisgewings toe",
+          "smoke_enabled": "Laat rookwaarskuwings toe",
+          "profile": "Kennisgewingprofiel"
         }
       },
       "providers": {
@@ -51,7 +69,8 @@
           "air": "Luggehalteverversing",
           "days": "Dae om te bewaar",
           "dashboard": "Paneelpad vir kennisgewings",
-          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis"
+          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis",
+          "annual": "Verleng daaglikse tellings tot 365 dae"
         }
       }
     },
@@ -109,7 +128,25 @@
           "station_gust": "Stasie · Rukwind",
           "station_temperature": "Stasie · Temperatuur",
           "station_humidity": "Stasie · Humiditeit (%)",
-          "station_rain": "Stasie · Reënvaltempo (mm/h)"
+          "station_rain": "Stasie · Reënvaltempo (mm/h)",
+          "pm10_out": "Buitelug-PM10-sensor",
+          "pm10_in": "Binnenshuise PM10-sensor",
+          "room2": "Kamer 2 PM2.5",
+          "room3": "Kamer 3 PM2.5",
+          "pm10_limit": "Buitelug-PM10-drempel",
+          "dry_limit": "Droëtydperkdrempel",
+          "estate_type": "Tipe eiendom",
+          "evening": "Aandverslag",
+          "evening_at": "Aandtyd (SAST)",
+          "weekdays": "Verslae slegs op weeksdae",
+          "changes_only": "Verslae slegs by verandering",
+          "include_summary": "Sluit tellings by ander plekke se verslae in",
+          "shared_ack": "Erken vir die hele huishouding",
+          "repeat_limit": "Maksimum herinnerings",
+          "expiry": "Waarskuwing verval na",
+          "push_enabled": "Laat direkte kennisgewings toe",
+          "smoke_enabled": "Laat rookwaarskuwings toe",
+          "profile": "Kennisgewingprofiel"
         }
       },
       "providers": {
@@ -123,7 +160,8 @@
           "air": "Luggehalteverversing",
           "days": "Dae om te bewaar",
           "dashboard": "Paneelpad vir kennisgewings",
-          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis"
+          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis",
+          "annual": "Verleng daaglikse tellings tot 365 dae"
         }
       },
       "edit": {
@@ -377,6 +415,156 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "multilevel": {
+      "name": "Verskeie windvlakke in lyn",
+      "description": "Verskeie windvlakke in lyn.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "aloft": {
+      "name": "Wind hoër op het verander",
+      "description": "Wind hoër op het verander.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "stronger": {
+      "name": "Windbelyning versterk",
+      "description": "Windbelyning versterk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "ended": {
+      "name": "Voorspelde windbelyning beëindig",
+      "description": "Voorspelde windbelyning beëindig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pass_seen": {
+      "name": "Nuwe satellietoorgang waargeneem",
+      "description": "Nuwe satellietoorgang waargeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "returned": {
+      "name": "Hitte weer naby waargeneem",
+      "description": "Hitte weer naby waargeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "power_jump": {
+      "name": "Hoër pixel-FRP",
+      "description": "Hoër pixel-FRP.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "buffer": {
+      "name": "Hitte binne buffersone",
+      "description": "Hitte binne buffersone.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "multiple": {
+      "name": "Nuwe hitte naby verskeie plekke",
+      "description": "Nuwe hitte naby verskeie plekke.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_rise": {
+      "name": "Binnenshuise PM2.5 styg vinnig",
+      "description": "Binnenshuise PM2.5 styg vinnig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "coarse": {
+      "name": "Buitelug-PM10 verhoog",
+      "description": "Buitelug-PM10 verhoog.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "dry_period": {
+      "name": "Persoonlike droë tydperk bereik",
+      "description": "Persoonlike droë tydperk bereik.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "degraded": {
+      "name": "Moniteringsdekking verswak",
+      "description": "Moniteringsdekking verswak.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "integrity": {
+      "name": "Geskiedenisbeskadiging",
+      "description": "Geskiedenisbeskadiging.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "recovered": {
+      "name": "Alle ingestelde bronne herstel",
+      "description": "Alle ingestelde bronne herstel.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -500,6 +688,110 @@
       "wind": {
         "name": "Wind tans in lyn"
       }
+    },
+    "switch": {
+      "push_enabled": {
+        "name": "Direkte kennisgewings"
+      },
+      "smoke_enabled": {
+        "name": "Rookkennisgewings"
+      },
+      "brief": {
+        "name": "Oggendverslag"
+      },
+      "evening": {
+        "name": "Aandverslag"
+      },
+      "shared_ack": {
+        "name": "Gedeelde erkenning"
+      }
+    },
+    "number": {
+      "threshold": {
+        "name": "Streeks-PM2.5-drempel"
+      },
+      "radius": {
+        "name": "Moniteringsradius"
+      },
+      "cooldown": {
+        "name": "Wagtyd"
+      }
+    },
+    "select": {
+      "sensitivity": {
+        "name": "Opsporingsensitiwiteit",
+        "state": {
+          "standard": "Standaard",
+          "include_low": "Sluit lae sekerheid in"
+        }
+      },
+      "profile": {
+        "name": "Kennisgewingprofiel",
+        "state": {
+          "all": "Almal gekies",
+          "zones_smoke": "Sones en rook",
+          "off": "Af"
+        }
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Stuur foontoets"
+      },
+      "clear": {
+        "name": "Hef dempings op"
+      },
+      "refresh": {
+        "name": "Kontroleer bronne"
+      },
+      "ack": {
+        "name": "Erken jongste waarskuwing"
+      }
+    },
+    "event": {
+      "monitoring": {
+        "name": "Moniteringsgebeurtenis",
+        "state": {
+          "detection": "Nuwe hittewaarneming",
+          "smoke": "Moontlike rook",
+          "particles": "Hoë streeks-PM2.5",
+          "stale": "Databron vertraag",
+          "restored": "Databron herstel",
+          "local": "Hoë plaaslike PM2.5",
+          "closer": "Hitte nader aan plek",
+          "repeat": "Herhaalde hitte",
+          "shift": "Wind draai na plek",
+          "window": "Moontlike rooktyd begin",
+          "property": "Hitte binne eiendom",
+          "zone": "Hitte binne nader ring",
+          "weather_watch": "Persoonlike weergrense bereik",
+          "indoor": "Hoë binnenshuise PM2.5",
+          "briefing": "Oggendverslag gereed",
+          "ack": "Kennisgewing erken",
+          "overdue": "Erkenning uitstaande",
+          "station_lost": "Weerstasie onbeskikbaar",
+          "divergence": "Gemete en voorspelde wind verskil",
+          "alignment": "Plaaslike wind stem met onlangse hitte ooreen",
+          "rising": "Buitelug-PM2.5 styg vinnig",
+          "area": "Hitte in ’n benoemde gebied of buffersone",
+          "approaching": "Moontlike rooktydperk nader",
+          "multilevel": "Verskeie windvlakke in lyn",
+          "aloft": "Wind hoër op het verander",
+          "stronger": "Windbelyning versterk",
+          "ended": "Voorspelde windbelyning beëindig",
+          "pass_seen": "Nuwe satellietoorgang waargeneem",
+          "returned": "Hitte weer naby waargeneem",
+          "power_jump": "Hoër pixel-FRP",
+          "buffer": "Hitte binne buffersone",
+          "multiple": "Nuwe hitte naby verskeie plekke",
+          "indoor_rise": "Binnenshuise PM2.5 styg vinnig",
+          "coarse": "Buitelug-PM10 verhoog",
+          "dry_period": "Persoonlike droë tydperk bereik",
+          "degraded": "Moniteringsdekking verswak",
+          "integrity": "Geskiedenisbeskadiging",
+          "recovered": "Alle ingestelde bronne herstel"
+        }
+      }
     }
   },
   "selector": {
@@ -524,14 +816,50 @@
         "closer": "Hitte nader aan plek",
         "repeat": "Herhaalde hitte",
         "shift": "Wind draai na plek",
-        "window": "Moontlike rooktyd begin"
+        "window": "Moontlike rooktyd begin",
+        "multilevel": "Verskeie windvlakke in lyn",
+        "aloft": "Wind hoër op het verander",
+        "stronger": "Windbelyning versterk",
+        "ended": "Voorspelde windbelyning beëindig",
+        "pass_seen": "Nuwe satellietoorgang waargeneem",
+        "returned": "Hitte weer naby waargeneem",
+        "power_jump": "Hoër pixel-FRP",
+        "buffer": "Hitte binne buffersone",
+        "multiple": "Nuwe hitte naby verskeie plekke",
+        "indoor_rise": "Binnenshuise PM2.5 styg vinnig",
+        "coarse": "Buitelug-PM10 verhoog",
+        "dry_period": "Persoonlike droë tydperk bereik",
+        "degraded": "Moniteringsdekking verswak",
+        "integrity": "Geskiedenisbeskadiging",
+        "recovered": "Alle ingestelde bronne herstel"
       }
     },
     "retention": {
       "options": {
         "7": "7 dae",
         "14": "14 dae",
-        "30": "30 dae"
+        "30": "30 dae",
+        "60": "60 dae",
+        "90": "90 dae"
+      }
+    },
+    "estate_type": {
+      "options": {
+        "home": "Woning",
+        "farm": "Plaas",
+        "vineyard": "Wingerd",
+        "smallholding": "Kleinhoewe",
+        "reserve": "Natuurreservaat",
+        "holiday": "Vakansiehuis",
+        "business": "Besigheid",
+        "school": "Skool"
+      }
+    },
+    "profile": {
+      "options": {
+        "all": "Almal gekies",
+        "zones_smoke": "Sones en rook",
+        "off": "Af"
       }
     }
   }

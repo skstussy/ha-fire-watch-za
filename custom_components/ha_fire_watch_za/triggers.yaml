@@ -113,3 +113,78 @@ approaching:
     place:
       selector:
         text:
+multilevel:
+  fields:
+    place:
+      selector:
+        text:
+aloft:
+  fields:
+    place:
+      selector:
+        text:
+stronger:
+  fields:
+    place:
+      selector:
+        text:
+ended:
+  fields:
+    place:
+      selector:
+        text:
+pass_seen:
+  fields:
+    place:
+      selector:
+        text:
+returned:
+  fields:
+    place:
+      selector:
+        text:
+power_jump:
+  fields:
+    place:
+      selector:
+        text:
+buffer:
+  fields:
+    place:
+      selector:
+        text:
+multiple:
+  fields:
+    place:
+      selector:
+        text:
+indoor_rise:
+  fields:
+    place:
+      selector:
+        text:
+coarse:
+  fields:
+    place:
+      selector:
+        text:
+dry_period:
+  fields:
+    place:
+      selector:
+        text:
+degraded:
+  fields:
+    place:
+      selector:
+        text:
+integrity:
+  fields:
+    place:
+      selector:
+        text:
+recovered:
+  fields:
+    place:
+      selector:
+        text:

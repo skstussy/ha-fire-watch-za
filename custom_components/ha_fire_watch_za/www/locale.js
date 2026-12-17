@@ -421,6 +421,7 @@ Object.assign(afLabels,{
   "Heat, low humidity and gusts meet your thresholds today. Personal weather watch only.":"Hitte, lae humiditeit en rukwinde bereik vandag jou persoonlike weergrense.",
   "Earlier heat observation in a monitored zone":"Vroeëre hittewaarneming binne ’n sone"
 });
+afLabels["Seven-day outlook"]="Sewedaagse vooruitsig";
 const tokens=Object.keys(afLabels).sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^$()|[\]\\]/g,"\\$&"));
 const phrases=new RegExp("(?<![a-zA-Z])(?:"+tokens.join("|")+")(?![a-zA-Z])","g");
 const afText=s=>s.replace(phrases,word=>afLabels[word]);

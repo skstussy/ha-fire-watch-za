@@ -100,7 +100,7 @@ def sample():
         ]
     )
     for row in rows:
-        row.append(round(rng.uniform(0.3, 36), 1))
+        row.extend([round(rng.uniform(0.3, 36), 1), 0.48, 0.43])
     rows.sort(reverse=True)
     health = {
         k: dict(
@@ -125,6 +125,16 @@ def sample():
             temperature=round(29 - i * 0.45, 1),
             wind=23 - i % 8,
             direction=268 + (i % 12) * 4,
+            wind80=31 - i % 6,
+            dir80=277 + i * 2,
+            wind180=37 - i % 6,
+            dir180=285 + i * 2,
+            pbl=934,
+            soil=0.18,
+            et=0.3,
+            pm10=v + 8,
+            dust=4,
+            aod=0.22,
             gust=36 - i % 10,
             humidity=32 + i,
             rain=0,
@@ -169,7 +179,7 @@ def sample():
             humidity=18 if i < 32 else 49,
             gust=55 if i < 32 else 25,
         )
-        for i in range(24, 97)
+        for i in range(24, 182)
     ]
     series = past + series + future
     places[0].update(inner=5, outer=15, brief=True, brief_at="07:00", remind=20)
@@ -219,6 +229,18 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
+    from custom_components.ha_fire_watch_za.insights import vertical
+
+    for s in snap.values():
+        s["assessment"] = vertical(s)
+        s["particles"] = {
+            k: dict(value=v, time=t - 270, mean=v - 2, trend="steady")
+            for k, v in zip(
+                ("local", "indoor", "pm10_out", "pm10_in", "room2", "room3"),
+                (22, 9, 34, 16, 11, 8),
+                strict=True,
+            )
+        }
     return dict(
         demo=True,
         journal=[
@@ -242,7 +264,21 @@ def sample():
         days=30,
         archive={
             "home": [
-                [t - i * 3600, 14 + i % 13, 210 + i % 90, 10 + i % 20, 14 + i % 14, 8 + i % 5]
+                [
+                    t - i * 3600,
+                    14 + i % 13,
+                    210 + i % 90,
+                    10 + i % 20,
+                    14 + i % 14,
+                    8 + i % 5,
+                    i % 5 == 0,
+                    {},
+                    snap["home"]["profile"],
+                    "possible",
+                    area,
+                    [],
+                    {},
+                ]
                 for i in range(165, -1, -1)
             ]
         },
@@ -279,7 +315,7 @@ def build():
         line.replace("export const ", "const ")
         .replace("export class ", "class ")
         .replace("export function ", "function ")
-        for name in ["outline.js", "locale.js", "style.js", "map.js", "fire-watch.js"]
+        for name in ["outline.js", "locale.js", "style.js", "map.js", "views.js", "fire-watch.js"]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()
         if not line.startswith("import ")
     )

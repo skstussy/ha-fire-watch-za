@@ -74,6 +74,20 @@ async def test_install_reload_remove(tmp_path):
             }
             assert len(hass.states.async_entity_ids("binary_sensor")) >= 2
             assert rt.payload()["snap"][first_id(rt)]["count"] == 0
+            for platform, count in [
+                ("switch", 5),
+                ("number", 3),
+                ("button", 4),
+                ("select", 2),
+                ("event", 1),
+            ]:
+                assert len(hass.states.async_entity_ids(platform)) >= count
+            radius = next(e for e in hass.states.async_entity_ids("number") if "radius" in e)
+            await hass.services.async_call(
+                "number", "set_value", {"entity_id": radius, "value": 42}, blocking=True
+            )
+            assert rt.places[first_id(rt)]["radius"] == 42
+            assert entry.options["places"][0]["radius"] == 42
             pushed = []
 
             async def phone(call):
@@ -118,6 +132,7 @@ async def test_install_reload_remove(tmp_path):
             assert entry.runtime_data.audit[0]["reason"] == "Alert acknowledged"
             assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
             assert entry.runtime_data.areas[key] == rt.areas[key]
+            assert entry.runtime_data.places[key]["radius"] == 42
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

@@ -1,7 +1,7 @@
 """Fire Watch ZA shared settings."""
 
 DOMAIN = "ha_fire_watch_za"
-VERSION = "0.4.1"
+VERSION = "0.5.0"
 NAME = "Fire Watch ZA"
 DAY = 86400
 SENSORS = {
@@ -10,7 +10,25 @@ SENSORS = {
     "MODIS": "modis-c6.1/csv/MODIS_C6_1",
 }
 INTERVALS = {"firms": 60, "weather": 180, "air": 720}
+ADVANCED = [
+    "multilevel",
+    "aloft",
+    "stronger",
+    "ended",
+    "pass_seen",
+    "returned",
+    "power_jump",
+    "buffer",
+    "multiple",
+    "indoor_rise",
+    "coarse",
+    "dry_period",
+    "degraded",
+    "integrity",
+    "recovered",
+]
 EVENTS = (
+    *ADVANCED,
     "station_lost",
     "divergence",
     "alignment",
@@ -44,3 +62,18 @@ FIELDS = {
     "rain": "rain",
     "pm": "pm2_5",
 }
+
+EXTRA = {
+    "wind80": "wind_speed_80m",
+    "dir80": "wind_direction_80m",
+    "wind180": "wind_speed_180m",
+    "dir180": "wind_direction_180m",
+    "pbl": "boundary_layer_height",
+    "soil": "soil_moisture_0_to_1cm",
+    "et": "et0_fao_evapotranspiration",
+    "pm10": "pm10",
+    "dust": "dust",
+    "aod": "aerosol_optical_depth",
+}
+AIR = {"pm", "pm10", "dust", "aod"}
+PARTICLES = ("pm10_out", "pm10_in", "room2", "room3")

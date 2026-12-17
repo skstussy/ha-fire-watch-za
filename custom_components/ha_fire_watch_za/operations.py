@@ -169,7 +169,7 @@ def repeated_cells(items):
     )[:20]
 
 
-def aggregate(items, old, t):
+def aggregate(items, old, t, limit=90):
     latest = (t + 7200) // DAY
     values = defaultdict(int)
     for row, _, _ in items:
@@ -177,7 +177,7 @@ def aggregate(items, old, t):
     return {
         k: max(old.get(k, 0), values.get(k, 0))
         for k in old.keys() | values.keys()
-        if latest - 90 < int(k) <= latest
+        if latest - limit < int(k) <= latest
     }
 
 
@@ -207,6 +207,9 @@ def evidence(p, s):
             for k in (
                 "failed",
                 "station",
+                "profile",
+                "particles",
+                "assessment",
                 "local",
                 "indoor",
                 "wind",

@@ -1,6 +1,22 @@
 """Afrikaans translations of generated alert text. Preserve measurements and times."""
 
 TERMS = {
+    "Evening briefing": "Aandverslag",
+    "Multiple wind levels aligned": "Verskeie windvlakke in lyn",
+    "Elevated wind changed": "Wind hoër op het verander",
+    "Wind alignment strengthened": "Windbelyning versterk",
+    "Forecast alignment ended": "Voorspelde windbelyning beëindig",
+    "New satellite pass observed": "Nuwe satellietoorgang waargeneem",
+    "Nearby heat reappeared": "Hitte weer naby waargeneem",
+    "Higher pixel FRP": "Hoër pixel-FRP",
+    "Heat inside property buffer": "Hitte binne buffersone",
+    "New heat near multiple places": "Nuwe hitte naby verskeie plekke",
+    "Indoor PM2.5 rising rapidly": "Binnenshuise PM2.5 styg vinnig",
+    "Outdoor PM10 elevated": "Buitelug-PM10 verhoog",
+    "Personal dry period reached": "Persoonlike droë tydperk bereik",
+    "Monitoring coverage degraded": "Moniteringsdekking verswak",
+    "History integrity problem": "Geskiedenisbeskadiging",
+    "All configured sources recovered": "Alle ingestelde bronne herstel",
     "Weather station reading unavailable.": "Weerstasielesing onbeskikbaar.",
     "Local and forecast wind directions differ by more than 45°.": "Plaaslike en voorspelde windrigtings verskil met meer as 45°.",
     "Local wind aligns with recent heat.": "Plaaslike wind stem met onlangse hitte ooreen.",

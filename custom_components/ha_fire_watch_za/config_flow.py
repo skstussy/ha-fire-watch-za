@@ -8,7 +8,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
-from .const import DOMAIN, INTERVALS, NAME
+from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
 from .operations import STATION
 
 
@@ -48,10 +48,46 @@ def place_schema(hass, p):
         **{
             vol.Optional(
                 field, description={"suggested_value": p[field]} if p.get(field) else {}
+            ): selector(
+                {
+                    "entity": {
+                        "filter": [
+                            {
+                                "domain": "sensor",
+                                "device_class": "pm10" if field.startswith("pm10") else "pm25",
+                            }
+                        ]
+                    }
+                }
+            )
+            for field in PARTICLES
+        },
+        vol.Required("pm10_limit", default=p.get("pm10_limit", 50)): number(1, 1000, "µg/m³"),
+        vol.Required("dry_limit", default=p.get("dry_limit", 7)): number(1, 30, "d"),
+        vol.Required("estate_type", default=p.get("estate_type", "home")): choices(
+            ["home", "farm", "vineyard", "smallholding", "reserve", "holiday", "business", "school"],
+            translation="estate_type",
+        ),
+        vol.Required("include_summary", default=p.get("include_summary", False)): bool,
+        vol.Required("profile", default=p.get("profile", "all")): choices(
+            ["all", "zones_smoke", "off"], translation="profile"
+        ),
+        vol.Required("evening", default=p.get("evening", False)): bool,
+        vol.Required("evening_at", default=p.get("evening_at", "18:00:00")): selector({"time": {}}),
+        vol.Required("weekdays", default=p.get("weekdays", False)): bool,
+        vol.Required("changes_only", default=p.get("changes_only", False)): bool,
+        vol.Required("shared_ack", default=p.get("shared_ack", False)): bool,
+        vol.Required("repeat_limit", default=p.get("repeat_limit", 1)): number(1, 3, "×"),
+        vol.Required("expiry", default=p.get("expiry", 60)): number(60, 240, "min"),
+        **{
+            vol.Optional(
+                field, description={"suggested_value": p[field]} if p.get(field) else {}
             ): selector({"entity": {"filter": [{"domain": "sensor"}]}})
             for field in STATION
         },
         vol.Required("escalate", default=p.get("escalate", True)): bool,
+        vol.Required("push_enabled", default=p.get("push_enabled", True)): bool,
+        vol.Required("smoke_enabled", default=p.get("smoke_enabled", True)): bool,
         vol.Required("name", default=p.get("name", "Home")): str,
         vol.Required("location", default=p.get("location", home)): selector({"location": {}}),
         vol.Required("radius", default=p.get("radius", 25)): number(1, 150, "km"),
@@ -81,6 +117,7 @@ def place_schema(hass, p):
         vol.Required("end", default=p.get("end", "06:00:00")): selector({"time": {}}),
         vol.Optional("alerts", default=p.get("alerts", [])): choices(
             [
+                *ADVANCED,
                 "station_lost",
                 "divergence",
                 "alignment",
@@ -133,11 +170,12 @@ def valid(place, others):
 def sources(data):
     return vol.Schema(
         {
+            vol.Required("annual", default=data.get("annual", False)): bool,
             vol.Required("statistics", default=data.get("statistics", False)): bool,
             vol.Required("forecast", default=data.get("forecast", False)): bool,
             vol.Required("history", default=data.get("history", True)): bool,
             vol.Required("days", default=str(data.get("days", 7))): choices(
-                ["7", "14", "30"], translation="retention"
+                ["7", "14", "30", "60", "90"], translation="retention"
             ),
             vol.Optional("dashboard", default=data.get("dashboard", "/lovelace")): str,
             **{

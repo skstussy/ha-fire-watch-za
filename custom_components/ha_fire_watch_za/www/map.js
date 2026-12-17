@@ -313,7 +313,7 @@ export class Atlas {
       ctx.save();ctx.setLineDash([4,6]);ctx.strokeStyle="#ffd08c";ctx.beginPath();ctx.arc(cx,cy,km*distance,0,Math.PI*2);ctx.stroke();ctx.restore();
       if(distance*km>30)label(distance+" km",cx,cy+distance*km-6,"#ffd08c",11);
     }
-    for(const area of card.snap.areas||[]){
+    for(const area of (card.past?card.archived?.[11]:card.snap.areas)||[]){
       const colour={blue:"#75cfff",green:"#71f5bb",purple:"#d0a2ff",amber:"#ffd173"}[area.color];
       ctx.save();ctx.beginPath();
       for(const [x,y] of area.ring)ctx.lineTo(X(x),Y(y));
@@ -323,7 +323,7 @@ export class Atlas {
       ctx.restore();
       if(this.z>10)label(area.name,X(area.ring[0][0]),Y(area.ring[0][1])-10,colour,12);
     }
-    const ring=card.drawing||card.snap.boundary;
+    const ring=card.drawing||(card.past?card.archived?.[10]:card.snap.boundary);
     if(ring?.length){
       ctx.save();ctx.beginPath();for(const [x,y] of ring)ctx.lineTo(X(x),Y(y));
       ctx.closePath();ctx.fillStyle="#60edc427";ctx.strokeStyle="#75ffcc";ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore();
@@ -395,6 +395,11 @@ export class Atlas {
       const x = X(row[2]),
         y = Y(row[1]);
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
+      if(L.footprints&&row[9]&&row[10]&&km*row[9]>1){
+        ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=card.past?"#89cfff":"#ffb55c";ctx.fillStyle="#fab7792a";
+        const box=[x-row[9]*km/2,y-row[10]*km/2,row[9]*km,row[10]*km];
+        ctx.fillRect(...box);ctx.strokeRect(...box);ctx.restore()
+      }
       const a = Math.floor(x / size),
         b = Math.floor(y / size);
       let found;
@@ -422,7 +427,10 @@ export class Atlas {
     for (const { x, y, rows, level } of this.hits) {
       const c = card.past ? ["#bcdfff","#77c8ff","#4f9dff"][level] : colors[level],
         count = rows.length,
-        rad = count === 1 ? 6 : Math.min(21, 11 + 2 * Math.log(count));
+        rad = L.frp?Math.min(24,6+Math.sqrt(rows.reduce((max,r)=>Math.max(max,r[8]??0),0))):count === 1 ? 6 : Math.min(21, 11 + 2 * Math.log(count));
+      ctx.save();
+      if(L.age)ctx.globalAlpha=Math.max(.42,1-(card.end-rows[0][0])/86400);
+      if(L.repeat&&rows.some(r=>card.repeatCells?.has(r[1].toFixed(2)+","+r[2].toFixed(2))))circle(x,y,rad+9,"#ffffff00","#f8e68d",1.5);
       circle(x, y, rad + 6, c + "36");
       circle(x, y, rad + 1, "#161d21", "#10181f", 2);
       if (count > 1) {
@@ -441,6 +449,7 @@ export class Atlas {
             1.6,
           );
       }
+      ctx.restore();
     }
     if (L.places)
       for (const p of card.data.places) {

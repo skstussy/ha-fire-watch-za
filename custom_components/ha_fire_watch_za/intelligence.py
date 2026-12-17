@@ -106,7 +106,7 @@ def conditions(p, series, t):
     start = t - (t + 7200) % DAY
     by_time = {s["time"]: s for s in series}
     days = []
-    for d in range(3):
+    for d in range(7):
         date = start + d * DAY
         stamps = range(max(hour, date), date + DAY, 3600)
         cells = [by_time.get(x, {}) for x in stamps]
@@ -142,7 +142,7 @@ def conditions(p, series, t):
         return round(sum(slots), 1) if None not in slots else None
 
     dry = None
-    for n in range(1, 8):
+    for n in range(1, 31):
         amount = rainfall(24 * n)
         if amount is None:
             break
@@ -151,10 +151,14 @@ def conditions(p, series, t):
             break
         dry = n
     return dict(
-        days=days,
+        days=days[:3],
+        week=days,
+        rain14=rainfall(336),
+        rain30=rainfall(720),
         rain24=rainfall(24),
         rain7=rainfall(168),
-        dry_days=dry,
+        dry_days=min(7, dry) if dry is not None else None,
+        dry_span=dry,
         fire_weather=days[0]["watch"],
         max_gust=days[0]["gust"],
         min_humidity=days[0]["low"],

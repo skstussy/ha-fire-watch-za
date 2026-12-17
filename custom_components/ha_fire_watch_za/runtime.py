@@ -7,13 +7,23 @@ from time import time
 
 from .analytics import measurement, power
 from .const import DAY, DOMAIN, SENSORS
-from .intelligence import schedule, validate_boundary
+from .insights import (
+    MESSAGES,
+    add_particles,
+    briefing,
+    checked_number,
+    delivery_allowed,
+    insight_events,
+    particle_readings,
+    validate_rule,
+)
+from .intelligence import validate_boundary
 from .language import translate
 from .model import decisions, merge, nearby, position, quiet, snapshot
 from .operations import aggregate, assess, capture, evidence, repeated_cells, zone_input, zone_results
 from .providers import place_health, set_expiry, unavailable
 
-URGENT = {"zone", "area", "property", "smoke", "window", "approaching"}
+URGENT = {"buffer", "multilevel", "zone", "area", "property", "smoke", "window", "approaching"}
 
 
 def make_delta(old, new, revision):
@@ -79,6 +89,13 @@ class Watch:
             if a["place"] in self.places
             and data.get("points", {}).get(a["place"]) == self.places[a["place"]]["location"]
         ]
+        self.rules = data.get("rules", {})
+        self.notes = {
+            k: data.get("notes", {}).get(k, {})
+            if data.get("points", {}).get(k) == p["location"]
+            else {}
+            for k, p in self.places.items()
+        }
         self.preferences = data.get("preferences", {})
         self.delta = None
         for key, p in self.places.items():
@@ -187,6 +204,8 @@ class Watch:
                 journal=self.journal,
                 gaps=self.gaps,
                 preferences=self.preferences,
+                rules=self.rules,
+                notes=self.notes,
                 boundaries=self.boundaries,
                 delivery=self.delivery,
                 saws=self.saws,
@@ -219,7 +238,24 @@ class Watch:
     async def manage(self, key, op, item):
         p = self.places[key]
         async with self.lock:
-            if op == "area":
+            if op == "note":
+                ident = item["group"]
+                text = item["text"]
+                if (
+                    not isinstance(text, str)
+                    or len(text) > 1200
+                    or not isinstance(ident, str)
+                    or len(ident) != 10
+                    or not all(c in "0123456789abcdef" for c in ident)
+                ):
+                    raise ValueError
+                if text.strip():
+                    if len(self.notes[key]) >= 100 and ident not in self.notes[key]:
+                        raise ValueError
+                    self.notes[key][ident] = text.strip()
+                else:
+                    self.notes[key].pop(ident, None)
+            elif op == "area":
                 area = zone_input(item, p, position)
                 values = [a for a in self.areas[key] if a["name"].casefold() != area["name"].casefold()]
                 if len(values) >= 8:
@@ -232,6 +268,8 @@ class Watch:
                 if type(index) is not int or index < 0 or item["mode"] not in ("all", "urgent", "off"):
                     raise ValueError
                 phone = p["phones"][index]
+                if "start" in item:
+                    self.rules.setdefault(key, {})[phone] = validate_rule(item, p)
                 self.preferences.setdefault(key, {})[phone] = item["mode"]
             elif op == "hotspot":
                 name = item["name"]
@@ -295,7 +333,7 @@ class Watch:
                         "Alert acknowledged" if op == "ack" else "Direct pushes snoozed",
                     )
             await self.save()
-        if op not in ("device", "bookmark", "ack"):
+        if op not in ("note", "device", "bookmark", "ack"):
             await self.tick()
 
     def buttons(self, key, now, phone=None, remind=False, incident=None):
@@ -303,7 +341,14 @@ class Watch:
         self.actions = {k: a for k, a in self.actions.items() if a[1] > now}
         p = self.places[key]
         delay = p.get("remind", 0) if remind else 0
-        self.actions[token] = [key, now + 3600, phone, now + delay * 60 if delay else 0, incident]
+        self.actions[token] = [
+            key,
+            now + p.get("expiry", 60) * 60,
+            phone,
+            now + delay * 60 if delay else 0,
+            incident,
+            0,
+        ]
         af = p.get("language") == "af"
         return [
             {
@@ -335,6 +380,14 @@ class Watch:
             if len(entry) > 4 and entry[4]:
                 for e in self.journal:
                     if e["id"] == entry[4]:
+                        if not waiting:
+                            for other in self.actions.values():
+                                if (
+                                    len(other) > 4
+                                    and other[4] == entry[4]
+                                    and (other[2] == entry[2] or self.places[key].get("shared_ack"))
+                                ):
+                                    other[3] = 0
                         e["status"] = "snooze" if waiting else "ack"
             if waiting:
                 self.states[key]["snoozed"] = t + self.places[key].get("snooze", 30) * 60
@@ -448,9 +501,10 @@ class Watch:
             await self.save()
         await self.tick()
 
-    def evaluate(self, t, fresh, imported, readings, indoor=None, stations=None):
+    def evaluate(self, t, fresh, imported, readings, indoor=None, stations=None, particles=None):
         """Run spatial work off the event loop using captured sensor readings."""
         results = {}
+        hits = []
         events = {}
         for key, p in self.places.items():
             self.mutes[key] = [m for m in self.mutes[key] if m[2] > t]
@@ -473,7 +527,9 @@ class Watch:
             )
             snap["hotspots"] = repeated_cells(items)
             if self.options.get("statistics") and self.history:
-                self.summary[key] = aggregate(items, self.summary[key], t)
+                self.summary[key] = aggregate(
+                    items, self.summary[key], t, 365 if self.options.get("annual") else 90
+                )
             snap["areas"] = zone_results(self.areas.get(key, []), valid, fresh, t)
             assess(
                 snap,
@@ -507,6 +563,16 @@ class Watch:
                 default=None,
             )
             snap["snoozed"] = self.states[key].get("snoozed", 0)
+            add_particles(snap, (particles or {}).get(key, {}), self.states[key], t)
+            initial = not self.states[key].get("ready")
+            events[key] = decisions(p, snap, valid, fresh, failed, self.states[key], t, imported)
+            if (
+                insight_events(
+                    p, snap, self.states[key], events[key], valid, fresh, self.gaps, t, initial
+                )
+                and not initial
+            ):
+                hits.append(key)
             history = self.archive[key]
             if (not history or t // 3600 > history[-1][0] // 3600) and self.history:
                 history.append(
@@ -519,19 +585,40 @@ class Watch:
                         snap["indoor"],
                         snap["possible"],
                         snap["station"],
+                        snap["profile"],
+                        snap["assessment"],
+                        snap["boundary"]
+                        if not history or len(history[-1]) < 12 or history[-1][10] != snap["boundary"]
+                        else history[-1][10],
+                        self.areas.get(key, []),
+                        snap["particles"],
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
             results[key] = snap
-            events[key] = decisions(p, snap, valid, fresh, failed, self.states[key], t, imported)
             snap.pop("_schedule", None)
             snap.pop("_repeats", None)
             if (
                 snap["snoozed"] <= t
                 and not quiet(p, t)
-                and (brief := schedule(p, snap, self.states[key], t))
+                and (brief := briefing(p, snap, self.states[key], t))
             ):
                 events[key]["briefing"] = brief
+        if len(hits) > 1:
+            for key in hits:
+                if (
+                    t - self.states[key]["last"].get("multiple", -DAY)
+                    >= self.places[key]["cooldown"] * 60
+                ):
+                    events[key]["multiple"] = MESSAGES["multiple"]
+                    self.states[key]["last"]["multiple"] = t
+        for key, items in events.items():
+            if "briefing" in items:
+                items["briefing"] += "\n" + " · ".join(
+                    f"{p['name']} {results[k]['count'] if results[k]['count'] is not None else '—'}"
+                    for k, p in self.places.items()
+                    if k != key and p.get("include_summary")
+                )
         return results, events
 
     async def tick(self, _now=None):
@@ -575,7 +662,7 @@ class Watch:
                 self.rows, new, limited = await self.hass.async_add_executor_job(
                     merge, self.rows, incoming, t, days
                 )
-                self.truncated = limited or (self.truncated and len(self.rows) == 75000)
+                self.truncated = limited or (self.truncated and len(self.rows) >= 75000)
                 if old_rows != self.rows:
                     self.delta = await self.hass.async_add_executor_job(
                         make_delta, old_rows, self.rows, self.revision
@@ -610,6 +697,7 @@ class Watch:
                 readings,
                 indoor,
                 {k: capture(self.hass, p, t) for k, p in self.places.items()},
+                {k: particle_readings(self.hass, p, t) for k, p in self.places.items()},
             )
             if self.closed:
                 return
@@ -623,19 +711,54 @@ class Watch:
                 elif len(action) > 3 and action[3] and t >= action[3]:
                     p = self.places[key]
                     phone = action[2]
+                    rule = self.rules.get(key, {}).get(phone, {})
+                    ref = action[4] if len(action) > 4 else None
+                    entry = next((e for e in self.journal if e["id"] == ref), None) if ref else None
+                    if len(action) < 6:
+                        action.extend([None] * (5 - len(action)))
+                        action.append(0)
                     action[3] = 0
                     changed = True
                     if (
                         phone in p.get("phones", [])
                         and p.get("remind")
                         and self.preferences.get(key, {}).get(phone) != "off"
+                        and delivery_allowed(p, rule, "overdue", t)
+                        and (
+                            not ref
+                            or (
+                                (
+                                    entry
+                                    and any(
+                                        self.relevant(k, key)
+                                        for k in entry["events"]
+                                        if k != "briefing"
+                                    )
+                                )
+                                or (entry and entry.get("digest"))
+                            )
+                        )
                         and not quiet(p, t)
                         and self.states[key].get("snoozed", 0) <= t
                     ):
                         reason = (
                             "Earlier alert unacknowledged. Check the dashboard for current conditions."
                         )
-                        reminders.append((dict(p, phones=[phone]), reason))
+                        action[5] += 1
+                        targets = [phone]
+                        backup = rule.get("backup")
+                        if action[5] < p.get("repeat_limit", 1):
+                            action[3] = t + p["remind"] * 60
+                        elif (
+                            backup in p["phones"]
+                            and backup != phone
+                            and self.preferences.get(key, {}).get(backup, "all") != "off"
+                            and delivery_allowed(
+                                p, self.rules.get(key, {}).get(backup, {}), "overdue", t
+                            )
+                        ):
+                            targets.append(backup)
+                        reminders.append((dict(p, phones=targets, _incident=ref), reason))
                         events[key]["overdue"] = reason
             for key, items in events.items():
                 p = self.places[key]
@@ -674,10 +797,16 @@ class Watch:
                         grouped = {}
                         for phone in p.get("phones", []):
                             mode = self.preferences.get(key, {}).get(phone, "all")
+                            if p.get("profile") == "zones_smoke" and mode != "off":
+                                mode = "urgent"
+                            rule = self.rules.get(key, {}).get(phone, {})
+                            if not delivery_allowed(p, rule, "any", t):
+                                continue
                             chosen = {
                                 k: v
                                 for k, v in selected.items()
-                                if mode == "all" or (mode == "urgent" and k in URGENT)
+                                if (mode == "all" or (mode == "urgent" and k in URGENT))
+                                and delivery_allowed(p, rule, k, t)
                             }
                             filtered = (
                                 digest
@@ -686,6 +815,8 @@ class Watch:
                                 if mode == "urgent"
                                 else []
                             )
+                            if not p.get("smoke_enabled", True):
+                                filtered = [line for line in filtered if line != "Possible smoke"]
                             lines = [*chosen.values(), *filtered]
                             if not lines:
                                 continue
@@ -758,7 +889,75 @@ class Watch:
             if messages or reminders:
                 await self.save()
 
-    def payload(self, revision=None, window=None):
+    def relevant(self, event, key):
+        s = self.snap[key]
+        if event in ("smoke", "window", "shift", "approaching", "multilevel", "stronger"):
+            return bool(s["smoke"] and self.places[key].get("smoke_enabled", True))
+        if event in ("stale", "degraded", "station_lost"):
+            return bool(s["failed"] or s["missing_fields"] or s["station_missing"])
+        if event in ("detection", "zone", "area", "property", "buffer", "repeat", "closer"):
+            return bool(s["six"])
+        if event in ("indoor", "local", "particles"):
+            field, threshold = {
+                "indoor": ("indoor", "indoor_limit"),
+                "local": ("local", "local_threshold"),
+                "particles": ("peak", "threshold"),
+            }[event]
+            return (s.get(field) or 0) >= self.places[key].get(threshold, 35)
+        return True
+
+    def device_rules(self, key, p):
+        phones = p.get("phones", [])
+        result = []
+        for phone in phones:
+            rule = self.rules.get(key, {}).get(phone, {})
+            result.append(
+                dict(
+                    start=rule.get("start", "00:00"),
+                    end=rule.get("end", "00:00"),
+                    backup=phones.index(rule["backup"]) if rule.get("backup") in phones else -1,
+                )
+            )
+        return result
+
+    async def control(self, key, field, value):
+        async with self.lock:
+            if self.closed:
+                raise ValueError
+            old = self.places[key]
+            if field in ("threshold", "radius", "cooldown"):
+                low, high = {"radius": (1, 150), "cooldown": (10, 720), "threshold": (1, 500)}[field]
+                value = checked_number(value, low, high)
+            elif field == "profile" and value in ("all", "zones_smoke", "off"):
+                pass
+            elif (
+                field not in ("push_enabled", "smoke_enabled", "brief", "low", "shared_ack", "evening")
+                or type(value) is not bool
+            ):
+                raise ValueError
+            p = dict(old, **{field: value})
+            if field == "radius":
+                if value <= max(p.get("inner", 0), p.get("outer", 0)):
+                    raise ValueError
+                for ring in [self.boundaries[key], *(a["ring"] for a in self.areas[key])]:
+                    validate_boundary(ring, p, position)
+                self.summary[key] = {}
+                self.states[key].pop("nearest", None)
+            self.places[key] = p
+            self.options = dict(self.options, places=list(self.places.values()))
+            self.hass.config_entries.async_update_entry(self.entry, options=self.options)
+            await self.save()
+        await self.tick()
+
+    def history_slice(self, t, hours, place):
+        result = {}
+        for k, v in self.archive.items():
+            if place and k != place:
+                continue
+            result[k] = [a for a in v if a[0] >= t - hours * 3600]
+        return result
+
+    def payload(self, revision=None, window=None, admin=False, place=None):
         t = int(time())
         hours = min(window or self.days * 24, self.days * 24)
         stop = bisect_right(self.rows, -(t - hours * 3600), key=lambda r: -r[0])
@@ -769,6 +968,7 @@ class Watch:
         return dict(
             now=t,
             revision=self.revision,
+            cap=150000 if self.days > 30 else 75000,
             rows=self.rows[:stop] if revision != self.revision and not delta else None,
             delta=delta,
             size=stop,
@@ -776,6 +976,8 @@ class Watch:
             window=hours,
             gaps=self.gaps,
             journal=self.journal,
+            notes=self.notes if admin else {},
+            rules={k: self.device_rules(k, p) for k, p in self.places.items()} if admin else {},
             summary=self.summary,
             modes={
                 k: [self.preferences.get(k, {}).get(phone, "all") for phone in p.get("phones", [])]
@@ -799,7 +1001,7 @@ class Watch:
             },
             storage_bytes=sum(v[1] for v in getattr(self.store, "index", {}).values()),
             days=self.days,
-            archive={k: [a for a in v if a[0] >= t - hours * 3600] for k, v in self.archive.items()},
+            archive=self.history_slice(t, hours, place),
             coverage=self.coverage,
             history=self.history,
             truncated=self.truncated,

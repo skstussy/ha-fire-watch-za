@@ -9,10 +9,19 @@ from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from io import StringIO
 from random import randint
+from time import monotonic
 
 from aiohttp import ClientError
 
-from .const import DAY, FIELDS, SENSORS
+from .const import AIR, DAY, EXTRA, FIELDS, SENSORS
+
+
+def dimension(raw):
+    try:
+        value = float(raw)
+        return value if 0 < value <= 25 else None
+    except TypeError, ValueError:
+        return None
 
 
 def parse_csv(body, source, now):
@@ -72,7 +81,21 @@ def parse_csv(body, source, now):
             frp = None
         if frp is not None and (not math.isfinite(frp) or frp < 0):
             frp = None
-        result.append([stamp, lat, lon, source, conf, r["satellite"], r["version"], now, frp])
+        result.append(
+            [
+                stamp,
+                lat,
+                lon,
+                source,
+                conf,
+                r["satellite"],
+                r["version"],
+                now,
+                frp,
+                dimension(r.get("scan")),
+                dimension(r.get("track")),
+            ]
+        )
     return result
 
 
@@ -89,10 +112,10 @@ def query(source, places, history=False, minutes=0):
         timeformat="unixtime",
         # Keep a full day visible until the next poll, allowing for hourly rounding.
         forecast_hours=max(36, math.ceil(minutes / 60) + 25),
-        hourly=",".join(v for k, v in FIELDS.items() if (k == "pm") == air),
+        hourly=",".join(v for k, v in (FIELDS | EXTRA).items() if (k in AIR) == air),
     )
     if not air:
-        params.update(forecast_hours=97, past_hours=168)
+        params.update(forecast_hours=181, past_hours=720)
     if air:
         params.update(domains="cams_global")
         return "https://air-quality-api.open-meteo.com/v1/air-quality", params
@@ -135,12 +158,19 @@ def _parse_record(record, source, now):
             ):
                 raise ValueError
             h[key] = value
+        for key, field in EXTRA.items():
+            if (source == "air") != (key in AIR):
+                continue
+            values = series.get(field)
+            value = values[i] if isinstance(values, list) and i < len(values) else None
+            upper = 360 if key.startswith("dir") else 1 if key == "soil" else 10000
+            h[key] = value if type(value) in (int, float) and 0 <= value <= upper else None
         slots.append(h)
     if (
         not slots
         or slots[0]["time"] > now
         or slots[-1]["time"] < now + 5 * 3600
-        or not any(any(v is not None for k, v in h.items() if k != "time") for h in slots)
+        or not any(any(v is not None for k, v in h.items() if k in FIELDS) for h in slots)
     ):
         raise ValueError
     return slots
@@ -247,6 +277,7 @@ class Client:
             health["due"] = max(now + 3600, health["due"])
 
     async def fetch(self, source, places, health, now, history):
+        started = monotonic()
         url, params = query(source, places, history, health["minutes"])
         group = "firms" if source in SENSORS else "open-meteo"
         if self.blocked.get(group, 0) > now:
@@ -264,7 +295,9 @@ class Client:
                         if directive.strip().startswith("max-age="):
                             due = max(due, now + int(directive.split("=")[1].strip('"')))
                     if response.status == 304 and headers:
-                        health.update(ok=now, errors=0, error=None, due=due)
+                        health.update(
+                            ok=now, errors=0, error=None, due=due, cached=health.get("cached", 0) + 1
+                        )
                         return []
                     if response.status != 200:
                         failure(
@@ -291,7 +324,11 @@ class Client:
                     history=history or health.get("history", False),
                 )
             else:
-                parsed = parse_forecast(body, places, source, now)
+                parsed = (
+                    await self.executor(parse_forecast, body, places, source, now)
+                    if self.executor
+                    else parse_forecast(body, places, source, now)
+                )
                 set_expiry(health, parsed, places)
             health.update(ok=now, error=None, errors=0, due=due)
             return parsed
@@ -310,3 +347,5 @@ class Client:
             # Never put exception text with user coordinates into diagnostics.
             failure(health, 0, now)
             return None
+        finally:
+            health["elapsed_ms"] = round((monotonic() - started) * 1000)

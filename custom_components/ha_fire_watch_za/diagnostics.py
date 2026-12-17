@@ -17,5 +17,9 @@ async def async_get_config_entry_diagnostics(hass, entry):
         "retention_days": rt.days,
         "event_count": len(rt.audit),
         "limited": rt.truncated,
+        "history_gaps": len(rt.gaps),
+        "decision_records": len(rt.journal),
+        "hours_archived": sum(map(len, rt.archive.values())),
+        "stations_missing": sum(len(s.get("station_missing", [])) for s in rt.snap.values()),
         "notification_error": rt.notification_error,
     }

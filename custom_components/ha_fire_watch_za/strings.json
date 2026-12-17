@@ -37,7 +37,25 @@
           "station_gust": "Station · Gust",
           "station_temperature": "Station · Temperature",
           "station_humidity": "Station · Humidity (%)",
-          "station_rain": "Station · Rain rate (mm/h)"
+          "station_rain": "Station · Rain rate (mm/h)",
+          "pm10_out": "Outdoor PM10 sensor",
+          "pm10_in": "Indoor PM10 sensor",
+          "room2": "Room 2 PM2.5",
+          "room3": "Room 3 PM2.5",
+          "pm10_limit": "Outdoor PM10 threshold",
+          "dry_limit": "Dry period threshold",
+          "estate_type": "Property type",
+          "evening": "Evening briefing",
+          "evening_at": "Evening time (SAST)",
+          "weekdays": "Weekday briefings only",
+          "changes_only": "Only brief on changes",
+          "include_summary": "Include counts in other place briefings",
+          "shared_ack": "Acknowledge across household",
+          "repeat_limit": "Maximum reminders",
+          "expiry": "Alert action expiry",
+          "push_enabled": "Allow direct pushes",
+          "smoke_enabled": "Allow smoke advisories",
+          "profile": "Notification profile"
         }
       },
       "providers": {
@@ -51,7 +69,8 @@
           "air": "Air quality refresh",
           "days": "Local retention when enabled",
           "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
-          "statistics": "Retain 90 days of daily counts with history"
+          "statistics": "Retain 90 days of daily counts with history",
+          "annual": "Extend enabled daily counts to 365 days"
         }
       }
     },
@@ -109,7 +128,25 @@
           "station_gust": "Station · Gust",
           "station_temperature": "Station · Temperature",
           "station_humidity": "Station · Humidity (%)",
-          "station_rain": "Station · Rain rate (mm/h)"
+          "station_rain": "Station · Rain rate (mm/h)",
+          "pm10_out": "Outdoor PM10 sensor",
+          "pm10_in": "Indoor PM10 sensor",
+          "room2": "Room 2 PM2.5",
+          "room3": "Room 3 PM2.5",
+          "pm10_limit": "Outdoor PM10 threshold",
+          "dry_limit": "Dry period threshold",
+          "estate_type": "Property type",
+          "evening": "Evening briefing",
+          "evening_at": "Evening time (SAST)",
+          "weekdays": "Weekday briefings only",
+          "changes_only": "Only brief on changes",
+          "include_summary": "Include counts in other place briefings",
+          "shared_ack": "Acknowledge across household",
+          "repeat_limit": "Maximum reminders",
+          "expiry": "Alert action expiry",
+          "push_enabled": "Allow direct pushes",
+          "smoke_enabled": "Allow smoke advisories",
+          "profile": "Notification profile"
         }
       },
       "providers": {
@@ -123,7 +160,8 @@
           "air": "Air quality refresh",
           "days": "Local retention when enabled",
           "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
-          "statistics": "Retain 90 days of daily counts with history"
+          "statistics": "Retain 90 days of daily counts with history",
+          "annual": "Extend enabled daily counts to 365 days"
         }
       },
       "edit": {
@@ -378,6 +416,156 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "multilevel": {
+      "name": "Multiple wind levels aligned",
+      "description": "Multiple wind levels aligned.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "aloft": {
+      "name": "Elevated wind changed",
+      "description": "Elevated wind changed.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "stronger": {
+      "name": "Wind alignment strengthened",
+      "description": "Wind alignment strengthened.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "ended": {
+      "name": "Forecast alignment ended",
+      "description": "Forecast alignment ended.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pass_seen": {
+      "name": "New satellite pass observed",
+      "description": "New satellite pass observed.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "returned": {
+      "name": "Nearby heat reappeared",
+      "description": "Nearby heat reappeared.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "power_jump": {
+      "name": "Higher pixel FRP",
+      "description": "Higher pixel FRP.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "buffer": {
+      "name": "Heat inside property buffer",
+      "description": "Heat inside property buffer.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "multiple": {
+      "name": "New heat near multiple places",
+      "description": "New heat near multiple places.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_rise": {
+      "name": "Indoor PM2.5 rising rapidly",
+      "description": "Indoor PM2.5 rising rapidly.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "coarse": {
+      "name": "Outdoor PM10 elevated",
+      "description": "Outdoor PM10 elevated.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "dry_period": {
+      "name": "Personal dry period reached",
+      "description": "Personal dry period reached.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "degraded": {
+      "name": "Monitoring coverage degraded",
+      "description": "Monitoring coverage degraded.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "integrity": {
+      "name": "History integrity problem",
+      "description": "History integrity problem.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "recovered": {
+      "name": "All configured sources recovered",
+      "description": "All configured sources recovered.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -501,6 +689,110 @@
       "wind": {
         "name": "Wind aligned now"
       }
+    },
+    "switch": {
+      "push_enabled": {
+        "name": "Direct notifications"
+      },
+      "smoke_enabled": {
+        "name": "Smoke notifications"
+      },
+      "brief": {
+        "name": "Morning briefing"
+      },
+      "evening": {
+        "name": "Evening briefing"
+      },
+      "shared_ack": {
+        "name": "Shared acknowledgement"
+      }
+    },
+    "number": {
+      "threshold": {
+        "name": "Regional PM2.5 limit"
+      },
+      "radius": {
+        "name": "Monitoring radius"
+      },
+      "cooldown": {
+        "name": "Alert cooldown"
+      }
+    },
+    "select": {
+      "sensitivity": {
+        "name": "Detection sensitivity",
+        "state": {
+          "standard": "Standard",
+          "include_low": "Include low confidence"
+        }
+      },
+      "profile": {
+        "name": "Notification profile",
+        "state": {
+          "all": "All selected",
+          "zones_smoke": "Zones and smoke",
+          "off": "Off"
+        }
+      }
+    },
+    "button": {
+      "test": {
+        "name": "Send phone test"
+      },
+      "clear": {
+        "name": "Clear mutes"
+      },
+      "refresh": {
+        "name": "Check due providers"
+      },
+      "ack": {
+        "name": "Acknowledge latest alert"
+      }
+    },
+    "event": {
+      "monitoring": {
+        "name": "Monitoring event",
+        "state": {
+          "detection": "New nearby heat detection",
+          "smoke": "Possible smoke nearby",
+          "particles": "Regional PM2.5 elevated",
+          "stale": "Provider delayed",
+          "restored": "Provider restored",
+          "local": "Household PM2.5 elevated",
+          "closer": "Closer heat observation",
+          "repeat": "Repeated heat observations",
+          "shift": "Forecast wind shifts towards location",
+          "window": "Possible smoke window begins",
+          "property": "New heat inside property",
+          "zone": "New heat in a closer zone",
+          "weather_watch": "Personal fire weather thresholds met",
+          "indoor": "Indoor PM2.5 elevated",
+          "briefing": "Morning briefing ready",
+          "ack": "Phone alert acknowledged",
+          "overdue": "Alert acknowledgement overdue",
+          "station_lost": "Weather station unavailable",
+          "divergence": "Measured and forecast wind disagree",
+          "alignment": "Local wind aligns with recent heat",
+          "rising": "Outdoor PM2.5 rising rapidly",
+          "area": "Heat in a named area or buffer",
+          "approaching": "Possible smoke window approaching",
+          "multilevel": "Multiple wind levels aligned",
+          "aloft": "Elevated wind changed",
+          "stronger": "Wind alignment strengthened",
+          "ended": "Forecast alignment ended",
+          "pass_seen": "New satellite pass observed",
+          "returned": "Nearby heat reappeared",
+          "power_jump": "Higher pixel FRP",
+          "buffer": "Heat inside property buffer",
+          "multiple": "New heat near multiple places",
+          "indoor_rise": "Indoor PM2.5 rising rapidly",
+          "coarse": "Outdoor PM10 elevated",
+          "dry_period": "Personal dry period reached",
+          "degraded": "Monitoring coverage degraded",
+          "integrity": "History integrity problem",
+          "recovered": "All configured sources recovered"
+        }
+      }
     }
   },
   "selector": {
@@ -525,14 +817,50 @@
         "closer": "Closer heat observation",
         "repeat": "Repeated heat observations",
         "shift": "Wind shift towards location",
-        "window": "Possible smoke window now"
+        "window": "Possible smoke window now",
+        "multilevel": "Multiple wind levels aligned",
+        "aloft": "Elevated wind changed",
+        "stronger": "Wind alignment strengthened",
+        "ended": "Forecast alignment ended",
+        "pass_seen": "New satellite pass observed",
+        "returned": "Nearby heat reappeared",
+        "power_jump": "Higher pixel FRP",
+        "buffer": "Heat inside property buffer",
+        "multiple": "New heat near multiple places",
+        "indoor_rise": "Indoor PM2.5 rising rapidly",
+        "coarse": "Outdoor PM10 elevated",
+        "dry_period": "Personal dry period reached",
+        "degraded": "Monitoring coverage degraded",
+        "integrity": "History integrity problem",
+        "recovered": "All configured sources recovered"
       }
     },
     "retention": {
       "options": {
         "7": "7 days",
         "14": "14 days",
-        "30": "30 days"
+        "30": "30 days",
+        "60": "60 days",
+        "90": "90 days"
+      }
+    },
+    "estate_type": {
+      "options": {
+        "home": "Residence",
+        "farm": "Farm",
+        "vineyard": "Vineyard",
+        "smallholding": "Smallholding",
+        "reserve": "Nature reserve",
+        "holiday": "Holiday home",
+        "business": "Business",
+        "school": "School"
+      }
+    },
+    "profile": {
+      "options": {
+        "all": "All selected",
+        "zones_smoke": "Zones and smoke",
+        "off": "Off"
       }
     }
   }

@@ -155,7 +155,8 @@ def merge(rows, incoming, now, days):
             new.append(row)
         out[k] = row
     ordered = sorted(out.values(), key=lambda r: r[0], reverse=True)
-    return ordered[:75000], new, len(ordered) > 75000
+    limit = 150000 if days > 30 else 75000
+    return ordered[:limit], new, len(ordered) > limit
 
 
 def outlook_windows(p, valid, hours, t):
@@ -251,6 +252,11 @@ def snapshot(
     )
     snap = dict(
         **weather,
+        week_hours=[
+            h
+            for h in forecasts.get("weather", {}).get(p["id"], [])
+            if "weather" not in failed and t - t % 3600 <= h["time"] < t - t % 3600 + 168 * 3600
+        ],
         **property_summary(p, recent, valid, fresh, t, ring),
         boundary=ring,
         indoor=indoor[1] if indoor else None,
