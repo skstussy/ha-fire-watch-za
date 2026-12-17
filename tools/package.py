@@ -18,6 +18,8 @@ def package():
         for path in sorted((ROOT / "docs").iterdir()):
             if path.suffix in (".png", ".md"):
                 z.write(path, path.relative_to(ROOT))
+        for path in sorted((ROOT / "blueprints").rglob("*.yaml")):
+            z.write(path, path.relative_to(ROOT))
         for name in ["LICENSE", "README.md", ".github/workflows/validate.yml"]:
             z.write(ROOT / name, name)
     with ZipFile(dest) as z:
