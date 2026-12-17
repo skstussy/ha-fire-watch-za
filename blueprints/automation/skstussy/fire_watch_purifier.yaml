@@ -1,0 +1,30 @@
+blueprint:
+  name: Fire Watch ZA · Indoor purifier
+  description: Turns on your selected purifier when indoor PM2.5 crosses your setting. Requires a manual reset. Use a recirculating purifier only.
+  domain: automation
+  source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_purifier.yaml
+  input:
+    signal:
+      name: Indoor PM2.5 elevated
+      description: Select the corresponding Fire Watch ZA binary sensor for one monitored place.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: ha_fire_watch_za
+    purifier:
+      name: Recirculating air purifier
+      selector:
+        entity:
+          filter:
+            - domain: fan
+triggers:
+  - trigger: state
+    entity_id: !input signal
+    from: "off"
+    to: "on"
+actions:
+  - action: fan.turn_on
+    target:
+      entity_id: !input purifier
+mode: single

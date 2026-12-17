@@ -153,7 +153,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     return { columns: "full", rows: "auto", min_columns: 6 };
   }
   setConfig(cfg) {
-    this.config = cfg;this.layout=cfg.layout||"command";this.tab=cfg.widget==="timeline"?1:0;this.cursor=null;this.startRotation();
+    this.drillDown=false;this.config = cfg;this.layout=cfg.layout||"command";this.tab=cfg.widget==="timeline"?1:0;this.cursor=null;this.startRotation();
     this.span = +cfg.range || 24;
     this.layers = { ...defaults, ...cfg.layers };
     this.idPlace = cfg.place;
@@ -224,7 +224,16 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
       if (!d.rows) d.rows = d.size==null?this.data.rows:this.data.rows.slice(0,d.size);
       if(d.rows.length<d.size){this.again=true;d.window=-1}
+      for(const frames of Object.values(d.archive||{})){
+        let last=[[],[]];
+        for(const f of frames){
+          if(f.length<12)continue;
+          if(f[10]===null)[f[10],f[11]]=last;
+          else last=[f[10],f[11]];
+        }
+      }
       this.data = d;
+      this.offline=false;
       if(action==="boundary"||action==="area"){this.drawing=null;this.zoneEdit=null}
       if(!this.linkChecked){
         this.linkChecked=true;
@@ -243,6 +252,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
         }[action];
     } catch (e) {
       this.stop();
+      if(action==="read")this.offline=true;
       this.error =
         action === "read"
           ? "Disconnected · displayed data may be stale"
@@ -257,6 +267,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       this.retry = setTimeout(() => this.read(), 8000);
     }
   }
+  get widget(){return this.drillDown?null:this.config.widget}
   get place() {
     return this.data.places.find((p) => p.id === this.idPlace) || this.data.places[0];
   }
@@ -327,7 +338,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     this.root.querySelector(".legend").style.display = "";
     this.root.querySelector('[data-do="live"]').textContent = "Go live";
     this.root.querySelector(".selected")?.remove();
-    this.root.querySelector(".side").innerHTML = this.config.widget?this.archivedPanel():this.sidebar();
+    this.root.querySelector(".side").innerHTML = this.widget?this.archivedPanel():this.sidebar();
     if(this.sync)this.syncComparison();
     const note=this.root.querySelector(".flow-note");if(note) note.textContent="";
     this.root
@@ -384,6 +395,11 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
   click(key) {
     this.message = "";
     const [a, b] = key.split(":");
+    if(a==="returnWidget"){
+      this.stop();this.drillDown=false;this.tab=this.widget==="timeline"?1:0;
+      this.cursor=null;this.selected=null;this.tracked=null;this.reconstruction=null;this.drawing=null;this.render();return
+    }
+    if(this.widget&&["tab","live","investigate","group","replay"].includes(a))this.drillDown=true;
     if(this.viewAction(a,b)||this.commandClick(a,b))return;
     if(a==="download"){
       const rows=this.data.rows.filter(r=>this.matchesRow(r)&&r[this.past&&this.received?7:0]>=this.data.now-this.span*3600 && this.layers[r[3]] && polar(this.place.location,r)[0]<=this.place.radius);
@@ -1154,7 +1170,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       failed = this.snap.failed ?? Object.entries(d.health)
         .filter(([, h]) => h.failed)
         .map(([k]) => k);
-    if(this.config.widget==="timeline"&&this.cursor==null){this.cursor=this.data.now;this.tab=1}
+    if(this.widget==="timeline"&&this.cursor==null){this.cursor=this.data.now;this.tab=1}
     this.span=Math.min(this.span,this.retention*24);
     if (this.data.rows && this.selected && !this.data.rows.includes(this.selected))
       this.selected = this.data.rows.find((r) => r.slice(0, 4).join() == this.selected.slice(0, 4).join());
@@ -1167,6 +1183,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     const last = Math.min(...["N20", "N21", "MODIS"].map((k) => d.health[k]?.ok || 0));
     const notes = [
       this.error,
+      this.offline?"Offline · last update "+stamp(d.now)+" SAST":"",
       this.message,
       d.gaps?.length?"History gap · "+d.gaps.map(v=>day(v*86400)).join(", "):"",
       this.snap.station_missing?.length?"Station unavailable · "+this.snap.station_missing.join(", "):"",
@@ -1182,13 +1199,14 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       !Object.keys(d.snap).length ? "Waiting for the first provider checks…" : "",
     ].filter(Boolean);
     this.map.resize?.disconnect();
-    this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.config.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
+    this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
    <header><img src="${this.asset("mark.svg")}" alt=""><div class="grow"><h1>Fire Watch <span>ZA</span></h1><small>${d.demo ? "Fictional sample · " : ""}FIRMS ${last ? tm(last) + " SAST" : "pending"}</small></div>
-   ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
+   ${this.config.widget?(this.drillDown?btn("returnWidget","prev","Back to card","ghost"):btn("tab:0","layers","Open dashboard","ghost")):""}
+   ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : this.offline?warn("Offline") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
    <select id="mode" class="hide-sm" aria-label="Layout">${["command","mobile","wall"].map((v,i)=>`<option value="${v}" ${this.layout===v?"selected":""}>${["Command Centre","Mobile Watch","Wall Display"][i]}</option>`).join("")}</select><div class="location">${ico("pin", 16)}<select id="place" aria-label="Monitoring location">${d.places.map((p) => `<option value="${esc(p.id)}" ${this.place.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></header>
    <nav>${[0,8,7,1,9,12,6,13,10,2,3,4,5,11].map(i=>btn("tab:"+i,tabs[i][1],tabs[i][0],i===this.tab?"active":"",tabs[i][0])).join("")}</nav>
    ${notes.length ? `<div role="status" class="banner">${notes.map(esc).join(" · ")}</div>` : ""}
-   <main class="content">${this.config.widget?this.moduleContent():`${this.tab===0&&!this.past?(this.minimal||this.config.compact?"":this.overview5())+this.headlines()+(this.minimal?"":this.briefing())+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
+   <main class="content">${this.widget?this.moduleContent():`${this.tab===0&&!this.past?(this.minimal||this.config.compact?"":this.overview5())+this.headlines()+(this.minimal?"":this.briefing())+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
    <footer><span>Heat detections are unconfirmed. Missing observations never mean a fire is out.</span><span class="footlinks">${link("https://firms.modaps.eosdis.nasa.gov/", "NASA FIRMS")}${link("https://open-meteo.com/", "Open-Meteo · CAMS")}</span></footer></div>`;
     const canvas = this.root.querySelector("canvas");
     if (canvas) this.map.attach(canvas);if(this.past)this.attachComparison();

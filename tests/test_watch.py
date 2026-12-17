@@ -702,12 +702,18 @@ def test_blueprints_and_translation_contract():
 
     Loader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
     paths = list((ROOT / "blueprints" / "automation" / "skstussy").glob("*.yaml"))
-    assert len(paths) == 5
+    assert len(paths) == 7
     for path in paths:
         bp = yaml.load(path.read_text("utf8"), Loader=Loader)
         assert bp["blueprint"]["domain"] == "automation"
         assert bp["triggers"][0]["entity_id"] in bp["blueprint"]["input"]
-        assert bp["actions"] in bp["blueprint"]["input"]
+        if path.stem == "fire_watch_purifier":
+            assert bp["actions"][0]["action"] == "fan.turn_on"
+            assert bp["actions"][0]["target"]["entity_id"] in bp["blueprint"]["input"]
+        elif path.stem == "fire_watch_ventilation":
+            assert [step["action"] for step in bp["actions"]] == ["persistent_notification.create"]
+        else:
+            assert bp["actions"] in bp["blueprint"]["input"]
     for lang in ["en", "af"]:
         trans = json.loads((WWW.parent / "translations" / (lang + ".json")).read_text("utf8"))
         assert set(trans["triggers"]) == set(EVENTS)

@@ -1,6 +1,8 @@
 """Manual provider evaluation only. Never imported by Home Assistant."""
 
+import argparse
 import json
+import re
 from datetime import UTC, datetime
 from urllib.request import urlopen
 from xml.etree import ElementTree
@@ -36,6 +38,32 @@ def inspect(document, now):
     return {"checked_utc": now.isoformat(), "layers": layers, "enabled": False}
 
 
+MTG = "https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MTG/MTFRPPixel/NATIVE/"
+
+
+def listing(document, date):
+    """Count unique advertised time slots, without downloading fire lists."""
+    if len(document) > 2_000_000:
+        raise ValueError("Unexpected listing size")
+    matches = set(re.findall(rb"LSA-509_MTG_MTFRPPIXEL-ListProduct_MTG-FD_(\d{12})\.csv\.gz", document))
+    expected = {f"{date:%Y%m%d}{h:02d}{m:02d}".encode() for h in range(24) for m in range(0, 60, 10)}
+    if not matches & expected:
+        raise ValueError("Directory unavailable or format changed")
+    return {
+        "day": date.date().isoformat(),
+        "advertised": len(matches & expected),
+        "expected": 144,
+        "enabled": False,
+    }
+
+
 if __name__ == "__main__":
-    with urlopen(URL, timeout=20) as response:
-        print(json.dumps(inspect(response.read(2_000_001), datetime.now(UTC))))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--mtg", metavar="YYYY-MM-DD", help="Inspect one UTC day of MTG CSV listings only"
+    )
+    args = parser.parse_args()
+    date = datetime.strptime(args.mtg, "%Y-%m-%d").replace(tzinfo=UTC) if args.mtg else None
+    with urlopen(MTG + date.strftime("%Y/%m/%d/") if date else URL, timeout=20) as response:
+        document = response.read(2_000_001)
+        print(json.dumps(listing(document, date) if date else inspect(document, datetime.now(UTC))))

@@ -401,7 +401,10 @@ def test_modules(browser, kind):
         card.data=document.querySelector("fire-watch-za").data;
         document.body.append(card);card.setConfig({});
         const frame=card.shadowRoot.querySelector('.frame');
-        return card.config.widget===kind&&frame.scrollWidth<=frame.clientWidth+1&&
+        card.click('tab:8');
+        if(card.widget||!card.root.querySelector('.loft'))return false;
+        card.click('returnWidget');
+        return card.widget===kind&&frame.scrollWidth<=frame.clientWidth+1&&
             card.shadowRoot.querySelector("main").childElementCount>0
     }""",
         kind,
@@ -424,5 +427,23 @@ def test_shared_reads(browser):
         });
         await Promise.all(cards.map(el=>el.read()));
         return calls===1&&cards.every(c=>c.data.now===sample.now)
+    }""")
+    page.close()
+
+
+def test_disconnected_status_and_reconnect(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    assert page.evaluate("""async()=>{
+        const card=document.querySelector("fire-watch-za");
+        card.data={...card.data,demo:false};
+        card._hass={connection:{},callWS:async()=>{throw Error('offline')}};
+        await card.read();
+        if(!card.root.querySelector('header').textContent.includes('Offline')||
+           !card.root.querySelector('.banner').textContent.includes('last update'))return false;
+        card._hass={connection:{},callWS:async()=>({...card.data})};
+        await card.read();
+        return !card.offline&&!card.error&&!card.root.querySelector('header').textContent.includes('Offline')
     }""")
     page.close()

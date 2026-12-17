@@ -6,17 +6,29 @@
 
 Monitor satellite heat detections, compare observations across all nine provinces and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
-**v0.4.1 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
+**v0.5.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
 
-[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.4.1/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
+[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.5.0/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
 
 ![Fire Watch ZA with fictional heat detections near Cape Town](docs/dashboard.png)
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-## New in v0.4.1
+## New in v0.5.0
 
-This patch corrects smoke evidence during recovery, per-device quiet-hours summaries and the first rapid outdoor particle rise. Existing records remain unchanged.
+**Wind-aware smoke review** compares modelled winds at 10, 80 and 180 m. See when the levels agree, conflict or lack data. Check measured indoor and outdoor particles alongside regional PM2.5, PM10 and dust forecasts.
+
+![Wind alignment at three heights using fictional data](docs/smoke.png)
+
+**Historical playback** can follow an observation group, jump to a local time or alert decision and synchronise two dates. Activity brings passes, wind readings, notes and a downloadable case report together. Review observation patterns with a calendar and instrument breakdown.
+
+![Observation calendar with synthetic samples](docs/analytics.png)
+
+**Build your own dashboard.** Choose the full view or seven standalone cards. Place controls include switches, numbers, selectors, buttons and an event entity. Configure phone policies, optional shared acknowledgement, backup reminders and evening summaries. There are now 38 visual triggers.
+
+**Prepare offline.** Save a household checklist on this browser, print a contact sheet and run a fictional drill. Sources shows provider response times and a separate last complete check. Historical evidence remains subject to retention and gaps.
+
+Upgrading from v0.4.0 also includes the [v0.4.1 corrections](https://github.com/skstussy/ha-fire-watch-za/releases/tag/v0.4.1) for smoke evidence, device digests and outdoor particle rises. Restart Home Assistant and reload the dashboard. Existing forecasts may lack new fields until the next scheduled refresh.
 
 ## Command Centre
 
@@ -24,7 +36,7 @@ This patch corrects smoke evidence during recovery, per-device quiet-hours summa
 - **Notification centre** explains decisions, quiet hours, cooldowns and service results. Follow a phone link to the saved evidence, bookmark it and replay observations by satellite time or receipt time.
 - **Station comparison** places optional local wind, gust, temperature, humidity and rain-rate measurements beside model data. Compare indoor and outdoor particle trends separately.
 - **Named areas** support eight extra polygons per place with individual buffers and trigger settings. Closer rings have independent cooldowns by default.
-- **History** loads on demand, verifies stored daily checksums and compares dates on linked maps. Optional daily counts extend to 90 days. Review recurring cells before choosing any temporary mute.
+- **History** loads on demand, verifies stored daily checksums and compares dates on linked maps. Optional daily counts extend to 365 days. Review recurring cells before choosing any temporary mute.
 - **Drill** presents six fictional scenarios locally. It does not test real delivery. The standalone Meteosat evaluation remains outside live monitoring.
 
 [English manual](docs/MANUAL.md) · [Afrikaanse handleiding](docs/HANDLEIDING.md) · [Provider evaluation](docs/SOURCES.md)
@@ -33,16 +45,16 @@ This patch corrects smoke evidence during recovery, per-device quiet-hours summa
 
 ## Monitoring features
 
-- **Three-day fire weather** compares hourly temperature, humidity and gusts with your personal limits. Review modelled rainfall, dry days and dated GWIS map layers.
+- **Seven-day fire weather** compares hourly temperature, humidity and gusts with your personal limits. Review modelled rainfall, dry days and dated GWIS map layers.
 - **Property protection** adds a visual polygon editor, GeoJSON import and export, and two optional alert rings inside each monitoring radius.
 - **Smoke and history** tracks simultaneous wind windows, indoor and outdoor PM2.5, continuing activity groups and two-date comparisons.
-- **Briefings and reminders** support a daily summary, per-phone acknowledgement and one optional follow-up.
+- **Briefings and reminders** support morning and evening summaries, weekday and change filters, and one to three optional follow-ups.
 - **English and Afrikaans** are available for primary dashboard controls, configuration, sensors, triggers and notifications. Some technical text remains in English.
-- **[Five Home Assistant blueprints](docs/MANUAL.md#optional-automation-blueprints)** let you choose the actions for property heat, smoke, measured particles, coverage and personal fire-weather triggers.
+- **[Seven Home Assistant blueprints](docs/MANUAL.md#optional-automation-blueprints)** cover property heat, possible smoke, measured particles, ventilation review, purifier control, coverage and personal fire weather.
 
 Official SAWS warnings require a direct check. The optional on-demand SAWS index check reports metadata only. Fire Watch ZA does not issue official danger classifications or confirm incidents.
 
-![Personal three-day forecast with fictional conditions](docs/danger.png)
+![Personal seven-day forecast with fictional conditions](docs/danger.png)
 
 ![Provincial comparison with fictional observations](docs/provinces.png)
 
@@ -51,11 +63,11 @@ Official SAWS warnings require a direct check. The optional on-demand SAWS index
 - **Activity** groups related observations by time and distance, with the highest reported pixel FRP and a pass timeline.
 - **Smoke** shows a 24-hour wind outlook, animated direction layers and optional household PM2.5 thresholds. Alerts evaluate the next six hours.
 - **Places** compares saved properties side by side. Expired grid forecasts are isolated by place.
-- **Alert history** keeps 200 trigger, response and delivery entries across restarts. Longer history builds locally from an initial seven-day satellite import and is capped at 75,000 observations.
+- **Alert history** keeps 200 trigger, response and delivery entries across restarts. Longer history builds locally from an initial seven-day satellite import and is capped at 75,000 observations through 30 days or 150,000 for longer settings.
 
 
 - **Wind-aware smoke estimates** pair recent nearby heat with two consecutive forecast hours. Expand **Why this alert?** to see the evidence. Compare the regional PM2.5 forecast with an optional household sensor.
-- **Historical playback** lets you scrub, step or play the last 24 hours to 30 days at 1× to 8×, with optional looping, pass navigation and recorded wind. The display shows discrete observations and local retrieval gaps. No simulated fire spread.
+- **Historical playback** lets you scrub, step or play one hour to 90 days at 1× to 8×, with optional looping, pass navigation and recorded wind. The display shows discrete observations and local retrieval gaps. No simulated fire spread.
 - **One interactive map** supports national and local views, optional street detail, independent layers, radius circles, confidence markers, clustering, wind arrows and Google Maps satellite links.
 - **Up to 12 places** can each have a 1–150 km radius, cooldown, quiet hours, phone targets and thresholds. The preview estimates how often detection alerts would have fired. Temporarily mute recurring heat sources.
 - **Twenty-three visual automation triggers** include household particles, forecast wind shifts, repeated observations and source recovery. Companion App actions open your dashboard, acknowledge alerts and snooze a place. Direct Companion App pushes start off.
@@ -69,7 +81,7 @@ All screenshots and the offline preview use fictional conditions. The preview di
 
 ## Install
 
-1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v0.4.1 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.4.1/ha-fire-watch-za-0.4.1.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
+1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v0.5.0 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.5.0/ha-fire-watch-za-0.5.0.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Fire Watch ZA**.
 3. Choose a pin, radius and optional alert settings. Enable Open-Meteo to use the weather, regional PM2.5 and smoke features.
 4. Refresh the frontend. Edit the dashboard and add the **Fire Watch ZA** card. Try a full-width section. Use the visual editor to choose the default location, layers, appearance and playback range.

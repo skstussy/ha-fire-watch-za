@@ -1,0 +1,25 @@
+blueprint:
+  name: Fire Watch ZA · Ventilation review
+  description: Creates a review reminder in Home Assistant. No equipment is operated.
+  domain: automation
+  source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_ventilation.yaml
+  input:
+    signal:
+      name: Possible smoke
+      description: Select the corresponding Fire Watch ZA binary sensor for one monitored place.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              integration: ha_fire_watch_za
+triggers:
+  - trigger: state
+    entity_id: !input signal
+    from: "off"
+    to: "on"
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Fire Watch ZA · Review ventilation
+      message: Forecast wind aligns with a heat detection. Smoke exposure is unverified. Check local air readings and official notices.
+mode: single

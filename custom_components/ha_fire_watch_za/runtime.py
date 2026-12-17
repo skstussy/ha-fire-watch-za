@@ -68,6 +68,28 @@ def summary_lines(p, snap, state, pending):
     return lines
 
 
+def compact_frames(frames):
+    """Within each slice, encode unchanged map geometry once, including empty geometry."""
+    previous = None
+    for frame in frames:
+        if len(frame) >= 12 and previous is not None and frame[10:12] == previous:
+            yield [*frame[:10], None, None, *frame[12:]]
+        else:
+            previous = frame[10:12] if len(frame) >= 12 else None
+            yield frame
+
+
+def restore_frames(frames):
+    previous = [[], []]
+    for frame in frames:
+        if len(frame) >= 12:
+            if frame[10] is None:
+                frame = frame[:10] + previous + frame[12:]
+            else:
+                previous = frame[10:12]
+        yield frame
+
+
 class Watch:
     def __init__(self, hass, entry, client, store, data, now, dispatch):
         self.dispatch = dispatch
@@ -89,7 +111,21 @@ class Watch:
             if a["place"] in self.places
             and data.get("points", {}).get(a["place"]) == self.places[a["place"]]["location"]
         ]
-        self.rules = data.get("rules", {})
+        self.rules = {
+            k: {
+                phone: rule
+                for phone, rule in data.get("rules", {}).get(k, {}).items()
+                if phone in p.get("phones", [])
+            }
+            for k, p in self.places.items()
+        }
+        self.last_good = {
+            k: last
+            for k, last in data.get("last_good", {}).items()
+            if k in self.places
+            and data.get("points", {}).get(k) == self.places[k]["location"]
+            and last.get("radius") == self.places[k]["radius"]
+        }
         self.notes = {
             k: data.get("notes", {}).get(k, {})
             if data.get("points", {}).get(k) == p["location"]
@@ -130,7 +166,7 @@ class Watch:
         self.days = int(self.options.get("days", 7)) if self.history else 1
         self.rows = data.get("rows", [])
         self.archive = {
-            k: data.get("archive", {}).get(k, [])
+            k: list(restore_frames(data.get("archive", {}).get(k, [])))
             if data.get("points", {}).get(k) == p["location"]
             else []
             for k, p in self.places.items()
@@ -210,7 +246,8 @@ class Watch:
                 delivery=self.delivery,
                 saws=self.saws,
                 audit=self.audit,
-                archive=self.archive,
+                archive={key: list(compact_frames(frames)) for key, frames in self.archive.items()},
+                last_good=self.last_good,
                 actions=self.actions,
                 health=self.health,
                 states=self.states,
@@ -430,6 +467,8 @@ class Watch:
         for phone in p.get("phones", []):
             buttons = self.buttons(key, now, phone, remind, p.get("_incident"))
             token = buttons[1]["action"].split("_", 2)[2]
+            if remind and "_topics" in p:
+                self.actions[token].append(p["_topics"])
             outcomes[phone] = [now, False]
             if not phone.startswith("mobile_app_") or not self.hass.services.has_service(
                 "notify", phone
@@ -573,6 +612,15 @@ class Watch:
                 and not initial
             ):
                 hits.append(key)
+            if not failed and not snap["missing_fields"] and snap["checked"]:
+                self.last_good[key] = dict(
+                    time=t,
+                    checked=snap["checked"],
+                    radius=p["radius"],
+                    six=snap["six"],
+                    wind=snap.get("wind"),
+                    pm=snap.get("pm"),
+                )
             history = self.archive[key]
             if (not history or t // 3600 > history[-1][0] // 3600) and self.history:
                 history.append(
@@ -587,9 +635,7 @@ class Watch:
                         snap["station"],
                         snap["profile"],
                         snap["assessment"],
-                        snap["boundary"]
-                        if not history or len(history[-1]) < 12 or history[-1][10] != snap["boundary"]
-                        else history[-1][10],
+                        snap["boundary"],
                         self.areas.get(key, []),
                         snap["particles"],
                     ]
@@ -730,12 +776,19 @@ class Watch:
                                 (
                                     entry
                                     and any(
-                                        self.relevant(k, key)
-                                        for k in entry["events"]
+                                        self.relevant(k, key) and delivery_allowed(p, rule, k, t)
+                                        for k in (action[6] if len(action) > 6 else entry["events"])
                                         if k != "briefing"
+                                        and (
+                                            (
+                                                self.preferences.get(key, {}).get(phone) != "urgent"
+                                                and p.get("profile") != "zones_smoke"
+                                            )
+                                            or k in URGENT
+                                        )
                                     )
                                 )
-                                or (entry and entry.get("digest"))
+                                or (len(action) < 7 and entry and entry.get("digest"))
                             )
                         )
                         and not quiet(p, t)
@@ -824,10 +877,30 @@ class Watch:
                                 p.get("remind")
                                 and (set(chosen) - {"briefing"} or len(lines) > len(chosen))
                             )
-                            grouped.setdefault(("\n".join(lines), remind), []).append(phone)
-                        for (text, remind), targets in grouped.items():
+                            topics = tuple(
+                                sorted(
+                                    (set(chosen) - {"briefing"})
+                                    | {
+                                        k
+                                        for k in pending
+                                        if filtered
+                                        and (mode == "all" or k in URGENT)
+                                        and delivery_allowed(p, rule, k, t)
+                                        and summary_lines(p, snap, state, [k])
+                                    }
+                                )
+                            )
+                            grouped.setdefault(("\n".join(lines), remind, topics), []).append(phone)
+                        for (text, remind, topics), targets in grouped.items():
                             messages.append(
-                                (dict(p, phones=targets, _incident=record["id"]), text, remind, record)
+                                (
+                                    dict(
+                                        p, phones=targets, _incident=record["id"], _topics=list(topics)
+                                    ),
+                                    text,
+                                    remind,
+                                    record,
+                                )
                             )
                         record["status"] = "pending" if grouped else "filtered"
             self.journal = sorted(
@@ -892,7 +965,9 @@ class Watch:
     def relevant(self, event, key):
         s = self.snap[key]
         if event in ("smoke", "window", "shift", "approaching", "multilevel", "stronger"):
-            return bool(s["smoke"] and self.places[key].get("smoke_enabled", True))
+            return bool(
+                s.get("decision_smoke", s["smoke"]) and self.places[key].get("smoke_enabled", True)
+            )
         if event in ("stale", "degraded", "station_lost"):
             return bool(s["failed"] or s["missing_fields"] or s["station_missing"])
         if event in ("detection", "zone", "area", "property", "buffer", "repeat", "closer"):
@@ -954,7 +1029,7 @@ class Watch:
         for k, v in self.archive.items():
             if place and k != place:
                 continue
-            result[k] = [a for a in v if a[0] >= t - hours * 3600]
+            result[k] = list(compact_frames(a for a in v if a[0] >= t - hours * 3600))
         return result
 
     def payload(self, revision=None, window=None, admin=False, place=None):
@@ -992,6 +1067,7 @@ class Watch:
                 "longitude": self.hass.config.longitude,
             },
             snap=self.snap,
+            last_good=self.last_good,
             health={k: dict(h, failed=unavailable(h, t)) for k, h in self.health.items()},
             audit=self.audit,
             saws=self.saws,

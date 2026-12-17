@@ -23,7 +23,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
     try{return JSON.parse(localStorage.getItem(this.key+(this.data.demo?"-demo":"")+"-plan")||"{}")||{}}catch{return {}}
   }
   overview5(){
-    const s=this.snap, q=s.smoke;
+    const s=this.snap, q=Object.hasOwn(s,"decision_smoke")?s.decision_smoke:s.smoke;
     const layers=this.profile.filter(l=>l[2]===true).length;
     const first=q?stamp(q.start):"—";
     const ridges=Array.from({length:13},(_,n)=>`<path d="M0 ${106+n*6} Q110 ${120-n*4} 205 ${65+n*4} T430 ${60+n*7} T700 ${8+n*8}" fill="none" stroke="#b7e6ff" opacity="${.1+n*.007}"/>`).join("");
@@ -42,7 +42,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
     </section>`
   }
   windLab(){
-    const s=this.snap,hours=s.vertical||[],q=s.smoke;
+    const s=this.snap,hours=s.vertical||[],q=Object.hasOwn(s,"decision_smoke")?s.decision_smoke:s.smoke;
     return `<section class="card pad loft"><div class="caps">Smoke intelligence · SAST</div>${title(label[s.assessment]||"Insufficient data","wind")}
      <div class="windlevels">${[2,1,0].map(i=>{
        const [v,d]=this.profile[i]||[];
@@ -68,7 +68,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
     ${this.particleChart()}</section>`
   }
   health5(){
-   const d=this.data;
+   const d=this.data, last=d.last_good?.[this.place.id];
    return `<section class="card pad">${title("System health","health",warn("v0.5.0"))}
     <div class="metric5">${metric("Stored rows",(d.total??d.rows.length).toLocaleString())}${metric("Disk · daily files",fmt((d.storage_bytes||0)/1048576,"",2),"MiB")}${metric("Integrity gaps",d.gaps?.length||0)}${metric("Decisions",this.entries.length)}</div>
     ${Object.entries(d.health).map(([k,h])=>{
@@ -76,6 +76,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
        const rate=a.length?100*a.filter(r=>r[2]).length/a.length:null;
        return `<div class="divider"><div class="row"><b>${esc(k)}</b><span>${fmt(h.elapsed_ms," ms")} · ${fmt(rate,"%",1)}</span></div>
        <div class="meter"><i style="background:var(--green);width:${rate||0}%"></i></div><p>${a.length} checks · ${h.cached||0} unchanged responses · ${h.errors||0} consecutive failures</p></div>`}).join("")}
+       ${last&&last.radius===this.place.radius?`<h3>Last complete check · ${stamp(last.time)} SAST</h3><div class="metric5">${metric("Observations · 6 h",fmt(last.six))}${metric("Wind",fmt(last.wind),"km/h")}${metric("Regional PM2.5",fmt(last.pm,"",1),"µg/m³")}</div>`:""}
        <p class="divider">Last successful observations remain available on the map. Check timestamps before using cached data.</p>
     </section>`
   }
@@ -183,7 +184,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
       if(event){this.stop();this.reconstruction=event;this.cursor=event.time;this.received=true;this.selected=null}
       else this.message="No further decision in this range";
     }else if(a==="follow"){
-      const g=this.report;this.click("tab:1");this.tracked=g;this.span=this.retention*24;this.received=false;
+      const g=this.report;this.click("tab:1");this.tracked=g;this.span=Math.min(this.retention*24,Math.max(1,Math.ceil((this.data.now-g.first)/3600)+1));this.received=false;
       this.cursor=g.last;this.map.focus(g.anchor.latitude,g.anchor.longitude,11);
       for(const source of g.sources)this.layers[source]=true;
     }else if(a==="unfollow"){this.tracked=null}

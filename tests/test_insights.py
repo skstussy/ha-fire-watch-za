@@ -305,3 +305,64 @@ async def test_notes_admin_only():
 
 def test_native_trigger_count():
     assert len(set(EVENTS)) == len(EVENTS) == 38
+
+
+def test_history_geometry_roundtrip_and_partial_window():
+    from custom_components.ha_fire_watch_za.runtime import compact_frames, restore_frames
+
+    ring = [[20, -30], [21, -30], [20, -31]]
+    frames = [
+        [NOW - 4, 1, 2, 3],
+        *[[NOW - i, *([0] * 9), ring if i else [], [], {"x": i}] for i in range(3, -1, -1)],
+    ]
+    packed = list(compact_frames(frames))
+    assert packed[2][10:12] == [None, None] and packed[-1][10:12] == [[], []]
+    assert list(restore_frames(packed)) == frames
+    assert next(compact_frames(frames[-2:]))[10] == ring
+
+
+async def test_saved_check_is_independent_of_failed_live_data():
+    w = make_watch(None)
+    w.last_good["home"] = dict(radius=P["radius"], time=NOW - 3600, wind=20)
+    w.snap, _ = w.evaluate(NOW, set(), set(), {})
+    await w.save()
+    restored = make_watch(None, w.store.async_save.call_args.args[0])
+    assert restored.last_good["home"]["time"] == NOW - 3600
+    assert w.snap["home"].get("wind") is None
+    assert w.snap["home"]["failed"]
+
+
+async def test_unselected_event_cannot_revive_smoke_reminder():
+    w = make_watch(None)
+    for h in w.health.values():
+        h.update(ok=NOW, due=NOW + 20000)
+    w.places["home"] = P | dict(remind=10, phones=["mobile_app_a"])
+    w.journal = [
+        dict(id="abc", place="home", time=NOW, events={"smoke": "prior", "pass_seen": "other"})
+    ]
+    w.buttons("home", NOW, "mobile_app_a", True, "abc")
+    next(iter(w.actions.values())).append(["smoke"])
+    with patch("custom_components.ha_fire_watch_za.runtime.time", return_value=NOW + 601):
+        await w.tick()
+    w.notify.assert_not_awaited()
+
+
+def test_mtg_directory_excludes_duplicates_and_wrong_dates():
+    from datetime import UTC, datetime
+
+    from tools.check_meteosat import listing
+
+    date = datetime(2026, 12, 16, tzinfo=UTC)
+    body = b" ".join(
+        b"LSA-509_MTG_MTFRPPIXEL-ListProduct_MTG-FD_" + stamp + b".csv.gz"
+        for stamp in (
+            b"202612160000",
+            b"202612160000",
+            b"202612161520",
+            b"202612151530",
+            b"202612162490",
+        )
+    )
+    assert listing(body, date) == dict(day="2026-12-16", advertised=2, expected=144, enabled=False)
+    with pytest.raises(ValueError):
+        listing(b"Sign in", date)
