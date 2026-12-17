@@ -1,0 +1,16 @@
+{
+  "triggers": {
+    "detection": {
+      "trigger": "mdi:radar"
+    },
+    "smoke": {
+      "trigger": "mdi:weather-windy"
+    },
+    "particles": {
+      "trigger": "mdi:blur"
+    },
+    "stale": {
+      "trigger": "mdi:cloud-alert"
+    }
+  }
+}

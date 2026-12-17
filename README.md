@@ -1,26 +1,53 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="custom_components/ha_fire_watch_za/brand/dark_logo.png"><img width="520" src="custom_components/ha_fire_watch_za/brand/logo.png" alt="Fire Watch ZA"></picture></p>
+
 # Fire Watch ZA
 
-A proposed free Home Assistant integration for monitoring satellite heat detections, fire weather and possible smoke near saved locations across South Africa.
+Monitor satellite heat detections, explore a week of observations and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
-**Planning stage · v0.1.0 is not available for installation yet.**
+**v0.1.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
 
-[Data sources and verification](docs/SOURCES.md) · [Proposed v0.1.0 release plan](docs/RELEASE-PLAN.md)
+[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Original release plan](docs/RELEASE-PLAN.md) · [Validation workflow](.github/workflows/validate.yml)
 
-## What the research established
+![Fire Watch ZA with fictional heat detections near Cape Town](docs/dashboard.png)
 
-On 17 December 2026, three NASA FIRMS seven-day files contained 9,770 satellite observations within the sampled South African provincial boundaries. All nine provinces were represented. Open-Meteo returned weather and regional PM2.5 forecasts for a public location in every province. Neither test needed an API key.
+> **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-The first release would focus on two questions.
+## Highlights
 
-- **Could winds carry smoke towards my location?** Compare recent satellite observations with forecast winds. Show regional fine-particle forecasts alongside the estimate.
-- **When did satellites observe heat nearby?** Replay up to seven days of observations on a map, including times when the data was unavailable.
+- **Wind-aware smoke estimates** pair recent nearby heat with two consecutive forecast hours. Expand **Why this alert?** to see the evidence. Compare the regional PM2.5 forecast with an optional household sensor.
+- **Historical playback** lets you scrub, step or play the last 24 hours, 48 hours or seven days. The display shows discrete observations and local retrieval gaps. No simulated fire spread.
+- **One interactive map** supports national and local views, optional street detail, independent layers, radius circles, confidence markers, clustering, wind arrows and Google Maps satellite links.
+- **Up to 12 places** can each have a 1–150 km radius, cooldown, quiet hours, phone targets and thresholds. The preview estimates how often detection alerts would have fired. Temporarily mute recurring heat sources.
+- **Four visual automation triggers** cover new nearby heat, possible smoke, elevated regional PM2.5 and delayed providers. Direct Companion App pushes start off.
+- **Source health** reports retrieval times, publication when available, call counts and retry delays. The offline Help panel includes national mobile guidance and a local authority contact in every province. Check the municipality before calling.
 
-Official incident confirmation and resolution require separate evidence from the responsible authority. The [source assessment](docs/SOURCES.md) records what could be verified and what still needs work.
+<table><tr><td width="69%"><img src="docs/history.png" alt="Seven-day playback and provider checks"><br><img src="docs/alerts.png" alt="Notification rules and preview"></td><td><img src="docs/mobile.png" alt="Phone dashboard"></td></tr></table>
 
-## Safety
+All screenshots and the offline preview use fictional conditions. The preview disables remote map layers and phone delivery. External site and phone links are real.
 
-Satellite detections can miss fires or reflect other heat sources. A gap in detections never establishes that a fire is out. Forecast fire danger, possible smoke and official reports have different meanings. Follow local emergency services and [SAWS](https://www.weathersa.co.za/forecast/FireIndex). Do not rely on this project for emergency response or the protection of life or property.
+## Install
 
-## Project
+1. From the local ZIP, copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory. For HACS installation after publication, see the [manual](docs/MANUAL.md).
+2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Fire Watch ZA**.
+3. Choose a pin, radius and optional alert settings. Enable Open-Meteo to use the weather, regional PM2.5 and smoke features.
+4. Refresh the frontend. Edit the dashboard and add the **Fire Watch ZA** card. Try a full-width section. Use the visual editor to choose the default location, layers, appearance and playback range.
 
-Fire Watch ZA is independent of other integrations by [skstussy](https://github.com/skstussy). Personal use will require no paid plan or mandatory API key. Voluntary support through [Ko-fi](https://ko-fi.com/skstussy43571) or [PayPal](https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU) is welcome.
+## Coverage and limitations
+
+NASA FIRMS provides VIIRS NOAA-20, NOAA-21 and MODIS regional files. A seven-day feasibility sample matched 9,770 satellite observations across all nine provinces. Repeated observations and adjacent pixels can describe the same heat source. Overpasses and publication can be hours apart.
+
+Forecasts are optional. Open-Meteo receives coordinates rounded to two decimals. The global CAMS particle grid is roughly 45 km. The GWIS overlay shows dated global fire weather classes. Check the [official SAWS Fire Danger Index](https://www.weathersa.co.za/forecast/FireIndex) separately.
+
+Automated official incident confirmations, resolution messages, AFIS ingestion and numeric danger-increase alerts are outside this release pending suitable authorised feeds. See the [evidence and attribution register](docs/SOURCES.md).
+
+## Development and validation
+
+Use Python 3.14. Install `requirements-test.txt` and the Playwright Chromium headless shell. Run `python -m pytest -q`, `ruff check .` and `ruff format --check .`. The Linux Core test requires the Home Assistant packages pinned in the workflow. Synthetic tests make no provider calls. GitHub Actions also defines HACS and hassfest checks.
+
+Run `python tools/package.py` for the manual installation ZIP, offline HTML demo and checksums in `dist/`. Run `python tools/capture.py` to regenerate screenshots and raster brand files. The checked-in terrain and boundaries are local runtime assets. Rebuilding them is optional and documented in the [source notes](docs/SOURCES.md).
+
+## Support
+
+All features are free for personal use. [Support on Ko-fi](https://ko-fi.com/skstussy43571) · [Donate with PayPal](https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU)
+
+Independent project by [skstussy](https://github.com/skstussy). [MIT licence](LICENSE) for project code. Third-party datasets retain their own terms.

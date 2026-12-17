@@ -1,0 +1,261 @@
+"""Synthetic cases, no public services or household data."""
+
+import json
+from datetime import UTC, datetime
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
+
+import pytest
+import yaml
+
+from custom_components.ha_fire_watch_za import model as m
+from custom_components.ha_fire_watch_za.const import DOMAIN, EVENTS
+from custom_components.ha_fire_watch_za.providers import (
+    Client,
+    failure,
+    parse_csv,
+    parse_forecast,
+    query,
+    unavailable,
+)
+from custom_components.ha_fire_watch_za.runtime import Watch
+from tools.demo import ROOT, WWW, sample
+
+NOW = int(datetime(2026, 12, 17, 12, tzinfo=UTC).timestamp())
+P = dict(
+    id="home",
+    location={"latitude": -30, "longitude": 25},
+    radius=25,
+    name="Home",
+    threshold=35,
+    require_pm=False,
+    start="22:00",
+    end="06:00",
+    cooldown=60,
+    alerts=["detection"],
+    phones=["mobile_app_test"],
+)
+ROW = [NOW - 3600, -30, 24.9, "N20", "high", "N20", "2.0NRT", NOW]
+ITEM = (ROW, 10, 270)
+
+
+def hours(direction=270, wind=9, pm=None):
+    return [{"direction": direction, "wind": wind, "pm": pm, "time": NOW + i * 3600} for i in range(6)]
+
+
+@pytest.mark.parametrize(
+    "bearing,wind_from,wind,match",
+    [
+        (270, 270, 6, True),
+        (90, 270, 10, False),
+        (359, 1, 12, True),
+        (1, 359, 5, True),
+        (0, 50, 12, False),
+        (0, 12, 4, False),
+        (0, None, 12, False),
+        (10, 10, None, False),
+    ],
+)
+def test_wind(bearing, wind_from, wind, match):
+    assert bool(m.alignment(P, [(ROW, 10, bearing)], hours(wind_from, wind), NOW)) is match
+
+
+def test_evidence():
+    h = hours()
+    assert m.alignment(P, [ITEM], h, NOW)["end"] == NOW + 7200
+    assert not m.alignment(P, [ITEM], h[::2], NOW)
+    assert not m.alignment(P, [ITEM], h, NOW + 21600)
+    assert not m.alignment(P, [(ROW, 25.1, 270)], h, NOW)
+    assert not m.alignment(P | {"require_pm": True}, [ITEM], h, NOW)
+    assert m.alignment(P | {"require_pm": True}, [ITEM], hours(pm=36), NOW)
+    assert m.compass(m.position(P["location"], ROW)[1]) == "W"
+    assert 9 < m.position(P["location"], ROW)[0] < 10
+
+
+@pytest.mark.parametrize(
+    "utc_hour,blocked", [(19, False), (20, True), (22, True), (3, True), (4, False)]
+)
+def test_quiet(utc_hour, blocked):
+    assert m.quiet(P, NOW + (utc_hour - 12) * 3600) is blocked
+    assert not m.quiet(P | {"end": "22:00"}, NOW)
+
+
+def test_missing_and_muted():
+    forecast = {"weather": {"home": hours()}}
+    snap, _ = m.snapshot(P, [ROW], forecast, {"weather"}, NOW, [])
+    assert snap["possible"] is None and snap["peak"] is None
+    snap, items = m.snapshot(P, [ROW], forecast, {"N20", "MODIS", "N21"}, NOW, [])
+    assert not items and snap["count"] is None and snap["smoke"] is None
+    snap, items = m.snapshot(P, [ROW], forecast, set(), NOW, [[-30, 24.9, NOW + 600]])
+    assert not items and snap["count"] == 1 and snap["preview"] == 0
+    snap, items = m.snapshot(P, [ROW], forecast, set(), NOW, [])
+    assert snap["possible"] and snap["preview"] == 1
+    assert m.preview(P, items * 100, []) == 1
+    low = ROW.copy()
+    low[4] = "low"
+    assert not m.eligible(P, (low, 10, 270))
+    assert m.eligible(P | {"low": True}, (low, 10, 270))
+
+
+def test_history_merge():
+    dup = ROW.copy()
+    dup[7] = NOW + 300
+    old = [NOW - 8 * 86400, *ROW[1:]]
+    rows, new, limit = m.merge([ROW, old], [dup], NOW, 7)
+    assert rows == [ROW] and not new and not limit
+    large = [[NOW - i, *ROW[1:]] for i in range(76000)]
+    rows, _, limit = m.merge([], large, NOW, 7)
+    assert limit and len(rows) == 75000 and rows[0][0] == NOW
+
+
+def test_edges_and_restart():
+    state = {}
+
+    def run(value, t, failed=None):
+        snap, valid = m.snapshot(P, [ROW], {"weather": {"home": hours(pm=value)}}, set(), NOW, [])
+        return m.decisions(P, snap, valid, {tuple(ROW[:4])}, failed or set(), state, t)
+
+    assert not run(12, NOW)
+    assert set(run(40, NOW + 20)) == {"particles", "detection"}
+    state = json.loads(json.dumps(state))
+    assert not run(36, NOW + 40)
+    assert set(run(33, NOW + 50, {"N21"})) == {"stale"}
+    assert not run(40, NOW + 60, {"N21"})
+
+
+def test_parser():
+    head = b"latitude,longitude,acq_date,acq_time,satellite,confidence,version\n"
+    line = b"-30,25,2026-12-17,5,N20,nominal,2.0NRT\n"
+    assert parse_csv(head + line, "N20", NOW)[0][0] == NOW - 12 * 3600 + 300
+    assert parse_csv(head + line.replace(b"nominal", b"65"), "MODIS", NOW)[0][4] == 65
+    assert not parse_csv(head, "N20", NOW)
+    for bad in [
+        b"<html>Error",
+        head + line.replace(b"nominal", b"unknown"),
+        head + line.replace(b"-30", b"nan"),
+    ]:
+        with pytest.raises(ValueError):
+            parse_csv(bad, "N20", NOW)
+
+
+def test_forecast():
+    data = [{"hourly": {"time": [h["time"] for h in hours()], "pm2_5": [11] * 6}}]
+    assert parse_forecast(json.dumps(data), [P], "air", NOW)["home"][0]["pm"] == 11
+    with pytest.raises(ValueError):
+        parse_forecast(json.dumps(data), [P, P], "air", NOW)
+    with pytest.raises(ValueError):
+        parse_forecast(json.dumps(data), [P], "air", NOW + 36000)
+    assert query("N20", [P]) == query("N20", [P, P])
+    assert query("weather", [P, P])[1]["latitude"] == "-30.00,-30.00"
+
+
+async def test_backoff():
+    h = {"minutes": 60, "ok": NOW, "published": NOW - 5 * 3600}
+    assert unavailable(h, NOW)
+    failure(h, 429, NOW, "7200")
+    assert h["due"] >= NOW + 7200
+    session = Mock()
+    res = SimpleNamespace(headers={"Retry-After": "12000"}, status=429)
+    session.get.return_value = AsyncMock()
+    session.get.return_value.__aenter__.return_value = res
+    client = Client(session, None)
+    for k in ("N20", "N21", "MODIS"):
+        assert await client.fetch(k, [P], {"minutes": 60}, NOW, False) is None
+    assert client.blocked["firms"] >= NOW + 12000
+    assert session.get.call_count == 1
+
+
+async def test_schedule_and_delivery(monkeypatch):
+    store = SimpleNamespace(async_save=AsyncMock())
+
+    async def executor(fn, *args):
+        return fn(*args)
+
+    hass = SimpleNamespace(
+        async_add_executor_job=executor, config=SimpleNamespace(latitude=-30, longitude=25)
+    )
+    opts = dict(places=[P], history=True, forecast=False, firms=60)
+    data = {}
+
+    async def fetch(k, places, health, t, history):
+        health.update(ok=t, due=t + 3600, history=True)
+        return [[t - 60, *ROW[1:]]] if k == "N20" else []
+
+    client = SimpleNamespace(blocked={}, fetch=AsyncMock(side_effect=fetch))
+    rt = Watch(hass, SimpleNamespace(options=opts), client, store, data, NOW, Mock())
+    rt.notify = AsyncMock()
+    with patch(
+        "custom_components.ha_fire_watch_za.runtime.time",
+        side_effect=[NOW, NOW + 60, NOW + 3900, NOW + 3950],
+    ):
+        await rt.tick()
+        await rt.tick()
+        assert client.fetch.await_count == 3 and not rt.notify.called
+        await rt.tick()
+        await rt.tick()
+    assert rt.notify.await_count == 1
+    assert rt.payload(rt.revision)["rows"] is None
+    assert "phones" not in rt.payload()["places"][0]
+    saved = store.async_save.call_args.args[0]
+    restarted = Watch(hass, SimpleNamespace(options=opts), client, store, saved, NOW + 4000, Mock())
+    assert restarted.states == rt.states and len(restarted.rows) == 2
+    with pytest.raises(ValueError):
+        await restarted.command("mute", "home", 0, -1)
+
+
+def test_release_files():
+    path = WWW.parent
+    assert json.loads((path / "manifest.json").read_text())["domain"] == DOMAIN
+    assert set(yaml.safe_load((path / "triggers.yaml").read_text())) == set(EVENTS)
+    assert (path / "translations/en.json").read_bytes() == (path / "strings.json").read_bytes()
+    assert (ROOT / "hacs.json").is_file()
+    assert sample()["snap"]["home"]["possible"]
+
+
+def test_smoke_edges_and_hysteresis():
+    state = {}
+
+    def update(wind_from, pm, t):
+        snap, valid = m.snapshot(
+            P, [ROW], {"weather": {"home": hours(direction=wind_from, pm=pm)}}, set(), NOW, []
+        )
+        return m.decisions(P, snap, valid, set(), set(), state, t)
+
+    assert not update(90, 34, NOW)
+    assert set(update(270, 36, NOW + 1)) == {"smoke", "particles"}
+    assert not update(270, 34, NOW + 3601)
+    assert not update(270, 36, NOW + 3602)
+    assert not update(90, 30, NOW + 3603)
+    assert set(update(270, 35, NOW + 3604)) == {"smoke", "particles"}
+
+
+async def test_quiet_digest_and_no_history_alert():
+    async def executor(fn, *args):
+        return fn(*args)
+
+    async def fetch(k, places, h, t, history):
+        h.update(ok=t, due=t + 3600, history=True)
+        return [[t - 600, *ROW[1:]]] if k == "N20" else []
+
+    options = {"places": [P], "history": True, "forecast": False, "firms": 60}
+    watch = Watch(
+        SimpleNamespace(async_add_executor_job=executor),
+        SimpleNamespace(options=options),
+        SimpleNamespace(blocked={}, fetch=fetch),
+        SimpleNamespace(async_save=AsyncMock()),
+        {},
+        NOW,
+        Mock(),
+    )
+    watch.notify = AsyncMock()
+    with patch(
+        "custom_components.ha_fire_watch_za.runtime.time",
+        side_effect=[NOW + 7 * 3600, NOW + 8 * 3600, NOW + 16 * 3600],
+    ):
+        await watch.tick()
+        assert not watch.audit
+        await watch.tick()
+        assert watch.audit and not watch.notify.called
+        await watch.tick()
+    assert watch.notify.await_count == 1
+    assert "24 h" in watch.notify.call_args.args[1]

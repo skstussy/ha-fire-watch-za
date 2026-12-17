@@ -1,0 +1,20 @@
+detection:
+  fields:
+    place:
+      selector:
+        text:
+smoke:
+  fields:
+    place:
+      selector:
+        text:
+particles:
+  fields:
+    place:
+      selector:
+        text:
+stale:
+  fields:
+    place:
+      selector:
+        text:

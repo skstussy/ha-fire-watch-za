@@ -1,0 +1,204 @@
+"""Build a self-contained fictional demo from the shipping card."""
+
+import base64
+import json
+import random
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from custom_components.ha_fire_watch_za.model import snapshot  # noqa: E402
+
+WWW = ROOT / "custom_components/ha_fire_watch_za/www"
+
+
+def sample():
+    rng = random.Random(421)
+    t = 1797517800
+    places = [
+        dict(
+            id=k,
+            name=n,
+            location={"latitude": a, "longitude": b},
+            radius=r,
+            threshold=35,
+            require_pm=False,
+            start="22:00",
+            end="06:00",
+            cooldown=60,
+            alerts=["smoke", "detection"],
+            targets=1,
+        )
+        for k, n, a, b, r in [
+            ("home", "Home", -33.879, 18.722, 25),
+            ("farm", "Farm", -25.87, 28.17, 50),
+        ]
+    ]
+    rows = []
+    for i, (lat, lon) in enumerate(
+        [
+            (-33.87, 18.57),
+            (-33.76, 18.85),
+            (-34.03, 18.84),
+            (-33.74, 18.64),
+            (-33.925, 18.914),
+            (-34.07, 18.61),
+            (-33.72, 18.97),
+            (-33.96, 18.45),
+            (-33.79, 19.01),
+            (-33.69, 18.55),
+            (-34.12, 18.97),
+            (-25.95, 28.28),
+        ]
+    ):
+        for _j in range([1, 6, 2, 1, 1, 4, 1, 1, 3, 1, 1, 1][i]):
+            rows.append(
+                [
+                    t - 7800 - (i // 3) * 4500,
+                    lat + rng.uniform(-0.01, 0.01),
+                    lon + rng.uniform(-0.01, 0.01),
+                    ["N20", "N21"][i % 2],
+                    ["high", "nominal", "high", "low", "nominal"][i % 5],
+                    "N21" if i % 2 else "N20",
+                    "2.0NRT",
+                    t - 3000,
+                ]
+            )
+    for _ in range(170):
+        rows.append(
+            [
+                t - rng.randrange(86400),
+                rng.uniform(-32, -25),
+                rng.uniform(20, 30),
+                "MODIS",
+                rng.randint(10, 98),
+                "A",
+                "6.1NRT",
+                t,
+            ]
+        )
+    for _ in range(210):
+        stamp = t - rng.randrange(86400, 604800)
+        rows.append(
+            [
+                stamp,
+                rng.uniform(-34.06, -33.73),
+                rng.uniform(18.46, 18.95),
+                "N20",
+                "nominal",
+                "N20",
+                "2.0NRT",
+                stamp + 7200,
+            ]
+        )
+    rows.sort(reverse=True)
+    health = {
+        k: dict(
+            minutes=v,
+            ok=t - 900,
+            attempt=t - 900,
+            published=t - 2800,
+            due=t + v * 60 - 900,
+            calls=12,
+            failed=False,
+        )
+        for k, v in zip(
+            ["N20", "N21", "MODIS", "weather", "air"],
+            [60, 60, 60, 180, 720],
+            strict=True,
+        )
+    }
+    series = [
+        dict(
+            time=t - t % 3600 + i * 3600,
+            pm=v,
+            temperature=round(29 - i * 0.45, 1),
+            wind=23 - i % 8,
+            direction=268 + (i % 12) * 4,
+            gust=36 - i % 10,
+            humidity=32 + i,
+            rain=0,
+        )
+        for i, v in enumerate(
+            [
+                18,
+                21,
+                28,
+                33,
+                37,
+                36,
+                30,
+                26,
+                21,
+                19,
+                14,
+                13,
+                11,
+                9,
+                10,
+                12,
+                14,
+                15,
+                17,
+                13,
+                10,
+                9,
+                7,
+                6,
+            ]
+        )
+    ]
+    snap = {p["id"]: snapshot(p, rows, {"weather": {p["id"]: series}}, set(), t, [])[0] for p in places}
+    return dict(
+        demo=True,
+        now=t,
+        places=places,
+        home=places[0]["location"],
+        rows=rows,
+        health=health,
+        snap=snap,
+        history=True,
+        audit=[],
+        coverage=[[t - i * 3600, k, i != 5] for i in range(167) for k in ("N20", "N21", "MODIS")],
+    )
+
+
+def build():
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    assets = {
+        p.name: "data:image/"
+        + ("svg+xml" if p.suffix == ".svg" else "webp")
+        + ";base64,"
+        + base64.b64encode(p.read_bytes()).decode()
+        for p in WWW.iterdir()
+        if p.suffix in (".webp", ".svg")
+    }
+    code = "\n".join(
+        line.replace("export const ", "const ")
+        .replace("export class ", "class ")
+        .replace("export function ", "function ")
+        for name in ["outline.js", "style.js", "map.js", "fire-watch.js"]
+        for line in (WWW / name).read_text(encoding="utf8").splitlines()
+        if not line.startswith("import ")
+    )
+    document = (
+        """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fire Watch ZA · Fictional demo</title>
+    <style>body{margin:0;background:#0b1116;padding:16px}fire-watch-za{max-width:1280px;margin:auto}@media(max-width:600px){body{padding:4px}}</style>
+    <fire-watch-za></fire-watch-za><script type="module">
+    window.fireWatchAssets="""
+        + json.dumps(assets)
+        + ";\n"
+        + code
+        + "\nconst card=document.querySelector('fire-watch-za');card.data="
+        + json.dumps(sample())
+        + ";card.setConfig({theme:'dark'});</script></html>"
+    )
+    file = dist / "fire-watch-za-preview.html"
+    file.write_text(document, encoding="utf8")
+    return file
+
+
+if __name__ == "__main__":
+    build()

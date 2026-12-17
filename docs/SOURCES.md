@@ -63,3 +63,23 @@ Allow for hours of [global processing latency](https://www.earthdata.nasa.gov/s3
 ## Mapping
 
 Ship a local outline map for offline context. For optional street detail, follow [OpenStreetMap tile policy](https://operations.osmfoundation.org/policies/tiles/) and [attribution rules](https://www.openstreetmap.org/copyright). Show credit on the map, honour caching, preserve a valid referrer and load only visible tiles. No bulk/offline tile harvesting. Disable remote detail when the client cannot comply. Opening a map exposes the viewed area and IP to the tile host. Use [Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started) for user-initiated satellite close-ups without a Maps API key. Send only the selected observation coordinates. Imagery can predate the event.
+
+## Packaged map assets and directory
+
+The two local relief images are derived from [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/). Elevation sources include SRTM from NASA and USGS and GMTED2010 from USGS. See the [Tilezen attribution record](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The build applies original elevation colours and hill shading to the national and Cape Town extents. No OpenStreetMap street tiles are bundled. To reproduce, install Pillow and NumPy, then run `python tools/terrain.py` with curl available. Save the linked simplified geoBoundaries geometry to `.work/provinces.json` and run `python tools/geometry.py` for the more compact outline used at national zoom.
+
+The optional GWIS layer requests ECMWF FWI for the current SAST calendar date only. The client reprojects the image by latitude into Web Mercator. Credit European Union, GWIS and ECMWF. The provider's own WMS legend accompanies the overlay. No numeric risk is estimated from map colours. A test for 17 December 2026 returned an 850 × 650 pixel image for the supplied geographic bounds and a six-class legend.
+
+Additional local directory entries were checked against authority publications on 17 December 2026. These are municipal services with specific jurisdictions. No test calls were made.
+
+| Province | Municipality or service | Published source |
+| --- | --- | --- |
+| Eastern Cape | Nelson Mandela Bay | [Municipal awareness brochure, p. 8](https://nelsonmandelabay.gov.za/DataRepository/Documents/awareness-brochure-english-template-2024_mMBpX.pdf#page=8) |
+| Free State | Mangaung | [Municipal call centre listing](https://www.mangaung.co.za/2024/11/29/) |
+| Gauteng | Tshwane | [Emergency service requests](https://www.tshwane.gov.za/?page_id=602) |
+| KwaZulu-Natal | eThekwini | [Public safety and emergency services](https://www.durban.gov.za/page/public-safety-emergency-services) |
+| Limpopo | Polokwane | [Municipal visitor guide, p. 55](https://www.polokwane.gov.za/wp-content/uploads/2023/07/Visitors-Guide.pdf#page=55) |
+| Mpumalanga | Mbombela | [Municipal emergency numbers](https://www.mbombela.gov.za/) |
+| Northern Cape | Sol Plaatje | [Municipal contact directory](https://www.solplaatje.org.za/wordpress/councillors-contact-information/) |
+| North West | Rustenburg | [Customer care, option 3](https://www.rustenburg.gov.za/pages/customer_care.php) |
+| Western Cape | Cape Town | [City emergency contacts](https://www.capetown.gov.za/general/contact-us/) |

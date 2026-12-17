@@ -1,0 +1,120 @@
+"""Fire Watch ZA integration and authenticated dashboard endpoint."""
+
+from datetime import timedelta
+from pathlib import Path
+from time import time
+
+from .const import DOMAIN, NAME, VERSION
+from .providers import Client
+from .runtime import Watch
+
+
+async def async_setup(hass, config):
+    import probatio as vol
+    from homeassistant.components import websocket_api
+    from homeassistant.components.frontend import add_extra_js_url
+    from homeassistant.components.http import StaticPathConfig
+
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(f"/{DOMAIN}", str(Path(__file__).parent / "www"), False)]
+    )
+    add_extra_js_url(hass, f"/{DOMAIN}/fire-watch.js?v={VERSION}")
+
+    @websocket_api.websocket_command(
+        {
+            "type": DOMAIN + "/dashboard",
+            vol.Optional("action", default="read"): vol.In(
+                ["read", "places", "mute", "clear", "test", "refresh"]
+            ),
+            vol.Optional("place"): str,
+            vol.Optional("row"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+            vol.Optional("revision"): int,
+        }
+    )
+    @websocket_api.async_response
+    async def command(hass, connection, msg):
+        rt = hass.data.get(DOMAIN)
+        if not rt:
+            connection.send_error(msg["id"], "not_loaded", "Fire Watch ZA is not loaded")
+            return
+        action = msg["action"]
+        if action not in ("read", "places"):
+            if not connection.user.is_admin:
+                connection.send_error(msg["id"], "unauthorized", "Administrator access required")
+                return
+            try:
+                await rt.command(action, msg.get("place"), msg.get("row"), msg.get("revision"))
+            except ValueError, IndexError, KeyError:
+                connection.send_error(
+                    msg["id"],
+                    "invalid_request",
+                    "Check the selected location, mobile app targets and retry interval.",
+                )
+                return
+        # Location access follows the monitoring device's sensor permission.
+        if not connection.user.is_admin:
+            from homeassistant.auth.permissions.const import POLICY_READ
+
+            if not rt.entities or not all(
+                entity.entity_id
+                and connection.user.permissions.check_entity(entity.entity_id, POLICY_READ)
+                for entity in rt.entities
+            ):
+                connection.send_error(msg["id"], "unauthorized", "Place access required")
+                return
+        if action == "places":
+            connection.send_result(
+                msg["id"], {"places": [{"id": k, "name": p["name"]} for k, p in rt.places.items()]}
+            )
+            return
+        connection.send_result(msg["id"], rt.payload(msg.get("revision") if action == "read" else None))
+
+    websocket_api.async_register_command(hass, command)
+    return True
+
+
+async def async_setup_entry(hass, entry):
+    from homeassistant.helpers import device_registry as dr
+    from homeassistant.helpers.aiohttp_client import async_get_clientsession
+    from homeassistant.helpers.dispatcher import async_dispatcher_send
+    from homeassistant.helpers.event import async_track_time_interval
+    from homeassistant.helpers.storage import Store
+
+    store = Store(
+        hass,
+        1,
+        DOMAIN + "." + entry.entry_id,
+        private=True,
+        atomic_writes=True,
+        serialize_in_event_loop=False,
+    )
+    client = Client(async_get_clientsession(hass), hass.async_add_executor_job)
+    rt = Watch(
+        hass, entry, client, store, await store.async_load() or {}, int(time()), async_dispatcher_send
+    )
+    entry.runtime_data = hass.data[DOMAIN] = rt
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        ids = {value for domain, value in device.identifiers if domain == DOMAIN}
+        if ids and not ids.intersection(rt.places) and device.config_entries == {entry.entry_id}:
+            registry.async_remove_device(device.id)
+    await hass.config_entries.async_forward_entry_setups(entry, ["sensor"])
+    entry.async_on_unload(async_track_time_interval(hass, rt.tick, timedelta(minutes=5)))
+    entry.async_create_background_task(hass, rt.tick(), NAME + " refresh")
+    return True
+
+
+async def async_unload_entry(hass, entry):
+    if not await hass.config_entries.async_unload_platforms(entry, ["sensor"]):
+        return False
+    rt = hass.data.pop(DOMAIN)
+    rt.closed = True
+    async with rt.lock:
+        await rt.save()
+    return True
+
+
+async def async_remove_entry(hass, entry):
+    from homeassistant.helpers.storage import Store
+
+    await Store(hass, 1, DOMAIN + "." + entry.entry_id).async_remove()

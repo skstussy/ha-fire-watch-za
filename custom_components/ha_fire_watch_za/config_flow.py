@@ -1,0 +1,180 @@
+"""One shared installation with individually editable monitoring places."""
+
+from uuid import uuid4
+
+import probatio as vol
+from homeassistant import config_entries
+from homeassistant.core import callback
+from homeassistant.helpers.selector import selector
+
+from .const import DOMAIN, INTERVALS, NAME
+
+
+def number(low, high, unit):
+    return selector(
+        {
+            "number": {
+                "min": low,
+                "max": high,
+                "step": 1,
+                "mode": "box",
+                "unit_of_measurement": unit,
+            }
+        }
+    )
+
+
+def choices(values, multiple=False):
+    return selector({"select": {"options": values, "multiple": multiple, "mode": "dropdown"}})
+
+
+def place_schema(hass, p):
+    home = {"latitude": hass.config.latitude, "longitude": hass.config.longitude}
+    phones = sorted(
+        s for s in hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_")
+    )
+    form = {
+        vol.Required("name", default=p.get("name", "Home")): str,
+        vol.Required("location", default=p.get("location", home)): selector({"location": {}}),
+        vol.Required("radius", default=p.get("radius", 25)): number(1, 150, "km"),
+        vol.Required("threshold", default=p.get("threshold", 35)): number(1, 500, "µg/m³"),
+        vol.Required("require_pm", default=p.get("require_pm", False)): bool,
+        vol.Required("low", default=p.get("low", False)): bool,
+        vol.Required("cooldown", default=p.get("cooldown", 60)): number(10, 720, "min"),
+        vol.Required("start", default=p.get("start", "22:00:00")): selector({"time": {}}),
+        vol.Required("end", default=p.get("end", "06:00:00")): selector({"time": {}}),
+        vol.Optional("alerts", default=p.get("alerts", [])): choices(
+            [
+                {"label": label, "value": key}
+                for key, label in [
+                    ("detection", "Heat detections"),
+                    ("smoke", "Possible smoke"),
+                    ("particles", "Regional PM2.5"),
+                    ("stale", "Provider delayed"),
+                ]
+            ],
+            True,
+        ),
+        vol.Optional(
+            "local_pm", description={"suggested_value": p["local_pm"]} if p.get("local_pm") else {}
+        ): selector({"entity": {"filter": [{"domain": "sensor", "device_class": "pm25"}]}}),
+    }
+    if phones:
+        form[vol.Optional("phones", default=[v for v in p.get("phones", []) if v in phones])] = choices(
+            phones, True
+        )
+    return vol.Schema(form)
+
+
+def valid(place, others):
+    loc = place["location"]
+    return (
+        1 <= len(place["name"].strip()) <= 36
+        and -35 <= loc["latitude"] <= -22
+        and 16 <= loc["longitude"] <= 33.1
+        and not any(p["name"].casefold() == place["name"].strip().casefold() for p in others)
+    )
+
+
+def sources(data):
+    return vol.Schema(
+        {
+            vol.Required("forecast", default=data.get("forecast", False)): bool,
+            vol.Required("history", default=data.get("history", True)): bool,
+            **{
+                vol.Required(k, default=data.get(k, v)): number(v, v * 4, "min")
+                for k, v in INTERVALS.items()
+            },
+        }
+    )
+
+
+class Setup(config_entries.ConfigFlow, domain=DOMAIN):
+    VERSION = 1
+
+    async def async_step_user(self, user_input=None):
+        if self._async_current_entries():
+            return self.async_abort(reason="single_instance_allowed")
+        if user_input and valid(user_input, []):
+            self.place = dict(user_input, id=uuid4().hex)
+            return await self.async_step_providers()
+        return self.async_show_form(
+            step_id="user",
+            data_schema=place_schema(self.hass, user_input or {}),
+            errors={"base": "place"} if user_input else {},
+        )
+
+    async def async_step_providers(self, user_input=None):
+        if user_input:
+            return self.async_create_entry(
+                title=NAME, data={}, options=dict(user_input, places=[self.place])
+            )
+        return self.async_show_form(step_id="providers", data_schema=sources({}))
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return Manage()
+
+
+class Manage(config_entries.OptionsFlowWithReload):
+    async def async_step_init(self, user_input=None):
+        self.settings = dict(self.config_entry.options)
+        self.places = list(self.settings.pop("places"))
+        return self.async_show_menu(
+            step_id="init",
+            menu_options=["edit", "add", "providers"] + (["remove"] if len(self.places) > 1 else []),
+        )
+
+    def finish(self):
+        return self.async_create_entry(data=dict(self.settings, places=self.places))
+
+    async def async_step_providers(self, user_input=None):
+        if user_input:
+            self.settings = user_input
+            return self.finish()
+        return self.async_show_form(step_id="providers", data_schema=sources(self.settings))
+
+    def choose(self, step):
+        return self.async_show_form(
+            step_id=step,
+            data_schema=vol.Schema(
+                {
+                    vol.Required("place"): choices(
+                        [{"value": p["id"], "label": p["name"]} for p in self.places]
+                    )
+                }
+            ),
+        )
+
+    async def async_step_remove(self, user_input=None):
+        if user_input and len(self.places) > 1:
+            self.places = [p for p in self.places if p["id"] != user_input["place"]]
+            return self.finish()
+        return self.choose("remove")
+
+    async def async_step_edit(self, user_input=None):
+        if not user_input:
+            return self.choose("edit")
+        self.place = next(p for p in self.places if p["id"] == user_input["place"])
+        return await self.async_step_place()
+
+    async def async_step_add(self, user_input=None):
+        if len(self.places) >= 12:
+            return self.async_abort(reason="limit")
+        self.place = {"id": uuid4().hex, "name": ""}
+        return await self.async_step_place()
+
+    async def async_step_place(self, user_input=None):
+        others = [p for p in self.places if p["id"] != self.place["id"]]
+        if user_input and valid(user_input, others):
+            replacement = dict(user_input, id=self.place["id"])
+            self.places = [replacement if p["id"] == self.place["id"] else p for p in self.places]
+            if len(others) == len(self.places):
+                self.places.append(replacement)
+            return self.finish()
+        return self.async_show_form(
+            step_id="place",
+            data_schema=place_schema(self.hass, user_input or self.place),
+            errors={"base": "place"} if user_input else {},
+        )

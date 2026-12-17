@@ -1,0 +1,227 @@
+"""Pure spatial, temporal and alert logic. All storage times are UTC seconds."""
+
+import itertools
+import math
+from datetime import datetime, timedelta, timezone
+
+from .const import DAY, SENSORS
+
+SAST = timezone(timedelta(hours=2))
+COMPASS = [
+    "N",
+    "NNE",
+    "NE",
+    "ENE",
+    "E",
+    "ESE",
+    "SE",
+    "SSE",
+    "S",
+    "SSW",
+    "SW",
+    "WSW",
+    "W",
+    "WNW",
+    "NW",
+    "NNW",
+]
+
+
+def compass(degrees):
+    return COMPASS[round(degrees / 22.5) % 16]
+
+
+def clock(t):
+    return datetime.fromtimestamp(t, SAST).strftime("%H:%M")
+
+
+def quiet(p, t):
+    a, b = p["start"][:5], p["end"][:5]
+    return a <= clock(t) < b if a <= b else (clock(t) >= a or clock(t) < b)
+
+
+def position(location, row):
+    lat, lon = location["latitude"], location["longitude"]
+    a, b, d = map(math.radians, (lat, row[1], row[2] - lon))
+    x = math.sin(d) * math.cos(b)
+    y = math.cos(a) * math.sin(b) - math.sin(a) * math.cos(b) * math.cos(d)
+    h = math.sin((b - a) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(d / 2) ** 2
+    return 12742 * math.asin(math.sqrt(min(1, h))), math.degrees(math.atan2(x, y)) % 360
+
+
+def nearby(p, rows):
+    origin = p["location"]
+    for r in rows:
+        if (
+            abs(origin["latitude"] - r[1]) * 110 > p["radius"]
+            or abs(origin["longitude"] - r[2]) * 88 > p["radius"]
+        ):
+            continue
+        d, b = position(origin, r)
+        if d <= p["radius"]:
+            yield r, d, b
+
+
+def eligible(p, item):
+    r = item[0]
+    return p.get("low", False) or (r[4] >= 30 if r[3] == "MODIS" else r[4] != "low")
+
+
+def muted(mutes, item, t):
+    return any(
+        m[2] > t and position({"latitude": m[0], "longitude": m[1]}, item[0])[0] <= 1 for m in mutes
+    )
+
+
+def pm_high(hour, p):
+    return hour.get("pm") is not None and hour["pm"] >= p["threshold"]
+
+
+def alignment(p, candidates, hours, t):
+    """Find consecutive hours. Bearing and meteorological wind both point upwind."""
+    for r, d, b in sorted(candidates, key=lambda item: item[1]):
+        if not 0 <= t - r[0] <= 21600 or not 0.5 <= d <= 25:
+            continue
+
+        def matches(h, b=b):
+            angle = h.get("direction")
+            return (
+                angle is not None
+                and (h.get("wind") or 0) >= 5
+                and abs((angle - b + 180) % 360 - 180) <= 30
+                and (not p.get("require_pm") or pm_high(h, p))
+            )
+
+        for a, c in itertools.pairwise(hours):
+            if c["time"] - a["time"] == 3600 and matches(a) and matches(c):
+                return dict(
+                    row=r,
+                    km=round(d, 1),
+                    bearing=round(b),
+                    start=a["time"],
+                    end=c["time"] + 3600,
+                    wind=a["wind"],
+                    direction=a["direction"],
+                    pm=a.get("pm"),
+                )
+    return None
+
+
+def preview(p, items, mutes):
+    """Counterfactual detection messages only, grouped by pass and cooldown."""
+    last = -DAY
+    count = 0
+    for item in sorted(items, key=lambda v: v[0][0]):
+        t = item[0][0]
+        if (
+            eligible(p, item)
+            and not quiet(p, t)
+            and not muted(mutes, item, t)
+            and t - last >= p["cooldown"] * 60
+        ):
+            last = t
+            count += 1
+    return count
+
+
+def merge(rows, incoming, now, days):
+    def key(r):
+        return (*tuple(r[:4]), r[5])
+
+    out = {key(r): r for r in rows if r[0] >= now - days * DAY}
+    new = []
+    for row in incoming:
+        if row[0] < now - days * DAY:
+            continue
+        k = key(row)
+        if old := out.get(k):
+            row[7] = old[7]
+        else:
+            new.append(row)
+        out[k] = row
+    ordered = sorted(out.values(), key=lambda r: r[0], reverse=True)
+    return ordered[:75000], new, len(ordered) > 75000
+
+
+def snapshot(p, rows, forecasts, failed, t, mutes):
+    items = list(nearby(p, rows))
+    recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
+    closest = min(recent, key=lambda i: i[1], default=None)
+    hours = {}
+    for source, series in forecasts.items():
+        if source in failed:
+            continue
+        for h in series.get(p["id"], []):
+            if t - t % 3600 <= h["time"] < t - t % 3600 + 24 * 3600:
+                hours.setdefault(h["time"], {}).update(h)
+    hours = [hours[k] for k in sorted(hours)]
+    outlook = hours[:6] if hours and hours[0]["time"] == t - t % 3600 else []
+    particles = [h["pm"] for h in outlook if h.get("pm") is not None]
+    valid = [i for i in recent if eligible(p, i) and not muted(mutes, i, t)]
+    smoke = alignment(p, valid, outlook, t)
+    wind_ok = len(outlook) == 6 and all(
+        h.get("wind") is not None and h.get("direction") is not None for h in outlook
+    )
+    snap = dict(
+        count=len(recent) if not set(SENSORS).issubset(failed) else None,
+        distance=round(closest[1], 2) if closest else None,
+        bearing=compass(closest[2]) if closest else None,
+        hours=hours,
+        smoke=smoke,
+        peak=max(particles, default=None),
+        possible=True
+        if smoke
+        else False
+        if wind_ok
+        and not set(SENSORS).intersection(failed)
+        and (not p.get("require_pm") or len(particles) == 6)
+        else None,
+        preview=preview(p, items, mutes),
+        mutes=mutes,
+        **{k: v for k, v in (outlook[0] if outlook else {}).items() if k != "time"},
+    )
+    return snap, valid
+
+
+def decisions(p, snap, valid, fresh, failed, state, t):
+    """Return one edge per event. Establish baselines without alerting on first sync."""
+    events = {}
+    previous = state.setdefault("failed", sorted(failed))
+    if newly_failed := set(failed) - set(previous):
+        events["stale"] = "Data unavailable or delayed · " + ", ".join(sorted(newly_failed))
+    state["failed"] = sorted(failed)
+    changes = [i for i in valid if tuple(i[0][:4]) in fresh and 0 <= t - i[0][0] <= 21600]
+    if changes:
+        r, d, b = min(changes, key=lambda i: i[1])
+        events["detection"] = (
+            f"{len(changes)} new heat observation(s). Nearest {d:.1f} km {compass(b)} at {clock(r[0])} SAST · {r[3]}. Fire unconfirmed."
+        )
+    peak = snap["peak"]
+    if peak is not None:
+        above = peak >= p["threshold"]
+        if above and state.get("high") is False:
+            events["particles"] = (
+                f"Regional PM2.5 forecast reaches {peak:.1f} µg/m³ within six hours. Source unknown."
+            )
+        if "high" not in state or above or peak < 0.9 * p["threshold"]:
+            state["high"] = above
+    smoke = snap["smoke"]
+    if smoke and state.get("smoke") is False:
+        events["smoke"] = (
+            f"Possible smoke · heat {smoke['km']} km {compass(smoke['bearing'])} at {clock(smoke['row'][0])} SAST. "
+            f"Wind from {compass(smoke['direction'])} at {smoke['wind']} km/h aligns {clock(smoke['start'])}–{clock(smoke['end'])} SAST. "
+            + (f"Regional PM2.5 {smoke['pm']} µg/m³. " if smoke["pm"] is not None else "")
+            + "Exposure unverified."
+        )
+    if snap["possible"] is not None:
+        state["smoke"] = bool(smoke)
+    if not state.get("ready"):
+        state["ready"] = True
+        return {}
+    last = state.setdefault("last", {})
+    for key in list(events):
+        if t - last.get(key, -DAY) < p["cooldown"] * 60:
+            del events[key]
+        else:
+            last[key] = t
+    return events

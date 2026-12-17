@@ -1,0 +1,143 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Monitoring location",
+        "description": "Choose a South African point. Smoke estimates cover 0.5–25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "data": {
+          "name": "Location name",
+          "location": "Monitoring point",
+          "radius": "Monitoring radius",
+          "threshold": "Regional PM2.5 threshold",
+          "require_pm": "Require elevated PM2.5 for possible smoke",
+          "low": "Include low-confidence heat alerts",
+          "cooldown": "Minimum time between alerts of the same type",
+          "start": "Quiet hours start (SAST)",
+          "end": "Quiet hours end (SAST)",
+          "alerts": "Phone notifications",
+          "local_pm": "Household PM2.5 sensor",
+          "phones": "Companion App devices"
+        }
+      },
+      "providers": {
+        "title": "Data providers",
+        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "data": {
+          "forecast": "Enable weather and regional PM2.5 forecasts",
+          "history": "Keep seven days of playback locally",
+          "firms": "NASA refresh",
+          "weather": "Weather refresh",
+          "air": "Air quality refresh"
+        }
+      }
+    },
+    "error": {
+      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa."
+    },
+    "abort": {
+      "single_instance_allowed": "Fire Watch ZA is already set up. Add locations through Configure."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "add": "Add a location",
+          "edit": "Edit a location",
+          "providers": "Data providers",
+          "remove": "Remove a location"
+        }
+      },
+      "place": {
+        "title": "Monitoring location",
+        "description": "Choose a South African point. Smoke estimates cover 0.5–25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "data": {
+          "name": "Location name",
+          "location": "Monitoring point",
+          "radius": "Monitoring radius",
+          "threshold": "Regional PM2.5 threshold",
+          "require_pm": "Require elevated PM2.5 for possible smoke",
+          "low": "Include low-confidence heat alerts",
+          "cooldown": "Minimum time between alerts of the same type",
+          "start": "Quiet hours start (SAST)",
+          "end": "Quiet hours end (SAST)",
+          "alerts": "Phone notifications",
+          "local_pm": "Household PM2.5 sensor",
+          "phones": "Companion App devices"
+        }
+      },
+      "providers": {
+        "title": "Data providers",
+        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "data": {
+          "forecast": "Enable weather and regional PM2.5 forecasts",
+          "history": "Keep seven days of playback locally",
+          "firms": "NASA refresh",
+          "weather": "Weather refresh",
+          "air": "Air quality refresh"
+        }
+      },
+      "edit": {
+        "title": "Edit location",
+        "data": {
+          "place": "Location"
+        }
+      },
+      "remove": {
+        "title": "Remove location",
+        "description": "Submitting removes this place, its mutes and alert settings.",
+        "data": {
+          "place": "Location"
+        }
+      }
+    },
+    "error": {
+      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa."
+    },
+    "abort": {
+      "limit": "A maximum of 12 locations is supported."
+    }
+  },
+  "triggers": {
+    "detection": {
+      "name": "New nearby heat detection",
+      "description": "New eligible satellite observations within the monitoring radius.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "smoke": {
+      "name": "Possible smoke nearby",
+      "description": "Forecast wind aligns with a recent heat observation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "particles": {
+      "name": "Regional PM2.5 elevated",
+      "description": "Forecast PM2.5 crosses the selected threshold.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "stale": {
+      "name": "Provider delayed",
+      "description": "A provider becomes stale or unavailable.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    }
+  }
+}

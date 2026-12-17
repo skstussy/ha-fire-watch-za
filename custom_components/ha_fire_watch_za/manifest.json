@@ -1,0 +1,14 @@
+{
+  "domain": "ha_fire_watch_za",
+  "name": "Fire Watch ZA",
+  "codeowners": ["@skstussy"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
+  "documentation": "https://github.com/skstussy/ha-fire-watch-za",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/skstussy/ha-fire-watch-za/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

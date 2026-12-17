@@ -1,0 +1,111 @@
+# Fire Watch ZA · User manual
+
+**Version 0.1.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+
+Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Installation
+
+Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementation targets the December 2026 API. No YAML, cloud account or provider key is needed.
+
+### From the local ZIP
+
+1. Extract `ha-fire-watch-za-0.1.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
+3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
+4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
+
+### Through HACS after publication
+
+Use **HACS → Custom repositories** to add the published repository as an **Integration**. Download it, restart Home Assistant and continue from step 2. Install using one method at a time. This build does not require a separate frontend download or manual dashboard resource. Local files alone do not create a GitHub release or a HACS listing.
+
+## Choose your first place
+
+Home Assistant Home is the initial map pin. Check its position before continuing. The form accepts points within the mainland bounding box. The box includes neighbouring territory. Keep your pin within the intended jurisdiction.
+
+| Setting | Behaviour |
+| --- | --- |
+| Name and pin | Use distinct names of up to 36 characters. Each place is a saved snapshot. Moving Home later does not move saved pins. |
+| Radius | 1–150 km, initially 25 km. Distances are straight-line estimates to satellite pixel centres. Radius alerts can include neighbouring countries. |
+| Regional PM2.5 threshold | 1–500 µg/m³. The initial 35 is an editable alert preference, with no medical or regulatory meaning. |
+| Require elevated PM2.5 | If selected, both aligned forecast hours must reach the threshold. Without this option the wind match is independent of regional particles. |
+| Low confidence | Off for alerts by default. Low readings remain on the map. VIIRS uses native classes. MODIS uses scores below 30, 30–79 and 80–100 for display. |
+| Cooldown | 10–720 minutes by place and event type. The initial value is 60. A new cluster within a cooldown can be suppressed. |
+| Quiet hours | Initially 22:00–06:00 SAST. The end is exclusive. Choose identical times for no quiet hours. |
+| Phones and events | Select one or more Companion App targets and event types to enable direct pushes. Empty selections leave delivery off. |
+| Household sensor | Optional HA sensor with PM2.5 device class. Its reading and update time appear separately. It never replaces or modifies the model forecast. |
+
+The second setup screen controls polling, local retention and optional forecasts. Enable forecasts to use wind-aware smoke and regional PM2.5 alerts. This sends each selected point rounded to two decimal places to Open-Meteo. The free API is for personal, non-commercial use. If you leave it off, satellite filtering and history still work.
+
+Use **Settings → Devices & services → Fire Watch ZA → Configure** to edit, add or remove places, up to 12. Configure the last place by editing it. Remove the integration to delete everything. Provider preferences are shared. A settings change reloads the integration. The initial sync establishes a quiet baseline, so existing observations do not immediately produce a burst of alerts.
+
+## Read the dashboard
+
+![Desktop monitor with fictional readings](dashboard.png)
+
+- **Monitor** shows visible satellite observations in the trailing 24 hours. The local list counts individual pixels, including repeated passes. Different satellites may observe the same heat source. The timestamp under the title is the oldest successful check among the three satellite providers. Select **Sources** to compare individual ages.
+- **Local** centres the radius. **ZA** frames the country. Drag or pinch on touchscreens. On a keyboard focus the map and use arrows or plus and minus. Ctrl-wheel zooms around the pointer. Buttons work with mouse or touch.
+- **Layers** controls each satellite, radius, saved places and wind independently. Optional street tiles and the GWIS overlay require internet access. Turning off a layer changes the visible count and chart only. Automation filters remain active.
+- **Select a cluster** to zoom in. Counts refer to visible observations. Select a single point or list entry for its acquisition time, coordinates, native confidence and bearings from the selected place and HA Home. The dashed pixel outline is approximate. A satellite close-up opens external imagery that can predate the observation.
+- **Weather** contains hourly model values and source links. The compass arrow points downwind. Text gives the direction the wind comes from. The small orange point indicates the bearing of a matched heat source.
+- **Help** provides locally bundled contact numbers. Verify the municipality before choosing a number. Dial links require user action. Source links need internet. The directory is a selection of local numbers, with no province-wide dispatch guarantee.
+
+![National overview with fictional data](national.png)
+
+### Historical playback
+
+Choose **History** or select a range in the playback panel. Pick 24 hours, 48 hours or seven days. The bars count visible observations inside the active radius in 48 equal intervals. Drag the slider or step one interval at a time. Play at 1×, 2× or 4×. Each frame shows the preceding one, two or seven hours respectively for the three ranges. Time labels use SAST.
+
+![Seven-day playback with simulated retrieval history](history.png)
+
+The retrieval strip records local provider checks. Grey includes periods before installation. Importing a seven-day file does not reconstruct past service health. Green means the file was checked successfully, regardless of whether a satellite passed overhead. Orange indicates a failed or delayed check. No continuous coverage is implied.
+
+Current forecasts and wind arrows are hidden during replay. Scrubbing cannot generate alert events. Live monitoring continues in the backend while you view history. Select **Go live** to restore the current map. The rolling files can change and the oldest observations expire. A 75,000-row cap limits storage on busy weeks. The dashboard indicates truncation.
+
+### Wind-aware smoke
+
+For example, heat observed west of a location may align with a wind **from** the west. A wind from the east would fail that test.
+
+The estimate requires all of the following.
+
+1. An eligible, unmuted satellite observation no older than six hours inside the monitoring radius, between 0.5 and 25 km away.
+2. Forecast wind at the saved location of at least 5 km/h for two consecutive hourly slots within the current six-hour outlook.
+3. In both slots, a forecast wind-from direction within 30° of the observation bearing.
+4. If the extra PM2.5 condition is enabled, a qualifying regional value in both slots.
+
+**Why this alert?** shows the evidence and links to the observation. The reported window describes aligned winds. It cannot establish plume height, route, arrival or local exposure. Terrain and changing winds matter. The model uses a single forecast point. PM2.5 on the roughly 45 km CAMS grid can also reflect other sources. A low forecast or lack of a match cannot establish clean air.
+
+## Notifications and automation
+
+![Alert preferences and simulation using sample data](alerts.png)
+
+Register your phone through the Home Assistant Companion App and allow notifications. The place form lists registered mobile app notification services. If your phone is missing, verify that its notification action is present in Home Assistant and reopen Configure. Administrators can use **Alerts → Send test** once a minute. The test goes to the configured targets even during quiet hours.
+
+| Visual trigger | When it fires |
+| --- | --- |
+| New nearby heat detection | New eligible pixels in an ordinary refresh are grouped once per location, with the nearest reading in the message. Observations over six hours old do not trigger this event. |
+| Possible smoke nearby | An eligible wind alignment begins after a known non-match. |
+| Regional PM2.5 elevated | The six-hour peak reaches the threshold. The alert re-arms below 90% of the threshold. |
+| Provider delayed | Another enabled source enters a failed or delayed state. |
+
+Create a visual automation using **Settings → Automations & scenes → Create automation → Add trigger**. Find Fire Watch ZA and choose one of these triggers. Enter a saved location name to narrow the trigger or leave it blank. Update the filter after renaming a place. Choose any Home Assistant action and save. Quiet hours apply to direct phone delivery only. Add a time condition to a separate automation if desired. Avoid using both a direct push and an automation for the same message.
+
+The **Alerts** panel records recent triggers during the current session, including those without phone delivery. Leave phone selections empty and do not attach outgoing automations to observe matches silently. The preview estimates detection messages from retained acquisition times, current mutes, radius, confidence, cooldown and quiet hours. It cannot reconstruct when an observation arrived or the forecast that was available then.
+
+A quiet-period digest combines still-relevant event categories on the first check after quiet hours. The integration stores cooldowns and observation identities locally across restarts. Each place is independent, so overlapping radii may alert the same phone for different places. A failed push is recorded as an error without automatic repeated delivery.
+
+An administrator can select a current observation and **Mute 1 km area for 24h**. This affects possible smoke and heat detection alerts for one saved place. A genuine new heat source within the area can also be muted. Markers, regional PM2.5 and source health remain visible. Use **Clear all mutes** to restore matching early. Up to 20 recent mutes are kept per place.
+
+## Providers, privacy and troubleshooting
+
+- The initial history import uses three regional NASA files. Subsequent checks use recent files and conditional requests when available. Forecast requests batch saved locations. Default intervals are 60 minutes for NASA, 180 for weather and 720 for air quality. Configure up to four times these intervals. The local scheduler checks every five minutes, with jitter, cache directives and retry delays. **Check due** honours all cooldowns.
+- **Sources** shows last attempt, validation, publication when available, next eligible time and persisted local call counters. An HTTP error immediately degrades the affected provider. Two missed intervals also make a source unavailable. The NASA publication-age check uses the greater of four hours or two intervals. A successful contact never establishes a recent local overpass. Failed sources are excluded from fresh alert decisions, while cached observations can remain visible with a warning.
+- **Missing card** — restart after installing, refresh the frontend, clear the Companion App frontend cache if necessary, then search the card picker. A blank chart while sources are pending is expected. A disabled forecast source makes forecast-dependent controls unavailable.
+- **Missing map detail** — national terrain is local. Extra local detail is bundled for the Cape Town region. Enable street tiles for street-level context elsewhere. The tile host learns the visible area and IP. GWIS receives a fixed national extent and date. A blank or failed forecast layer has no risk meaning. Use the official SAWS link to check the national fire danger index.
+- **Privacy** — the card reads saved pins and Home coordinates through an authenticated connection. Limit dashboard and sensor access appropriately. Notification destinations stay on the server. Treat the local Home Assistant configuration, backups and notification history as private. Removing the integration deletes its local store. Home Assistant Recorder and backups have their own retention settings.
+
+## Phone layout
+
+<img src="mobile.png" alt="Fire Watch ZA in a narrow dashboard with fictional conditions" width="380">
+
+Screenshots use fictional observations and forecasts. See [source details](SOURCES.md) for live provider checks and usage conditions.
