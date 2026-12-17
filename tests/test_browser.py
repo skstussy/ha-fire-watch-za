@@ -319,3 +319,25 @@ def test_75000_row_history(browser):
         return c.visible.length===3600 && c.near.length===3600
     }""")
     page.close()
+
+
+@pytest.mark.parametrize("span", [24, 168, 720])
+def test_live_load_respects_configured_chart_range(browser, span):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").wait_for()
+    requested = page.evaluate(
+        """async span=>{
+      const c=document.querySelector('fire-watch-za');
+      const sample=c.data;
+      c.setConfig({range:span});
+      let sent;
+      c._hass={callWS:async cmd=>{sent=cmd;return {...sample,demo:false,window:span}}};
+      c.data=null;
+      await c.read();
+      return sent.window
+    }""",
+        span,
+    )
+    assert requested == span
+    page.close()

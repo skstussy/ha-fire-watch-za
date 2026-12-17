@@ -92,6 +92,18 @@ async def test_install_reload_remove(tmp_path):
             assert [rt.delivery[key][p][1] for p in targets] == [True, False]
             await rt.set_boundary(key, [[18.59, -33.89], [18.61, -33.89], [18.6, -33.91]])
             assert rt.snap[key]["boundary"]
+            await rt.manage(
+                key,
+                "area",
+                dict(
+                    name="Home plot",
+                    color="green",
+                    margin=0.5,
+                    alert=True,
+                    ring=rt.snap[key]["boundary"],
+                ),
+            )
+            assert rt.payload(window=24)["snap"][key]["areas"][0]["name"] == "Home plot"
             listener = WatchTrigger(
                 hass, TriggerConfig(key=DOMAIN + ".smoke", target=None, options={"place": "Home"})
             )
@@ -105,6 +117,7 @@ async def test_install_reload_remove(tmp_path):
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.runtime_data.audit[0]["reason"] == "Alert acknowledged"
             assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
+            assert entry.runtime_data.areas[key] == rt.areas[key]
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

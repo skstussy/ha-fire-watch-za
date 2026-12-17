@@ -112,6 +112,7 @@ class FireWatch extends HTMLElement {
     this.root.addEventListener("change", (e) => this.change(e.target));
     this.root.addEventListener("input", (e) => {
       if (e.target.id === "scrub") {
+        if(!this.past)this.startedScrub=true;
         this.stop();
         if (!this.past) {
           this.cursor = +e.target.value;this.tab=1;this.ensureHistory();
@@ -185,13 +186,14 @@ class FireWatch extends HTMLElement {
     if(action==="read" && (this.drawing||this.tab===11||this.root.activeElement?.matches("input:not([type=range])")))return;
     this.pending = true;
     try {
-      const windowHours=this.tab===1||this.tab===7||this.past?this.retention*24:24;
+      const windowHours=this.tab===1||this.tab===7||this.past
+        ?this.retention*24:Math.max(24,Math.min(720,Math.ceil(this.span)));
       const cmd = { type: "ha_fire_watch_za/dashboard", action,window:windowHours };
       if (action !== "read") cmd.place = this.place.id;
       if(action==="boundary") cmd.boundary=row;
       else if(typeof row==="object"&&row)cmd.item=row;
       else if (row != null) cmd.row = row;
-      else if (action === "read" && this.data && (!this.data.window||this.data.window===windowHours)) cmd.revision = this.data.revision;
+      else if (action === "read" && this.data && (!this.data.window||this.data.window===Math.min(this.retention*24,windowHours))) cmd.revision = this.data.revision;
       if (action === "mute") cmd.revision = this.data.revision;
       const d = await this._hass.callWS(cmd);
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
@@ -313,6 +315,7 @@ class FireWatch extends HTMLElement {
     this.root.querySelector(".map")?.scrollIntoView({ block: "nearest" });
   }
   async change(el) {
+    if(el.id==="scrub"&&this.startedScrub){this.startedScrub=false;this.render();return}
     if(el.id==="mode"){this.layout=el.value;this.render();return}
     if(el.dataset.device){this.read("device",{index:+el.dataset.device,mode:el.value});return}
     if(el.id==="ringfile"&&el.files.length){
@@ -347,7 +350,7 @@ class FireWatch extends HTMLElement {
     const [a, b] = key.split(":");
     if(this.commandClick(a,b))return;
     if(a==="download"){
-      const rows=this.data.rows.filter(r=>r[0]>=this.data.now-this.span*3600 && this.layers[r[3]] && polar(this.place.location,r)[0]<=this.place.radius);
+      const rows=this.data.rows.filter(r=>r[this.past&&this.received?7:0]>=this.data.now-this.span*3600 && this.layers[r[3]] && polar(this.place.location,r)[0]<=this.place.radius);
       const csv=b==="csv";
       const columns=["acquired_utc","latitude","longitude","instrument","confidence","satellite","version","received_utc","frp_mw"];
       const values=rows.map(r=>[new Date(r[0]*1000).toISOString(),r[1],r[2],...r.slice(3,7),new Date(r[7]*1000).toISOString(),r[8]??null]);
@@ -404,7 +407,7 @@ class FireWatch extends HTMLElement {
       this.expanded=!this.expanded;
     } else if (a==="pass") {
       this.stop();
-      if(!this.past){this.tab=1;this.cursor=this.data.now;this.ensureHistory();this.render()}
+      if(!this.past){this.tab=1;this.received=false;this.cursor=this.data.now;this.ensureHistory();this.render()}
       const forward=b==="next";
       const col=this.received?7:0;
       const hits=this.ordered.filter(r=>this.layers[r[3]] && r[col]>=this.data.now-this.span*3600 && (forward?r[col]>this.end:r[col]<this.end) && polar(this.place.location,r)[0]<=this.place.radius);
@@ -1118,7 +1121,7 @@ class FireWatch extends HTMLElement {
       this.message,
       d.gaps?.length?"History gap · "+d.gaps.map(v=>day(v*86400)).join(", "):"",
       this.snap.station_missing?.length?"Station unavailable · "+this.snap.station_missing.join(", "):"",
-      this.past&&d.window<this.span?"History loading…":"",
+      d.window<this.span?"History loading…":"",
       this.snap.missing_fields?.length?"Incomplete six-hour forecast · "+this.snap.missing_fields.join(", "):"",
       this.place.indoor_pm&&this.snap.indoor==null?"Indoor sensor missing or stale":"",
       this.place.local_pm && this.snap.local==null ? "Household PM2.5 unavailable or stale" : "",
