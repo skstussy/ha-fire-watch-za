@@ -103,4 +103,29 @@ nav button{font-size:12px;gap:5px}
 @container(max-width:820px){.days,.nation{grid-template-columns:1fr}.nation{padding:0;gap:4px}.nation svg{max-height:300px}.forecast{padding:15px}nav button{flex-direction:column;font-size:11px}.location select{max-width:88px}}
 @container(max-width:590px){nav{padding:0 6px 5px}nav button{font-size:10px;letter-spacing:-.2px}.location{padding-left:2px}header .ghost{font-size:10px;padding:5px;min-height:26px}header h1{font-size:16px}.headlines{gap:6px}.province small{display:block}.location svg{display:none}.toolbar{flex-wrap:wrap}.frame h2{overflow-wrap:anywhere}.zoom{bottom:51px}.map .zoom button{height:32px;min-height:30px}}
 @container(max-width:365px){header small{font-size:9px}.location select{max-width:64px}header{gap:5px}nav{grid-template-columns:repeat(4,1fr)}}
+.frame{--violet:#d1b5ff;--violet-bg:#322641}
+.frame.light{--violet:#634097;--violet-bg:#f3edff}
+.brief,.beacon,.decision,.matrix,.card label{display:flex;align-items:center;gap:12px}
+.brief{border-radius:14px;justify-content:space-between;background:linear-gradient(112deg,var(--panel),color-mix(in srgb,var(--blue) 6%,var(--panel)));border:1px solid var(--line);padding:13px 17px}
+.brief .caps{font-size:10px;color:var(--dim);display:block;letter-spacing:1.5px;margin-bottom:5px}
+.brief b{margin-right:8px}.beacon{border:1px solid color-mix(in srgb,var(--orange) 30%,transparent);background:var(--warm);color:var(--orange);padding:10px;border-radius:50%}
+.horizon{width:34%}.horizon div{display:flex;gap:3px}.horizon i{flex:1;height:14px;border-radius:3px;background:var(--line)}
+.horizon .potential{background:var(--violet)}.gap{background:repeating-linear-gradient(125deg,var(--soft) 0 3px,var(--dim) 3px 4px)!important}
+.wind .notice:not(.neutral),.wind .pill:not(.ok){background:var(--violet-bg);color:var(--violet)}
+.wind .notice:not(.neutral) :is(b,summary){color:var(--violet)}
+.headline:nth-child(3) svg,.horizon .caps{color:var(--violet)}
+.inbox{align-items:start}.decision{width:100%;text-align:left;justify-content:space-between;padding:14px 10px;border-bottom:1px solid var(--line);border-radius:0}
+.decision.chosen{background:var(--soft);border-left:3px solid var(--orange)}
+.decision small{display:block;margin-top:3px}.matrix{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:13px;gap:10px}.matrix b:last-child{color:var(--blue)}
+.card label{justify-content:space-between;margin:7px 0}.card input:not([type=checkbox],[type=range],[type=file]){width:124px;background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:7px;border-radius:8px}
+.evidence{border-top:2px solid var(--orange)}.evidence .toolbar,.card .toolbar,.card .list{flex-wrap:wrap}.evidence .pair strong{font-size:15px}.card,.brief,.grid>*{min-width:0;overflow-wrap:anywhere}
+.drill article{background:radial-gradient(ellipse at 90% 2%,var(--warm),transparent 75%),var(--base);border:1px dashed var(--orange);border-radius:16px;margin:18px 0;padding:clamp(18px,5cqw,60px)}
+.drill .big{font-size:clamp(23px,4cqw,52px);margin:16px 0}.drill .caps{color:var(--orange)}
+.mini{height:180px;margin:10px 0}.mini canvas{border-radius:12px;height:100%;width:100%;position:static}
+.layout-wall .map{height:clamp(430px,59vh,900px)}.layout-wall .headline strong{font-size:clamp(20px,3cqw,44px)}
+.layout-wall button,.layout-mobile button{min-height:44px}
+.layout-mobile .board{grid-template-columns:1fr}.layout-mobile .content{padding:9px;gap:9px}.layout-mobile .map{height:430px}.layout-mobile .stack{gap:10px}
+.contrast{--base:#000;--ink:white;--dim:#efefef;--panel:#0d1014;--line:#9cb3bd;--soft:#23313c;--orange:#ffbf69;--blue:#aedefe;--green:#83ffcb;--violet:#ecd9ff;--violet-bg:#35234c;--warm:#482413}
+@container(max-width:820px){.horizon{display:none}.brief{gap:5px;padding:10px}.brief .row{justify-content:flex-start}.brief b{font-size:12px}.brief small{display:none}.brief .caps{letter-spacing:.7px}.beacon{padding:6px}.brief button{font-size:11px;flex:none}}
+@container(max-width:590px){.frame .map{height:390px}.map .zoom button{width:36px;height:36px}.beacon{display:none}.brief .caps{font-size:9px}.brief button svg{display:none}.matrix{font-size:12px}.card .switch{flex-wrap:wrap}.frame .title{flex-wrap:wrap}.card .pill{white-space:normal}#mode{display:none}}
 `;

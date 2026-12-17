@@ -95,3 +95,11 @@ Additional local directory entries were checked against authority publications o
 | Northern Cape | Sol Plaatje | [Municipal contact directory](https://www.solplaatje.org.za/wordpress/councillors-contact-information/) |
 | North West | Rustenburg | [Customer care, option 3](https://www.rustenburg.gov.za/pages/customer_care.php) |
 | Western Cape | Cape Town | [City emergency contacts](https://www.capetown.gov.za/general/contact-us/) |
+
+## Meteosat evaluation · 18 December 2026 SAST
+
+[EUMETSAT LSA SAF](https://lsa-saf.eumetsat.int/en/data/map-service/) describes quarter-hourly MSG fire radiative power. See the [LSA SAF access and attribution policy](https://lsa-saf.eumetsat.int/en/data/data-access/) for CC BY 4.0 terms. Product licensing alone does not guarantee service availability, polling capacity or alert suitability.
+
+The standalone command `python tools/check_meteosat.py` makes one anonymous [GetCapabilities request](https://adaguc.lsasvcs.ipma.pt/adagucserver?dataset=MSG-FRP&service=WMS&version=1.1.1&request=GetCapabilities) without user coordinates. Both FRP and FRP_details advertised a southern edge of 26.67°S, short of the 35°S monitoring limit. At 22:20 UTC on 17 December the advertised end was 21:45 UTC, a 35-minute difference. Bounds may describe a particular product instance. This sample proves neither permanent geographic exclusion nor operational latency. Map imagery cannot confirm property hits.
+
+No Meteosat layer, automatic requests or alerts ship. Reconsider only after confirming the domain, attribution, structured access and acceptable request frequency. Compare at least 14 days of availability, publication lag, cloud gaps and spatial agreement with FIRMS across all nine provinces. Keep matching observations from different sources distinct from independent incident confirmation.

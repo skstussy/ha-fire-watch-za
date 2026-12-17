@@ -5,6 +5,7 @@ from pathlib import Path
 from time import time
 
 from .const import DOMAIN, NAME, VERSION
+from .operations import STATION
 from .providers import Client
 from .runtime import Watch
 from .storage import HistoryStore
@@ -35,9 +36,27 @@ async def async_setup(hass, config):
         {
             "type": DOMAIN + "/dashboard",
             vol.Optional("action", default="read"): vol.In(
-                ["read", "places", "mute", "clear", "test", "refresh", "boundary", "saws"]
+                [
+                    "read",
+                    "places",
+                    "mute",
+                    "clear",
+                    "test",
+                    "refresh",
+                    "boundary",
+                    "saws",
+                    "area",
+                    "remove_area",
+                    "device",
+                    "bookmark",
+                    "ack",
+                    "snooze",
+                    "hotspot",
+                ]
             ),
             vol.Optional("place"): str,
+            vol.Optional("item"): dict,
+            vol.Optional("window"): vol.All(int, vol.Range(min=24, max=720)),
             vol.Optional("boundary"): list,
             vol.Optional("row"): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional("revision"): int,
@@ -55,11 +74,13 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
-                if action == "boundary":
+                if action in ("area", "remove_area", "device", "bookmark", "ack", "snooze", "hotspot"):
+                    await rt.manage(msg["place"], action, msg["item"])
+                elif action == "boundary":
                     await rt.set_boundary(msg["place"], msg["boundary"])
                 else:
                     await rt.command(action, msg.get("place"), msg.get("row"), msg.get("revision"))
-            except ValueError, IndexError, KeyError:
+            except ValueError, IndexError, KeyError, TypeError, OverflowError:
                 connection.send_error(
                     msg["id"],
                     "invalid_request",
@@ -73,7 +94,7 @@ async def async_setup(hass, config):
             if any(
                 p.get(field) and not connection.user.permissions.check_entity(p[field], POLICY_READ)
                 for p in rt.places.values()
-                for field in ("local_pm", "indoor_pm")
+                for field in ("local_pm", "indoor_pm", *STATION)
             ):
                 connection.send_error(msg["id"], "unauthorized", "Household sensor access required")
                 return
@@ -89,7 +110,9 @@ async def async_setup(hass, config):
                 msg["id"], {"places": [{"id": k, "name": p["name"]} for k, p in rt.places.items()]}
             )
             return
-        connection.send_result(msg["id"], rt.payload(msg.get("revision") if action == "read" else None))
+        connection.send_result(
+            msg["id"], rt.payload(msg.get("revision") if action == "read" else None, msg.get("window"))
+        )
 
     websocket_api.async_register_command(hass, command)
     return True

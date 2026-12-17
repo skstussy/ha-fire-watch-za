@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from .analytics import groups, power, trend
 from .const import DAY, SENSORS
 from .intelligence import conditions, continuity, property_summary
+from .operations import extra_edges
 
 SAST = timezone(timedelta(hours=2))
 COMPASS = [
@@ -70,9 +71,21 @@ def eligible(p, item):
 
 
 def muted(mutes, item, t):
-    return any(
-        m[2] > t and position({"latitude": m[0], "longitude": m[1]}, item[0])[0] <= 1 for m in mutes
-    )
+    row = item[0]
+    for mute in mutes:
+        if mute[2] <= t:
+            continue
+        if len(mute) > 3:
+            # Named review silences ordinary repeats in the chosen grid cell only.
+            if row[4] == "high" or (row[3] == "MODIS" and row[4] >= 80):
+                continue
+            if len(mute) > 4 and power(row) is not None and (mute[4] is None or power(row) > mute[4]):
+                continue
+            if (round(mute[0], 2), round(mute[1], 2)) == (round(row[1], 2), round(row[2], 2)):
+                return True
+        elif position({"latitude": mute[0], "longitude": mute[1]}, row)[0] <= 1:
+            return True
+    return False
 
 
 def pm_high(hour, p):
@@ -195,9 +208,20 @@ def outlook_windows(p, valid, hours, t):
 
 
 def snapshot(
-    p, rows, forecasts, failed, t, mutes, reading=None, fresh=(), state=None, ring=(), indoor=None
+    p,
+    rows,
+    forecasts,
+    failed,
+    t,
+    mutes,
+    reading=None,
+    fresh=(),
+    state=None,
+    ring=(),
+    indoor=None,
+    nearby_items=None,
 ):
-    items = list(nearby(p, rows))
+    items = nearby_items if nearby_items is not None else list(nearby(p, rows))
     recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
     closest = min(recent, key=lambda i: i[1], default=None)
     hours = {}
@@ -284,8 +308,10 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         return t - last.get(event, -DAY) >= p["cooldown"] * 60
 
     changes = [i for i in valid if tuple(i[0][:4]) in fresh and 0 <= t - i[0][0] <= 21600]
+    snap["suppressed"] = []
     if changes:
         r, d, b = min(changes, key=lambda i: i[1])
+        snap["point"] = r
         events["detection"] = (
             f"{len(changes)} new heat observation(s). Nearest {d:.1f} km {compass(b)} at {clock(r[0])} SAST · {r[3]}. Fire unconfirmed."
         )
@@ -298,8 +324,27 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
     state["repeats"] = [g[0] for g in snap["_repeats"]]
     if snap["property_hit"]:
         events["property"] = "New satellite heat inside the saved property boundary. Fire unconfirmed."
-    if snap["zone_hits"]:
-        events["zone"] = f"New satellite heat within {min(snap['zone_hits'])} km. Fire unconfirmed."
+    scoped = {}
+    for band in snap["zone_hits"]:
+        identity = f"zone:{float(band)}" if p.get("escalate", True) else "zone"
+        if ready(identity):
+            scoped[identity] = band
+            events.setdefault("zone", f"New satellite heat within {band} km. Fire unconfirmed.")
+        else:
+            snap["suppressed"].append("zone")
+    areas = []
+    for a in snap.get("areas", []):
+        if a["hit"]:
+            identity = "area:" + a["name"]
+            if ready(identity):
+                scoped[identity] = True
+                areas.append(a["name"])
+            else:
+                snap["suppressed"].append("area")
+    if areas:
+        events["area"] = (
+            "Satellite heat in monitored area or buffer · " + ", ".join(areas) + ". Fire unconfirmed."
+        )
     if snap["fire_weather"] is not None:
         if snap["fire_weather"] and state.get("weather_watch") is False and ready("weather_watch"):
             events["weather_watch"] = (
@@ -328,6 +373,7 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
             state["local_high"] = True
         if "local_high" not in state or local < 0.9 * threshold:
             state["local_high"] = local >= threshold
+    events.update(extra_edges(snap, state))
     peak = snap["peak"]
     if peak is not None:
         above = peak >= p["threshold"]
@@ -369,6 +415,14 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         identity = str(point)
         previous = plans.get(identity, [])
         if start > t:
+            if (
+                smoke
+                and start in previous
+                and start - t <= 3600
+                and identity not in state.get("approached", {})
+            ):
+                events["approaching"] = "Possible smoke window within one hour. Exposure unverified."
+                state.setdefault("approached", {})[identity] = start
             upcoming.setdefault(identity, []).append(start)
         elif smoke and start in previous and start <= t < end:
             starting += 1
@@ -376,6 +430,9 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         events["window"] = (
             f"Forecast alignment has begun for {starting} observation(s). Possible smoke only."
         )
+    state["approached"] = {
+        k: v for k, v in state.get("approached", {}).items() if k in upcoming and v > t
+    }
     state["planned"] = upcoming
     state.pop("next_window", None)
     if snap["possible"] is not None and (not smoke or "smoke" not in state or "smoke" in events):
@@ -383,8 +440,12 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
     if not state.get("ready"):
         state["ready"] = True
         return {}
+    last.update(dict.fromkeys(scoped, t))
     for key in list(events):
+        if key in ("area", "zone"):
+            continue
         if not ready(key):
+            snap["suppressed"].append(key)
             del events[key]
         else:
             last[key] = t

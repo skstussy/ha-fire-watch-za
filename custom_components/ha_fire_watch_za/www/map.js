@@ -51,7 +51,7 @@ const xlon = (x) => 0.5 + x / 360,
 const inv = (y) => Math.atan(Math.sinh((0.5 - y) * 2 * Math.PI)) / DEG;
 export const tone = (r) =>
   r[3] === "MODIS" ? (r[4] >= 80 ? 2 : r[4] >= 30 ? 1 : 0) : ["low", "nominal", "high"].indexOf(r[4]);
-const colors = ["#ffd770", "#ff953f", "#ff5138"];
+const colors = ["#ffd770", "#ff953f", "#ff7436"];
 export class Atlas {
   constructor(card) {
     this.card = card;
@@ -204,6 +204,7 @@ export class Atlas {
       L = card.layers,
       loc = card.place.location;
     ctx.scale(ratio, ratio);
+    if(card.config.remember && !card.data.demo && !card.past)card.saveView?.(this);
     this.x = Math.max(xlon(14), Math.min(xlon(35), this.x));
     this.y = Math.max(ylat(-20), Math.min(ylat(-37), this.y));
     const s = 256 * 2 ** this.z,
@@ -312,6 +313,16 @@ export class Atlas {
       ctx.save();ctx.setLineDash([4,6]);ctx.strokeStyle="#ffd08c";ctx.beginPath();ctx.arc(cx,cy,km*distance,0,Math.PI*2);ctx.stroke();ctx.restore();
       if(distance*km>30)label(distance+" km",cx,cy+distance*km-6,"#ffd08c",11);
     }
+    for(const area of card.snap.areas||[]){
+      const colour={blue:"#75cfff",green:"#71f5bb",purple:"#d0a2ff",amber:"#ffd173"}[area.color];
+      ctx.save();ctx.beginPath();
+      for(const [x,y] of area.ring)ctx.lineTo(X(x),Y(y));
+      ctx.closePath();ctx.fillStyle=colour+"25";ctx.fill();
+      ctx.lineWidth=2;ctx.strokeStyle=colour;ctx.stroke();
+      if(area.margin){ctx.lineJoin="round";ctx.lineWidth=Math.max(1,2*area.margin*km);ctx.strokeStyle=colour+"20";ctx.stroke()}
+      ctx.restore();
+      if(this.z>10)label(area.name,X(area.ring[0][0]),Y(area.ring[0][1])-10,colour,12);
+    }
     const ring=card.drawing||card.snap.boundary;
     if(ring?.length){
       ctx.save();ctx.beginPath();for(const [x,y] of ring)ctx.lineTo(X(x),Y(y));
@@ -409,7 +420,7 @@ export class Atlas {
     }
     this.hits = [...groups.values()];
     for (const { x, y, rows, level } of this.hits) {
-      const c = colors[level],
+      const c = card.past ? ["#bcdfff","#77c8ff","#4f9dff"][level] : colors[level],
         count = rows.length,
         rad = count === 1 ? 6 : Math.min(21, 11 + 2 * Math.log(count));
       circle(x, y, rad + 6, c + "36");

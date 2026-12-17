@@ -9,6 +9,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
 from .const import DOMAIN, INTERVALS, NAME
+from .operations import STATION
 
 
 def number(low, high, unit):
@@ -25,8 +26,17 @@ def number(low, high, unit):
     )
 
 
-def choices(values, multiple=False):
-    return selector({"select": {"options": values, "multiple": multiple, "mode": "dropdown"}})
+def choices(values, multiple=False, translation=None):
+    return selector(
+        {
+            "select": {
+                "options": values,
+                "multiple": multiple,
+                "mode": "dropdown",
+                **({"translation_key": translation} if translation else {}),
+            }
+        }
+    )
 
 
 def place_schema(hass, p):
@@ -35,6 +45,13 @@ def place_schema(hass, p):
         s for s in hass.services.async_services().get("notify", {}) if s.startswith("mobile_app_")
     )
     form = {
+        **{
+            vol.Optional(
+                field, description={"suggested_value": p[field]} if p.get(field) else {}
+            ): selector({"entity": {"filter": [{"domain": "sensor"}]}})
+            for field in STATION
+        },
+        vol.Required("escalate", default=p.get("escalate", True)): bool,
         vol.Required("name", default=p.get("name", "Home")): str,
         vol.Required("location", default=p.get("location", home)): selector({"location": {}}),
         vol.Required("radius", default=p.get("radius", 25)): number(1, 150, "km"),
@@ -64,25 +81,29 @@ def place_schema(hass, p):
         vol.Required("end", default=p.get("end", "06:00:00")): selector({"time": {}}),
         vol.Optional("alerts", default=p.get("alerts", [])): choices(
             [
-                {"label": label, "value": key}
-                for key, label in [
-                    ("weather_watch", "Personal fire weather watch"),
-                    ("zone", "Closer monitoring zone"),
-                    ("property", "Inside property boundary"),
-                    ("indoor", "Indoor PM2.5"),
-                    ("detection", "Heat detections"),
-                    ("smoke", "Possible smoke"),
-                    ("particles", "Regional PM2.5"),
-                    ("stale", "Provider delayed"),
-                    ("restored", "Provider restored"),
-                    ("local", "Household PM2.5 elevated"),
-                    ("closer", "Closer heat observation"),
-                    ("repeat", "Repeated heat observations"),
-                    ("shift", "Wind shift towards location"),
-                    ("window", "Possible smoke window now"),
-                ]
+                "station_lost",
+                "divergence",
+                "alignment",
+                "rising",
+                "area",
+                "approaching",
+                "weather_watch",
+                "zone",
+                "property",
+                "indoor",
+                "detection",
+                "smoke",
+                "particles",
+                "stale",
+                "restored",
+                "local",
+                "closer",
+                "repeat",
+                "shift",
+                "window",
             ],
             True,
+            "alerts",
         ),
         vol.Optional(
             "local_pm", description={"suggested_value": p["local_pm"]} if p.get("local_pm") else {}
@@ -112,10 +133,11 @@ def valid(place, others):
 def sources(data):
     return vol.Schema(
         {
+            vol.Required("statistics", default=data.get("statistics", False)): bool,
             vol.Required("forecast", default=data.get("forecast", False)): bool,
             vol.Required("history", default=data.get("history", True)): bool,
             vol.Required("days", default=str(data.get("days", 7))): choices(
-                [{"value": str(d), "label": f"{d} days"} for d in (7, 14, 30)]
+                ["7", "14", "30"], translation="retention"
             ),
             vol.Optional("dashboard", default=data.get("dashboard", "/lovelace")): str,
             **{

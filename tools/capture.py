@@ -25,6 +25,8 @@ def main():
 
         shot("dashboard")
         for index, name in [
+            (11, "drill"),
+            (4, "sources"),
             (9, "danger"),
             (10, "provinces"),
             (6, "places"),
@@ -44,6 +46,8 @@ def main():
         shot("history")
         page.locator('[data-do="tab:3"]').click()
         shot("alerts")
+        page.locator('[data-do="replay:sample"]').click()
+        shot("reconstruction")
         page.locator('[data-do="tab:0"]').click()
         page.set_viewport_size({"width": 396, "height": 850})
         page.locator('[data-do="fit"]').first.click()

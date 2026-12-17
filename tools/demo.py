@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from custom_components.ha_fire_watch_za.model import snapshot  # noqa: E402
+from custom_components.ha_fire_watch_za.operations import evidence  # noqa: E402
 
 WWW = ROOT / "custom_components/ha_fire_watch_za/www"
 
@@ -186,6 +187,33 @@ def sample():
         for p in places
     }
     snap["home"].update(
+        support="corroborated",
+        observed_alignment=True,
+        station={
+            "wind": [t - 120, 22],
+            "direction": [t - 120, 272],
+            "temperature": [t - 120, 28.7],
+            "humidity": [t - 120, 31],
+            "gust": [t - 120, 35],
+            "rain": [t - 120, 0],
+        },
+        trend="rising",
+        indoor_trend="steady",
+        satellites={
+            k: next((r for r in rows if r[3] == k and abs(r[1] + 33.879) < 0.16), None)
+            for k in ("N20", "N21", "MODIS")
+        },
+        areas=[
+            dict(
+                name="Orchard",
+                margin=0.5,
+                color="purple",
+                ring=[[18.64, -33.87], [18.67, -33.86], [18.67, -33.89]],
+                count=0,
+                alert=True,
+                hit=False,
+            )
+        ],
         indoor=9,
         local=22,
         local_time=t - 200,
@@ -193,6 +221,17 @@ def sample():
     )
     return dict(
         demo=True,
+        journal=[
+            dict(
+                place="home",
+                id="sample",
+                time=t - 2800,
+                events={"smoke": "Possible smoke · 13.9 km W. Exposure unverified."},
+                attempts=[[1, True]],
+                status="accepted",
+                evidence=evidence(places[0], snap["home"]),
+            )
+        ],
         now=t,
         places=places,
         home=places[0]["location"],

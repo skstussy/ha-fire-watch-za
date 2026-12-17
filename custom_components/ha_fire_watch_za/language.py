@@ -1,6 +1,12 @@
 """Afrikaans translations of generated alert text. Preserve measurements and times."""
 
 TERMS = {
+    "Weather station reading unavailable.": "Weerstasielesing onbeskikbaar.",
+    "Local and forecast wind directions differ by more than 45°.": "Plaaslike en voorspelde windrigtings verskil met meer as 45°.",
+    "Local wind aligns with recent heat.": "Plaaslike wind stem met onlangse hitte ooreen.",
+    "Outdoor PM2.5 rose by at least 10 µg/m³ within an hour.": "Buitelug-PM2.5 het binne ’n uur met minstens 10 µg/m³ gestyg.",
+    "Possible smoke window within one hour.": "Moontlike rooktydperk binne een uur.",
+    "Satellite heat in monitored area or buffer": "Satellietwarmte in die bewaakte gebied of buffersone",
     "New satellite heat inside the saved property boundary.": "Nuwe satellietwarmte binne die eiendomsgrens.",
     "New satellite heat within": "Nuwe satellietwarmte binne",
     "New satellite heat at": "Nuwe satellietwarmte op",

@@ -30,7 +30,14 @@
           "brief_at": "Verslagtyd (SAST)",
           "remind": "Herinnering ná minute sonder erkenning",
           "snooze": "Sluimertyd",
-          "language": "Taal van kennisgewings"
+          "language": "Taal van kennisgewings",
+          "escalate": "Afsonderlike wagtye vir afstandsringe",
+          "station_wind": "Stasie · Windspoed",
+          "station_direction": "Stasie · Wind vanaf (°)",
+          "station_gust": "Stasie · Rukwind",
+          "station_temperature": "Stasie · Temperatuur",
+          "station_humidity": "Stasie · Humiditeit (%)",
+          "station_rain": "Stasie · Reënvaltempo (mm/h)"
         }
       },
       "providers": {
@@ -43,7 +50,8 @@
           "weather": "Weerverversing",
           "air": "Luggehalteverversing",
           "days": "Dae om te bewaar",
-          "dashboard": "Paneelpad vir kennisgewings"
+          "dashboard": "Paneelpad vir kennisgewings",
+          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis"
         }
       }
     },
@@ -94,7 +102,14 @@
           "brief_at": "Verslagtyd (SAST)",
           "remind": "Herinnering ná minute sonder erkenning",
           "snooze": "Sluimertyd",
-          "language": "Taal van kennisgewings"
+          "language": "Taal van kennisgewings",
+          "escalate": "Afsonderlike wagtye vir afstandsringe",
+          "station_wind": "Stasie · Windspoed",
+          "station_direction": "Stasie · Wind vanaf (°)",
+          "station_gust": "Stasie · Rukwind",
+          "station_temperature": "Stasie · Temperatuur",
+          "station_humidity": "Stasie · Humiditeit (%)",
+          "station_rain": "Stasie · Reënvaltempo (mm/h)"
         }
       },
       "providers": {
@@ -107,7 +122,8 @@
           "weather": "Weerverversing",
           "air": "Luggehalteverversing",
           "days": "Dae om te bewaar",
-          "dashboard": "Paneelpad vir kennisgewings"
+          "dashboard": "Paneelpad vir kennisgewings",
+          "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis"
         }
       },
       "edit": {
@@ -301,6 +317,66 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "station_lost": {
+      "name": "Weerstasie onbeskikbaar",
+      "description": "Weerstasie onbeskikbaar.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "divergence": {
+      "name": "Gemete en voorspelde wind verskil",
+      "description": "Gemete en voorspelde wind verskil.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "alignment": {
+      "name": "Plaaslike wind stem met onlangse hitte ooreen",
+      "description": "Plaaslike wind stem met onlangse hitte ooreen.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "rising": {
+      "name": "Buitelug-PM2.5 styg vinnig",
+      "description": "Buitelug-PM2.5 styg vinnig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "area": {
+      "name": "Hitte in ’n benoemde gebied of buffersone",
+      "description": "Hitte in ’n benoemde gebied of buffersone.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "approaching": {
+      "name": "Moontlike rooktydperk nader",
+      "description": "Moontlike rooktydperk nader.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -423,6 +499,39 @@
       },
       "wind": {
         "name": "Wind tans in lyn"
+      }
+    }
+  },
+  "selector": {
+    "alerts": {
+      "options": {
+        "station_lost": "Weerstasie onbeskikbaar",
+        "divergence": "Gemete en voorspelde wind verskil",
+        "alignment": "Plaaslike wind stem met onlangse hitte ooreen",
+        "rising": "Buitelug-PM2.5 styg vinnig",
+        "area": "Hitte in ’n benoemde gebied of buffersone",
+        "approaching": "Moontlike rooktydperk nader",
+        "weather_watch": "Persoonlike weergrense bereik",
+        "zone": "Hitte binne nader ring",
+        "property": "Hitte binne eiendom",
+        "indoor": "Hoë binnenshuise PM2.5",
+        "detection": "Nuwe hittewaarneming",
+        "smoke": "Moontlike rook",
+        "particles": "Hoë streeks-PM2.5",
+        "stale": "Databron vertraag",
+        "restored": "Databron herstel",
+        "local": "Hoë plaaslike PM2.5",
+        "closer": "Hitte nader aan plek",
+        "repeat": "Herhaalde hitte",
+        "shift": "Wind draai na plek",
+        "window": "Moontlike rooktyd begin"
+      }
+    },
+    "retention": {
+      "options": {
+        "7": "7 dae",
+        "14": "14 dae",
+        "30": "30 dae"
       }
     }
   }

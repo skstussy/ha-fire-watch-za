@@ -18,6 +18,15 @@ def partition(rows):
     return result
 
 
+def verified(part, day, expected):
+    try:
+        rows = part["rows"]
+        chunks = partition(rows)
+        return len(chunks) == 1 and list(chunks[day][:2]) == expected
+    except TypeError, KeyError, IndexError, ValueError:
+        return False
+
+
 class HistoryStore:
     def __init__(self, hass, key):
         self.hass = hass
@@ -43,9 +52,13 @@ class HistoryStore:
         if self.index:
             rows = []
             for d in sorted(self.index, key=int, reverse=True):
-                part = await self.store("." + d).async_load()
-                if part is None:
-                    data["truncated"] = True
+                try:
+                    part = await self.store("." + d).async_load()
+                except OSError, ValueError:
+                    part = None
+                if not await self.hass.async_add_executor_job(verified, part, d, self.index[d]):
+                    data.setdefault("gaps", []).append(d)
+                    self.index[d] = ["invalid", 0]
                     for source in data.get("health", {}).values():
                         source["history"] = False
                 else:

@@ -83,3 +83,33 @@ overdue:
     place:
       selector:
         text:
+station_lost:
+  fields:
+    place:
+      selector:
+        text:
+divergence:
+  fields:
+    place:
+      selector:
+        text:
+alignment:
+  fields:
+    place:
+      selector:
+        text:
+rising:
+  fields:
+    place:
+      selector:
+        text:
+area:
+  fields:
+    place:
+      selector:
+        text:
+approaching:
+  fields:
+    place:
+      selector:
+        text:

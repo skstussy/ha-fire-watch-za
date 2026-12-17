@@ -1,6 +1,6 @@
 # Fire Watch ZA · User manual
 
-**Version 0.3.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 0.4.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
 
@@ -10,7 +10,7 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 ### From the local ZIP
 
-1. Extract `ha-fire-watch-za-0.3.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+1. Extract `ha-fire-watch-za-0.4.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
@@ -19,7 +19,47 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 Use [Add to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) or open **HACS → Custom repositories** and add `https://github.com/skstussy/ha-fire-watch-za` as an **Integration**. Download Fire Watch ZA, restart Home Assistant and continue from step 2. Use one installation method at a time. The dashboard card is bundled and loads automatically.
 
-## What changed in v0.3.0
+## Upgrading from v0.3.0
+
+Install the update, restart Core and refresh the dashboard on each device. Keep the existing entry. Entity identifiers and the original 17 triggers are unchanged. Back up before changing retention or relocating a point. Moving the pin resets spatial history for that place. Reducing its radius can remove saved polygons outside the new circle. Language and phone changes preserve tracking and cooldown state.
+
+### First steps in the Command Centre
+
+Select the layout in the card editor. **Mobile Watch** stacks the controls. **Wall Display** enlarges the map and controls. High contrast, reduced motion via the device preference, and remembering the map position on this browser are supported. The last visit is a local browser timestamp, shared by views of that place. The optional map preference stores the map centre and zoom on the device. Clear site data to erase those preferences.
+
+Orange markers show satellite heat with confidence shades. Blue marks historical heat. Purple indicates potential smoke in the wind strip. Grey or dashes indicate gaps. Check **Sources → Satellite timeline** for the latest retained local heat per instrument and its receipt delay. Scheduled checks are provider polls. Future orbit opportunities require NASA orbit data. Neither a poll nor a nearby observation establishes clear coverage of a property.
+
+### Local measurements and smoke
+
+Choose station sensors under **Configure → Edit a location**. Wind speed and gust accept km/h, m/s, mph or knots (kn or knots). Direction is degrees from north, meteorological wind **from**. Choose °C or °F, humidity in percent and rainfall rate in mm/h. Cumulative rainfall is incompatible. Readings older than 30 minutes, future timestamps, unknown units or invalid values are unavailable. Keep sensors clear of obstructions and use representative outdoor measurements.
+
+**Weather** and **Smoke** keep forecast conditions available if the station fails. The regional model drives the forecast. Local readings never replace a future hour. Wind disagreement requires both speeds at least 5 km/h and a direction difference over 45°. A current forecast match can receive local wind support. Local alignment alone uses a valid detection within 0.5–25 km from the previous six hours and a wind within 30°. It does not require a PM threshold. Terrain, smoke origin and plume height are unknown. Never interpret alignment as an arrival time.
+
+Six additional visual triggers cover a lost station reading, divergent wind, local wind alignment, a rapid outdoor rise of at least 10 µg/m³ over 10–60 minutes, a named area hit and a previously tracked eligible window approaching within one hour. Choose each direct notification separately. Triggers remain independent of delivery settings. Sensors need a baseline before change alerts.
+
+### Areas and hotspots
+
+In **Monitor → Named areas**, choose a name, colour, optional 0–10 km buffer and trigger switch. Draw 3–64 points and save. Reusing a name replaces that area. Each of eight additional areas has a separate cooldown. Enable the named-area phone event to receive consolidated messages for overlapping hits. A fresh closer-ring observation can alert during the outer ring cooldown. Disable independent ring cooldowns for shared suppression. A smaller distance cannot establish fire movement.
+
+**Activity → Recurring hotspots** lists up to 20 cells observed on at least three local dates. The 0.01° cells are approximate. Naming a cell and selecting 1, 6 or 24 hours temporarily excludes ordinary repeats from matching. High confidence and a new peak FRP bypass this particular mute. The separate 1 km mute still applies. New fires can share a cell. Review all mutes under Alerts and clear them there. No source is automatically ignored.
+
+### Notification centre and reconstruction
+
+Use **Alerts** to review decisions. Select **All selected**, **Zones & smoke** or **Off** per device. Zones & smoke includes ring, property, area, possible smoke, approaching and current windows. The test button still targets configured phones. Set the dashboard path to the view containing this card. The phone dashboard action opens its record when available. Acknowledgement on the dashboard stops reminders for this record across devices. Phone acknowledgements cancel that device's reminder. Snooze pauses direct pushes for the place. Acceptance records Home Assistant service acceptance only.
+
+**Replay event** shows the stored inputs and selected rules. The forecast is the six-hour snapshot at evaluation. **Observed** uses acquisition time and **Received** uses first local receipt. An imported record can arrive days later. Time selection changes the plotted heat, not the underlying evidence. Saved hourly conditions can differ from the exact decision. Current boundaries remain reference overlays. Bookmarks prioritise retention within 200 decisions across all places, subject to the history window. Decisions and local readings can only be reconstructed after installation. Treat storage, browser state, downloaded data and backups as sensitive.
+
+**History → Compare dates** links the two map centres and zoom controls. Both histograms share a scale. Stripes indicate hours lacking saved samples and observations. Expand the hourly data or export both dates as JSON. The normal live request starts with 24 hours. History and Activity request the retained period. Damaged daily files are isolated during startup and trigger a fresh regional import at the next eligible check. A gap remains flagged for the retention period because full recovery cannot be guaranteed. **Data providers → Retain 90 days** stores the highest available daily observation count per place for up to 90 local dates with history enabled. It does not extend raw retention.
+
+### Practise without sending
+
+**Drill** displays fictional heat, property, wind, particles, weather and outage scenarios. No simulation action writes to Home Assistant or sends a notification. Live monitoring continues independently. Exit the drill to return to the monitor.
+
+![Fictional exercise](drill.png)
+
+[Lees die Afrikaanse handleiding](HANDLEIDING.md)
+
+## Existing monitoring features
 
 ### Installation and upgrade
 
@@ -69,11 +109,11 @@ Choose Afrikaans in Home Assistant for translated setup, entity and trigger labe
 
 Import a blueprint, select the matching Fire Watch ZA binary sensor, then choose actions and save. Each blueprint reacts to a change from off to on. Startup and unavailable states do not count as a rising edge. Automation conditions, notification recipients and quiet hours are your own choices. An action that affects equipment needs suitable safeguards and manual overrides.
 
-- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
-- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
-- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
-- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
-- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
+- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
+- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
+- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
+- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
+- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
 
 The manual ZIP includes the same files under `blueprints/automation/skstussy`. The integration works without importing them.
 

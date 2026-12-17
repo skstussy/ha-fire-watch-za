@@ -223,3 +223,99 @@ def test_weather_properties_and_national(browser, width):
     assert "Indoor" in page.locator(".content").inner_text()
     assert not errors
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+@pytest.mark.parametrize("lang", ["en", "af"])
+def test_command_centre(browser, width, lang):
+    page = browser.new_page(viewport={"width": width, "height": 1000})
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+    page.locator("canvas").wait_for()
+    page.set_default_timeout(4500)
+    page.evaluate(
+        """lang=>{
+       const c=document.querySelector('fire-watch-za');
+       c.setConfig({language:lang,contrast:true,layout:innerWidth>800?'wall':'mobile'});
+    }""",
+        lang,
+    )
+
+    def click(key):
+        page.locator(f'[data-do="{key}"]').first.click()
+        assert page.locator(".frame").evaluate("e=>e.scrollWidth<=e.clientWidth+1"), key
+
+    click("investigate:sample")
+    assert ("Besluitrekord" if lang == "af" else "Decision record") in page.locator(
+        ".evidence"
+    ).inner_text()
+    click("bookmark:sample")
+    click("filter:star")
+    click("replay:sample")
+    cursor = page.evaluate("document.querySelector('fire-watch-za').end")
+    click("basis:0")
+    assert page.evaluate("document.querySelector('fire-watch-za').end") < cursor
+    assert page.locator(".mini canvas").count() == 2
+    click("scale:2")
+    click("basis:1")
+    with page.expect_download() as download:
+        click("compareExport")
+    assert "peakMW" in download.value.path().read_text()
+    click("live")
+    for i in (4, 7, 8, 2, 11):
+        click(f"tab:{i}")
+    for i in range(6):
+        click(f"scenario:{i}")
+    assert not errors
+    page.close()
+
+
+def test_simulations_do_not_call_backend(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").wait_for()
+    assert page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za");
+      c.data.demo=false;
+      const original=JSON.stringify(c.data);
+      const calls=[];
+      c.hass={user:{is_admin:true},callWS:cmd=>calls.push(cmd)};
+      c.click("tab:11");
+      for(let i=0;i<6;i++)c.click("scenario:"+i);
+      return !calls.length&&JSON.stringify(c.data)===original&&c.root.querySelector('.drill')!=null;
+    }""")
+    page.close()
+
+
+def test_deep_link_and_delta(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri() + "?fwza=sample")
+    page.locator("canvas").wait_for()
+    assert page.evaluate("""async()=>{
+      const c=document.querySelector('fire-watch-za');
+      const base={...c.data,demo:false,revision:12,window:24};
+      c._hass={user:{is_admin:true},callWS:async cmd=>cmd.revision===12?
+        {...base,rows:null,size:3,revision:13,delta:{keep:2,rows:[base.rows[1]]}}:base};
+      c.data=null;
+      await c.read();
+      if(c.tab!==3||c.openId!=="sample")return false;
+      await c.read();
+      return c.data.rows.length===3&&c.data.rows[0]===base.rows[1]&&c.data.rows[1]===base.rows[2];
+    }""")
+    page.close()
+
+
+def test_75000_row_history(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").wait_for()
+    assert page.evaluate("""()=>{
+        const c=document.querySelector('fire-watch-za');
+        const sample=c.near[0];
+        c.data.rows=Array.from({length:75000},(_,i)=>[c.data.now-i*30,...sample.slice(1)]);
+        c.click("tab:1");c.click("span:720");
+        c.playAt(c.data.now-3600);
+        return c.visible.length===3600 && c.near.length===3600
+    }""")
+    page.close()

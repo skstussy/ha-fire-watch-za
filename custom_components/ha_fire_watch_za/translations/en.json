@@ -30,7 +30,14 @@
           "brief_at": "Briefing time (SAST)",
           "remind": "Unacknowledged alert reminder (minutes)",
           "snooze": "Snooze duration",
-          "language": "Notification language"
+          "language": "Notification language",
+          "escalate": "Independent cooldowns for distance rings",
+          "station_wind": "Station · Wind speed",
+          "station_direction": "Station · Wind from (°)",
+          "station_gust": "Station · Gust",
+          "station_temperature": "Station · Temperature",
+          "station_humidity": "Station · Humidity (%)",
+          "station_rain": "Station · Rain rate (mm/h)"
         }
       },
       "providers": {
@@ -43,7 +50,8 @@
           "weather": "Weather refresh",
           "air": "Air quality refresh",
           "days": "Local retention when enabled",
-          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire"
+          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
+          "statistics": "Retain 90 days of daily counts with history"
         }
       }
     },
@@ -94,7 +102,14 @@
           "brief_at": "Briefing time (SAST)",
           "remind": "Unacknowledged alert reminder (minutes)",
           "snooze": "Snooze duration",
-          "language": "Notification language"
+          "language": "Notification language",
+          "escalate": "Independent cooldowns for distance rings",
+          "station_wind": "Station · Wind speed",
+          "station_direction": "Station · Wind from (°)",
+          "station_gust": "Station · Gust",
+          "station_temperature": "Station · Temperature",
+          "station_humidity": "Station · Humidity (%)",
+          "station_rain": "Station · Rain rate (mm/h)"
         }
       },
       "providers": {
@@ -107,7 +122,8 @@
           "weather": "Weather refresh",
           "air": "Air quality refresh",
           "days": "Local retention when enabled",
-          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire"
+          "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
+          "statistics": "Retain 90 days of daily counts with history"
         }
       },
       "edit": {
@@ -302,6 +318,66 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "station_lost": {
+      "name": "Weather station unavailable",
+      "description": "Weather station unavailable.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "divergence": {
+      "name": "Measured and forecast wind disagree",
+      "description": "Measured and forecast wind disagree.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "alignment": {
+      "name": "Local wind aligns with recent heat",
+      "description": "Local wind aligns with recent heat.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "rising": {
+      "name": "Outdoor PM2.5 rising rapidly",
+      "description": "Outdoor PM2.5 rising rapidly.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "area": {
+      "name": "Heat in a named area or buffer",
+      "description": "Heat in a named area or buffer.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "approaching": {
+      "name": "Possible smoke window approaching",
+      "description": "Possible smoke window approaching.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -424,6 +500,39 @@
       },
       "wind": {
         "name": "Wind aligned now"
+      }
+    }
+  },
+  "selector": {
+    "alerts": {
+      "options": {
+        "station_lost": "Weather station unavailable",
+        "divergence": "Measured and forecast wind disagree",
+        "alignment": "Local wind aligns with recent heat",
+        "rising": "Outdoor PM2.5 rising rapidly",
+        "area": "Heat in a named area or buffer",
+        "approaching": "Possible smoke window approaching",
+        "weather_watch": "Personal fire weather watch",
+        "zone": "Closer monitoring zone",
+        "property": "Inside property boundary",
+        "indoor": "Indoor PM2.5",
+        "detection": "Heat detections",
+        "smoke": "Possible smoke",
+        "particles": "Regional PM2.5",
+        "stale": "Provider delayed",
+        "restored": "Provider restored",
+        "local": "Household PM2.5 elevated",
+        "closer": "Closer heat observation",
+        "repeat": "Repeated heat observations",
+        "shift": "Wind shift towards location",
+        "window": "Possible smoke window now"
+      }
+    },
+    "retention": {
+      "options": {
+        "7": "7 days",
+        "14": "14 days",
+        "30": "30 days"
       }
     }
   }
