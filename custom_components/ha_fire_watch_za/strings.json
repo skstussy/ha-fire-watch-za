@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Monitoring location",
-        "description": "Choose a South African point. Smoke estimates cover 0.5Ã¢â‚¬â€œ25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "description": "Add up to two inner rings inside your radius. Zero disables a ring or reminder. The heat, humidity and gust limits define a personal watch. Smoke estimates use recent heat within 0.5–25 km.",
         "data": {
           "name": "Location name",
           "location": "Monitoring point",
@@ -15,15 +15,27 @@
           "start": "Quiet hours start (SAST)",
           "end": "Quiet hours end (SAST)",
           "alerts": "Phone notifications",
-          "local_pm": "Household PM2.5 sensor",
+          "local_pm": "Outdoor or household PM2.5 sensor",
           "phones": "Companion App devices",
           "local_threshold": "Household PM2.5 threshold",
-          "require_local": "Require elevated household PM2.5 for smoke alerts"
+          "require_local": "Require elevated household PM2.5 for smoke alerts",
+          "inner": "Inner ring (km)",
+          "outer": "Second ring (km)",
+          "hot": "Minimum heat threshold",
+          "dry": "Maximum humidity",
+          "gust_limit": "Minimum gust",
+          "indoor_pm": "Indoor PM2.5 sensor",
+          "indoor_limit": "Indoor PM2.5 threshold",
+          "brief": "Send a morning briefing",
+          "brief_at": "Briefing time (SAST)",
+          "remind": "Unacknowledged alert reminder (minutes)",
+          "snooze": "Snooze duration",
+          "language": "Notification language"
         }
       },
       "providers": {
         "title": "Data providers",
-        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01Ã‚Â° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "description": "Forecasts send points rounded to 0.01° to Open-Meteo for personal use. Satellite observations cannot confirm a fire or a resolution.",
         "data": {
           "forecast": "Enable weather and regional PM2.5 forecasts",
           "history": "Enable extended playback (otherwise 24 hours)",
@@ -36,7 +48,7 @@
       }
     },
     "error": {
-      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa. Select a household sensor if required for smoke alerts.",
+      "place": "Check the unique South African location, different PM sensors and increasing rings below the monitoring radius.",
       "dashboard": "Enter a dashboard path such as /lovelace/fire."
     },
     "abort": {
@@ -55,7 +67,7 @@
       },
       "place": {
         "title": "Monitoring location",
-        "description": "Choose a South African point. Smoke estimates cover 0.5Ã¢â‚¬â€œ25 km within your radius. Thresholds are personal preferences. Equal quiet times disable quiet hours. Choose both event types and phones for delivery.",
+        "description": "Add up to two inner rings inside your radius. Zero disables a ring or reminder. The heat, humidity and gust limits define a personal watch. Smoke estimates use recent heat within 0.5–25 km.",
         "data": {
           "name": "Location name",
           "location": "Monitoring point",
@@ -67,15 +79,27 @@
           "start": "Quiet hours start (SAST)",
           "end": "Quiet hours end (SAST)",
           "alerts": "Phone notifications",
-          "local_pm": "Household PM2.5 sensor",
+          "local_pm": "Outdoor or household PM2.5 sensor",
           "phones": "Companion App devices",
           "local_threshold": "Household PM2.5 threshold",
-          "require_local": "Require elevated household PM2.5 for smoke alerts"
+          "require_local": "Require elevated household PM2.5 for smoke alerts",
+          "inner": "Inner ring (km)",
+          "outer": "Second ring (km)",
+          "hot": "Minimum heat threshold",
+          "dry": "Maximum humidity",
+          "gust_limit": "Minimum gust",
+          "indoor_pm": "Indoor PM2.5 sensor",
+          "indoor_limit": "Indoor PM2.5 threshold",
+          "brief": "Send a morning briefing",
+          "brief_at": "Briefing time (SAST)",
+          "remind": "Unacknowledged alert reminder (minutes)",
+          "snooze": "Snooze duration",
+          "language": "Notification language"
         }
       },
       "providers": {
         "title": "Data providers",
-        "description": "NASA uses regional files. Optional forecasts send coordinates rounded to 0.01Ã‚Â° to Open-Meteo for personal non-commercial use. Wind and particle alerts require forecasts. Satellite detections cannot confirm a fire or an all-clear.",
+        "description": "Forecasts send points rounded to 0.01° to Open-Meteo for personal use. Satellite observations cannot confirm a fire or a resolution.",
         "data": {
           "forecast": "Enable weather and regional PM2.5 forecasts",
           "history": "Enable extended playback (otherwise 24 hours)",
@@ -101,7 +125,7 @@
       }
     },
     "error": {
-      "place": "Use a unique name of up to 36 characters and a point in mainland South Africa. Select a household sensor if required for smoke alerts.",
+      "place": "Check the unique South African location, different PM sensors and increasing rings below the monitoring radius.",
       "dashboard": "Enter a dashboard path such as /lovelace/fire."
     },
     "abort": {
@@ -207,6 +231,199 @@
           "name": "Location name",
           "description": "Leave blank for any saved location."
         }
+      }
+    },
+    "property": {
+      "name": "New heat inside property",
+      "description": "New heat inside property at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "zone": {
+      "name": "New heat in a closer zone",
+      "description": "New heat in a closer zone at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "weather_watch": {
+      "name": "Personal fire weather thresholds met",
+      "description": "Personal fire weather thresholds met at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor": {
+      "name": "Indoor PM2.5 elevated",
+      "description": "Indoor PM2.5 elevated at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "briefing": {
+      "name": "Morning briefing ready",
+      "description": "Morning briefing ready at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "ack": {
+      "name": "Phone alert acknowledged",
+      "description": "Phone alert acknowledged at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "overdue": {
+      "name": "Alert acknowledgement overdue",
+      "description": "Alert acknowledgement overdue at this place.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "indoor": {
+        "name": "Indoor PM2.5"
+      },
+      "local": {
+        "name": "Outdoor PM2.5"
+      },
+      "max_gust": {
+        "name": "Maximum forecast gust today"
+      },
+      "min_humidity": {
+        "name": "Minimum forecast humidity today"
+      },
+      "rain24": {
+        "name": "Model rain last day"
+      },
+      "rain7": {
+        "name": "Model rain last week"
+      },
+      "dry_days": {
+        "name": "Consecutive dry days up to seven"
+      },
+      "boundary_km": {
+        "name": "Heat distance to property"
+      },
+      "group_count": {
+        "name": "Observation groups 24 h"
+      },
+      "age": {
+        "name": "Nearest observation age"
+      },
+      "lag": {
+        "name": "Nearest observation receipt delay"
+      },
+      "frp": {
+        "name": "Peak fire radiative power 24 h"
+      },
+      "six": {
+        "name": "Heat observations six hours"
+      },
+      "remaining": {
+        "name": "Forecast coverage remaining"
+      },
+      "trend": {
+        "name": "Household PM2.5 trend"
+      },
+      "checked": {
+        "name": "Last satellite check"
+      },
+      "next_window": {
+        "name": "Next wind alignment"
+      },
+      "duration": {
+        "name": "Wind alignment duration"
+      },
+      "count": {
+        "name": "Heat observations 24 h"
+      },
+      "distance": {
+        "name": "Nearest heat detection"
+      },
+      "bearing": {
+        "name": "Heat direction"
+      },
+      "temperature": {
+        "name": "Forecast temperature"
+      },
+      "humidity": {
+        "name": "Forecast humidity"
+      },
+      "rain": {
+        "name": "Forecast hourly rain"
+      },
+      "wind": {
+        "name": "Wind speed"
+      },
+      "direction": {
+        "name": "Wind from"
+      },
+      "gust": {
+        "name": "Wind gusts"
+      },
+      "pm": {
+        "name": "Regional PM2.5"
+      },
+      "peak": {
+        "name": "Peak PM2.5 next six hours"
+      },
+      "possible": {
+        "name": "Possible smoke"
+      },
+      "status": {
+        "name": "Source health"
+      }
+    },
+    "binary_sensor": {
+      "weather_watch": {
+        "name": "Personal fire weather watch"
+      },
+      "indoor": {
+        "name": "Indoor PM2.5 elevated"
+      },
+      "property": {
+        "name": "Heat inside property"
+      },
+      "heat": {
+        "name": "Nearby satellite heat"
+      },
+      "smoke": {
+        "name": "Possible smoke alignment"
+      },
+      "local": {
+        "name": "Household PM2.5 elevated"
+      },
+      "degraded": {
+        "name": "Coverage degraded"
+      },
+      "wind": {
+        "name": "Wind aligned now"
       }
     }
   }

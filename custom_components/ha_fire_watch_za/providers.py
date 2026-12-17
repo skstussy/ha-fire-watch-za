@@ -4,6 +4,7 @@ import asyncio
 import csv
 import json
 import math
+import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from io import StringIO
@@ -16,6 +17,10 @@ from .const import DAY, FIELDS, SENSORS
 
 def parse_csv(body, source, now):
     reader = csv.DictReader(StringIO(body.decode("utf-8-sig")))
+    if reader.fieldnames:
+        reader.fieldnames = [s.strip().lower() for s in reader.fieldnames]
+        if len(set(reader.fieldnames)) != len(reader.fieldnames):
+            raise ValueError("Duplicate FIRMS columns")
     if not {
         "latitude",
         "longitude",
@@ -28,6 +33,19 @@ def parse_csv(body, source, now):
         raise ValueError("Unexpected FIRMS header")
     result = []
     for r in reader:
+        if None in r or any(
+            r.get(k) is None
+            for k in (
+                "latitude",
+                "longitude",
+                "satellite",
+                "acq_date",
+                "acq_time",
+                "confidence",
+                "version",
+            )
+        ):
+            raise ValueError("Incomplete FIRMS row")
         lat, lon = float(r["latitude"]), float(r["longitude"])
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError
@@ -73,6 +91,8 @@ def query(source, places, history=False, minutes=0):
         forecast_hours=max(36, math.ceil(minutes / 60) + 25),
         hourly=",".join(v for k, v in FIELDS.items() if (k == "pm") == air),
     )
+    if not air:
+        params.update(forecast_hours=97, past_hours=168)
     if air:
         params.update(domains="cams_global")
         return "https://air-quality-api.open-meteo.com/v1/air-quality", params
@@ -180,11 +200,51 @@ def unavailable(h, now):
     )
 
 
+def inspect_index(body):
+    """Check RSS shape only. Neither forward text nor follow links to restricted CAP."""
+    if b"<!DOCTYPE" in body.upper() or b"\x00" in body:
+        raise ValueError
+    root = ET.fromstring(body)
+    if root.tag != "rss" or root.find("channel/title") is None:
+        raise ValueError
+    dates = [date_seconds(item.findtext("pubDate") or "") for item in root.findall("channel/item")]
+    return max(dates, default=0)
+
+
 class Client:
     def __init__(self, session, executor):
         self.session = session
         self.executor = executor
         self.blocked = {}
+
+    async def check_saws(self, health, now):
+        """Administrator-initiated metadata check, isolated from alert evaluation."""
+        if now < health.get("due", 0):
+            return
+        health.update(attempt=now, calls=health.get("calls", 0) + 1)
+        try:
+            async with asyncio.timeout(20):
+                async with self.session.get(
+                    "https://caps.weathersa.co.za/Home/RssFeed", allow_redirects=False
+                ) as response:
+                    if response.status != 200:
+                        failure(health, response.status, now, response.headers.get("Retry-After", ""))
+                        health["due"] = max(now + 3600, health["due"])
+                        return
+                    body = bytearray()
+                    async for part in response.content.iter_chunked(65536):
+                        body.extend(part)
+                        if len(body) > 6000000:
+                            raise ValueError
+                    delay = 3600
+                    for item in response.headers.get("Cache-Control", "").split(","):
+                        if item.strip().startswith("max-age="):
+                            delay = max(delay, int(item.split("=")[1].strip('"')))
+            published = await self.executor(inspect_index, bytes(body))
+            health.update(ok=now, published=published, due=now + delay, error=None, errors=0)
+        except ClientError, OSError, TimeoutError, ET.ParseError, ValueError, LookupError:
+            failure(health, 0, now)
+            health["due"] = max(now + 3600, health["due"])
 
     async def fetch(self, source, places, health, now, history):
         url, params = query(source, places, history, health["minutes"])

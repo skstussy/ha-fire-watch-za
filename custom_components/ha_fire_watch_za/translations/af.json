@@ -1,0 +1,429 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Plek om te monitor",
+        "description": "Stel tot twee ringe binne die radius op. Nul deaktiveer ’n ring of herinnering. Die weergrense is persoonlike voorkeure.",
+        "data": {
+          "name": "Pleknaam",
+          "location": "Moniteringspunt",
+          "radius": "Moniteringsradius",
+          "threshold": "Streeksdrempel vir PM2.5",
+          "require_pm": "Vereis hoë streeks-PM2.5 vir moontlike rook",
+          "low": "Sluit lae sekerheid in",
+          "cooldown": "Minimum tyd tussen soortgelyke waarskuwings",
+          "start": "Stil ure begin (SAST)",
+          "end": "Stil ure eindig (SAST)",
+          "alerts": "Telefoonkennisgewings",
+          "phones": "Fone met die Companion-toepassing",
+          "local_pm": "Buite- of huishoudelike PM2.5-sensor",
+          "local_threshold": "Huishoudelike PM2.5-drempel",
+          "require_local": "Vereis hoë plaaslike PM2.5 vir rook",
+          "inner": "Binneste ring (km)",
+          "outer": "Tweede ring (km)",
+          "hot": "Minimum temperatuur",
+          "dry": "Maksimum humiditeit",
+          "gust_limit": "Minimum rukwind",
+          "indoor_pm": "Binnenshuise PM2.5-sensor",
+          "indoor_limit": "Binnenshuise PM2.5-drempel",
+          "brief": "Stuur oggendverslag",
+          "brief_at": "Verslagtyd (SAST)",
+          "remind": "Herinnering ná minute sonder erkenning",
+          "snooze": "Sluimertyd",
+          "language": "Taal van kennisgewings"
+        }
+      },
+      "providers": {
+        "title": "Databronne",
+        "description": "Vir persoonlike gebruik. Voorspellings stuur afgeronde koördinate aan Open-Meteo. Satellietwaarnemings bevestig geen brand of blussing nie.",
+        "data": {
+          "forecast": "Aktiveer weer- en PM2.5-voorspellings",
+          "history": "Bewaar langer geskiedenis",
+          "firms": "NASA-verversing",
+          "weather": "Weerverversing",
+          "air": "Luggehalteverversing",
+          "days": "Dae om te bewaar",
+          "dashboard": "Paneelpad vir kennisgewings"
+        }
+      }
+    },
+    "error": {
+      "place": "Kontroleer die plek, sensors en ringgroottes.",
+      "dashboard": "Voer ’n pad soos /lovelace/fire in."
+    },
+    "abort": {
+      "single_instance_allowed": "Fire Watch ZA is reeds opgestel."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "menu_options": {
+          "add": "Voeg plek by",
+          "edit": "Wysig plek",
+          "providers": "Databronne",
+          "remove": "Verwyder plek"
+        }
+      },
+      "place": {
+        "title": "Plek om te monitor",
+        "description": "Stel tot twee ringe binne die radius op. Nul deaktiveer ’n ring of herinnering. Die weergrense is persoonlike voorkeure.",
+        "data": {
+          "name": "Pleknaam",
+          "location": "Moniteringspunt",
+          "radius": "Moniteringsradius",
+          "threshold": "Streeksdrempel vir PM2.5",
+          "require_pm": "Vereis hoë streeks-PM2.5 vir moontlike rook",
+          "low": "Sluit lae sekerheid in",
+          "cooldown": "Minimum tyd tussen soortgelyke waarskuwings",
+          "start": "Stil ure begin (SAST)",
+          "end": "Stil ure eindig (SAST)",
+          "alerts": "Telefoonkennisgewings",
+          "phones": "Fone met die Companion-toepassing",
+          "local_pm": "Buite- of huishoudelike PM2.5-sensor",
+          "local_threshold": "Huishoudelike PM2.5-drempel",
+          "require_local": "Vereis hoë plaaslike PM2.5 vir rook",
+          "inner": "Binneste ring (km)",
+          "outer": "Tweede ring (km)",
+          "hot": "Minimum temperatuur",
+          "dry": "Maksimum humiditeit",
+          "gust_limit": "Minimum rukwind",
+          "indoor_pm": "Binnenshuise PM2.5-sensor",
+          "indoor_limit": "Binnenshuise PM2.5-drempel",
+          "brief": "Stuur oggendverslag",
+          "brief_at": "Verslagtyd (SAST)",
+          "remind": "Herinnering ná minute sonder erkenning",
+          "snooze": "Sluimertyd",
+          "language": "Taal van kennisgewings"
+        }
+      },
+      "providers": {
+        "title": "Databronne",
+        "description": "Vir persoonlike gebruik. Voorspellings stuur afgeronde koördinate aan Open-Meteo. Satellietwaarnemings bevestig geen brand of blussing nie.",
+        "data": {
+          "forecast": "Aktiveer weer- en PM2.5-voorspellings",
+          "history": "Bewaar langer geskiedenis",
+          "firms": "NASA-verversing",
+          "weather": "Weerverversing",
+          "air": "Luggehalteverversing",
+          "days": "Dae om te bewaar",
+          "dashboard": "Paneelpad vir kennisgewings"
+        }
+      },
+      "edit": {
+        "title": "Kies ’n plek",
+        "data": {
+          "place": "Plek"
+        }
+      },
+      "remove": {
+        "title": "Kies ’n plek",
+        "data": {
+          "place": "Plek"
+        }
+      }
+    },
+    "error": {
+      "place": "Kontroleer die plek, sensors en ringgroottes.",
+      "dashboard": "Voer ’n pad soos /lovelace/fire in."
+    },
+    "abort": {
+      "limit": "Hoogstens 12 plekke word ondersteun."
+    }
+  },
+  "triggers": {
+    "detection": {
+      "name": "Nuwe hittewaarneming",
+      "description": "Nuwe hittewaarneming by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "smoke": {
+      "name": "Moontlike rook",
+      "description": "Moontlike rook by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "particles": {
+      "name": "Hoë streeks-PM2.5",
+      "description": "Hoë streeks-PM2.5 by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "stale": {
+      "name": "Databron vertraag",
+      "description": "Databron vertraag by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "restored": {
+      "name": "Databron herstel",
+      "description": "Databron herstel by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "local": {
+      "name": "Hoë plaaslike PM2.5",
+      "description": "Hoë plaaslike PM2.5 by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "closer": {
+      "name": "Hitte nader aan plek",
+      "description": "Hitte nader aan plek by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "repeat": {
+      "name": "Herhaalde hitte",
+      "description": "Herhaalde hitte by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "shift": {
+      "name": "Wind draai na plek",
+      "description": "Wind draai na plek by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "window": {
+      "name": "Moontlike rooktyd begin",
+      "description": "Moontlike rooktyd begin by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "property": {
+      "name": "Hitte binne eiendom",
+      "description": "Hitte binne eiendom by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "zone": {
+      "name": "Hitte binne nader ring",
+      "description": "Hitte binne nader ring by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "weather_watch": {
+      "name": "Persoonlike weergrense bereik",
+      "description": "Persoonlike weergrense bereik by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor": {
+      "name": "Hoë binnenshuise PM2.5",
+      "description": "Hoë binnenshuise PM2.5 by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "briefing": {
+      "name": "Oggendverslag gereed",
+      "description": "Oggendverslag gereed by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "ack": {
+      "name": "Kennisgewing erken",
+      "description": "Kennisgewing erken by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "overdue": {
+      "name": "Erkenning uitstaande",
+      "description": "Erkenning uitstaande by die gekose plek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "indoor": {
+        "name": "Binnenshuise PM2.5"
+      },
+      "local": {
+        "name": "Buite-PM2.5"
+      },
+      "max_gust": {
+        "name": "Sterkste rukwind vandag"
+      },
+      "min_humidity": {
+        "name": "Laagste humiditeit vandag"
+      },
+      "rain24": {
+        "name": "Reën die afgelope dag"
+      },
+      "rain7": {
+        "name": "Reën die afgelope week"
+      },
+      "dry_days": {
+        "name": "Opeenvolgende droë dae"
+      },
+      "boundary_km": {
+        "name": "Afstand van hitte tot eiendom"
+      },
+      "group_count": {
+        "name": "Waarnemingsgroepe oor 24 uur"
+      },
+      "age": {
+        "name": "Ouderdom van naaste waarneming"
+      },
+      "lag": {
+        "name": "Ontvangsvertraging"
+      },
+      "frp": {
+        "name": "Hoogste stralingsdrywing"
+      },
+      "six": {
+        "name": "Hittewaarnemings oor ses uur"
+      },
+      "remaining": {
+        "name": "Oorblywende voorspellingstyd"
+      },
+      "trend": {
+        "name": "Huishoudelike PM2.5-tendens"
+      },
+      "checked": {
+        "name": "Laaste satellietkontrole"
+      },
+      "next_window": {
+        "name": "Volgende windbelyning"
+      },
+      "duration": {
+        "name": "Duur van windbelyning"
+      },
+      "count": {
+        "name": "Hittewaarnemings oor 24 uur"
+      },
+      "distance": {
+        "name": "Naaste hittewaarneming"
+      },
+      "bearing": {
+        "name": "Rigting van hitte"
+      },
+      "temperature": {
+        "name": "Voorspelde temperatuur"
+      },
+      "humidity": {
+        "name": "Voorspelde humiditeit"
+      },
+      "rain": {
+        "name": "Voorspelde uurlikse reën"
+      },
+      "wind": {
+        "name": "Windspoed"
+      },
+      "direction": {
+        "name": "Wind van"
+      },
+      "gust": {
+        "name": "Rukwind"
+      },
+      "pm": {
+        "name": "Streeks-PM2.5"
+      },
+      "peak": {
+        "name": "PM2.5-piek oor ses uur"
+      },
+      "possible": {
+        "name": "Moontlike rook"
+      },
+      "status": {
+        "name": "Databronstatus"
+      }
+    },
+    "binary_sensor": {
+      "weather_watch": {
+        "name": "Persoonlike weergrense bereik"
+      },
+      "indoor": {
+        "name": "Hoë binnenshuise PM2.5"
+      },
+      "property": {
+        "name": "Hitte op eiendom"
+      },
+      "heat": {
+        "name": "Hitte naby"
+      },
+      "smoke": {
+        "name": "Moontlike rook"
+      },
+      "local": {
+        "name": "Hoë plaaslike PM2.5"
+      },
+      "degraded": {
+        "name": "Onvolledige dekking"
+      },
+      "wind": {
+        "name": "Wind tans in lyn"
+      }
+    }
+  }
+}

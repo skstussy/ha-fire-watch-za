@@ -48,3 +48,38 @@ window:
     place:
       selector:
         text:
+property:
+  fields:
+    place:
+      selector:
+        text:
+zone:
+  fields:
+    place:
+      selector:
+        text:
+weather_watch:
+  fields:
+    place:
+      selector:
+        text:
+indoor:
+  fields:
+    place:
+      selector:
+        text:
+briefing:
+  fields:
+    place:
+      selector:
+        text:
+ack:
+  fields:
+    place:
+      selector:
+        text:
+overdue:
+  fields:
+    place:
+      selector:
+        text:

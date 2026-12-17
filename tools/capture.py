@@ -24,7 +24,13 @@ def main():
             page.locator("fire-watch-za").screenshot(path=ROOT / "docs" / (name + ".png"))
 
         shot("dashboard")
-        for index, name in [(6, "places"), (7, "activity"), (8, "smoke")]:
+        for index, name in [
+            (9, "danger"),
+            (10, "provinces"),
+            (6, "places"),
+            (7, "activity"),
+            (8, "smoke"),
+        ]:
             page.locator(f'nav [data-do="tab:{index}"]').click()
             shot(name)
         page.locator('[data-do="tab:0"]').click()

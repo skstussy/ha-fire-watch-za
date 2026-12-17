@@ -66,6 +66,7 @@ async def test_install_reload_remove(tmp_path):
                 "status",
                 "frp",
                 "group_count",
+                "boundary_km",
                 "age",
                 "lag",
                 "six",
@@ -86,6 +87,11 @@ async def test_install_reload_remove(tmp_path):
             hass.bus.async_fire("mobile_app_notification_action", {"action": actions[1]["action"]})
             await hass.async_block_till_done()
             assert rt.audit[0]["reason"] == "Alert acknowledged"
+            targets = ["mobile_app_watch", "mobile_app_missing"]
+            assert await rt.notify(rt.places[key] | {"phones": targets}, "Mixed")
+            assert [rt.delivery[key][p][1] for p in targets] == [True, False]
+            await rt.set_boundary(key, [[18.59, -33.89], [18.61, -33.89], [18.6, -33.91]])
+            assert rt.snap[key]["boundary"]
             listener = WatchTrigger(
                 hass, TriggerConfig(key=DOMAIN + ".smoke", target=None, options={"place": "Home"})
             )
@@ -98,6 +104,7 @@ async def test_install_reload_remove(tmp_path):
             assert await entries.async_reload(entry.entry_id)
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.runtime_data.audit[0]["reason"] == "Alert acknowledged"
+            assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

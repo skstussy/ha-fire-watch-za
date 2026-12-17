@@ -7,6 +7,14 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 METRICS = {
+    "indoor": ("Indoor PM2.5", "µg/m³", "home"),
+    "local": ("Outdoor PM2.5", "µg/m³", "weather-hazy"),
+    "max_gust": ("Maximum forecast gust today", "km/h", "weather-windy"),
+    "min_humidity": ("Minimum forecast humidity today", "%", "water-percent"),
+    "rain24": ("Model rain last day", "mm", "weather-rainy"),
+    "rain7": ("Model rain last week", "mm", "weather-rainy"),
+    "dry_days": ("Consecutive dry days up to seven", "d", "weather-sunny"),
+    "boundary_km": ("Heat distance to property", "km", "map-marker-distance"),
     "group_count": ("Observation groups 24 h", None, "map-marker-multiple"),
     "age": ("Nearest observation age", "min", "clock-outline"),
     "lag": ("Nearest observation receipt delay", "min", "timer-outline"),
@@ -54,9 +62,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
                 "bearing",
                 "status",
                 "trend",
+                "indoor",
+                "local",
+                "boundary_km",
             )
         )
-        and (key != "trend" or p.get("local_pm"))
+        and (key not in ("trend", "local") or p.get("local_pm"))
+        and (key != "indoor" or p.get("indoor_pm"))
     ]
     async_add_entities(rt.entities)
 
@@ -67,7 +79,7 @@ class Metric(SensorEntity):
 
     def __init__(self, rt, p, key):
         self.rt, self.key, self.place = rt, key, p["id"]
-        title, unit, icon = METRICS[key]
+        _, unit, icon = METRICS[key]
         self._attr_unique_id = f"{self.place}_{key}"
         self._attr_device_info = {
             "identifiers": {(DOMAIN, self.place)},
@@ -76,7 +88,7 @@ class Metric(SensorEntity):
             "model": NAME,
             "sw_version": VERSION,
         }
-        self._attr_name = title
+        self._attr_translation_key = key
         if key in ("checked", "next_window"):
             self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
@@ -103,7 +115,7 @@ class Metric(SensorEntity):
         if self.key == "status":
             if self.place not in self.rt.snap:
                 return "starting"
-            return "degraded" if self.rt.states[self.place].get("failed") else "current"
+            return "degraded" if s.get("failed") or s.get("missing_fields") else "current"
         value = self.rt.snap.get(self.place, {}).get(self.key)
         if self.key == "possible" and value is not None:
             return "possible" if value else "no alignment"

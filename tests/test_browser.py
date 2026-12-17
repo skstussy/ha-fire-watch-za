@@ -183,3 +183,43 @@ def test_release_features(browser, width):
     click("live")
     assert not errors
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+def test_weather_properties_and_national(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 920})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.goto(build().as_uri())
+
+    def click(action):
+        page.locator(f'[data-do="{action}"]').first.click()
+        assert page.locator(".frame").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+
+    click("tab:9")
+    assert page.locator(".forecast").count() == 3
+    assert page.locator(".matched").count() == 1
+    click("locale")
+    assert "Driedaagse vooruitsig" in page.locator(".outlook").inner_text()
+    click("locale")
+    click("tab:10")
+    assert page.locator(".province").count() == 9
+    click("province:0")
+    click("fit")
+    click("draw")
+    for x, y in [(0.42, 0.41), (0.57, 0.47), (0.48, 0.61)]:
+        canvas = page.locator("canvas")
+        rect = canvas.bounding_box()
+        canvas.click(position={"x": x * rect["width"], "y": y * rect["height"]})
+    click("saveDraw")
+    with page.expect_download() as file:
+        click("exportRing")
+    assert "Polygon" in file.value.path().read_text()
+    click("tab:1")
+    page.select_option("#date0", index=2)
+    assert page.locator("#date1").is_visible()
+    click("tab:8")
+    assert "Indoor" in page.locator(".content").inner_text()
+    assert not errors
+    page.close()

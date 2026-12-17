@@ -4,9 +4,13 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.core import callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
-from .const import DOMAIN, NAME, VERSION
+from .const import DOMAIN, NAME, SENSORS, VERSION
+from .intelligence import heat_state
 
 LABELS = {
+    "weather_watch": "Personal fire weather watch",
+    "indoor": "Indoor PM2.5 elevated",
+    "property": "Heat inside property",
     "heat": "Nearby satellite heat",
     "smoke": "Possible smoke alignment",
     "local": "Household PM2.5 elevated",
@@ -22,7 +26,8 @@ async def async_setup_entry(hass, entry, async_add_entities):
             Signal(rt, k, key)
             for k, p in rt.places.items()
             for key in LABELS
-            if (rt.options["forecast"] or key not in ("smoke", "wind"))
+            if (rt.options["forecast"] or key not in ("smoke", "wind", "weather_watch"))
+            and (key != "indoor" or p.get("indoor_pm"))
             and (key != "local" or p.get("local_pm"))
         ]
     )
@@ -35,7 +40,7 @@ class Signal(BinarySensorEntity):
     def __init__(self, rt, place, key):
         self.rt, self.place, self.key = rt, place, key
         self._attr_unique_id = f"{place}_{key}"
-        self._attr_name = LABELS[key]
+        self._attr_translation_key = key
         self._attr_device_info = {
             "identifiers": {(DOMAIN, place)},
             "name": NAME + " " + rt.places[place]["name"],
@@ -57,7 +62,19 @@ class Signal(BinarySensorEntity):
         if not s:
             return None
         if self.key == "heat":
-            return bool(s["count"]) if s["count"] is not None else None
+            return heat_state(s)
+        if self.key == "weather_watch":
+            return s.get("fire_weather")
+        if self.key == "indoor":
+            return (
+                s["indoor"] >= self.rt.places[self.place].get("indoor_limit", 35)
+                if s["indoor"] is not None
+                else None
+            )
+        if self.key == "property":
+            if s["property_count"]:
+                return True
+            return None if not s["boundary"] or set(SENSORS).intersection(s["failed"]) else False
         if self.key == "smoke":
             return s["possible"]
         if self.key == "local":
@@ -67,7 +84,13 @@ class Signal(BinarySensorEntity):
                 else None
             )
         if self.key == "wind":
-            if s["possible"] is None or not s["hours"]:
-                return None
-            return any(w["start"] == s["hours"][0]["time"] for w in s["windows"])
-        return bool(s["failed"])
+            if s["hours"] and s["hours"][0]["time"] in s["matching_hours"]:
+                return True
+            return (
+                False
+                if s["wind_complete"]
+                and s["possible"] is not None
+                and not set(SENSORS).intersection(s["failed"])
+                else None
+            )
+        return bool(s["failed"] or s.get("missing_fields"))

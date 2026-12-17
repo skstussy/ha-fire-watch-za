@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from .analytics import groups, power, trend
 from .const import DAY, SENSORS
+from .intelligence import conditions, continuity, property_summary
 
 SAST = timezone(timedelta(hours=2))
 COMPASS = [
@@ -170,15 +171,32 @@ def outlook_windows(p, valid, hours, t):
             if end - start < 7200:
                 continue
             matched = True
+            speed = [h["wind"] for h in hours if start <= h["time"] < end]
+            offset = max(
+                abs((h["direction"] - bearing + 180) % 360 - 180)
+                for h in hours
+                if start <= h["time"] < end
+            )
             windows.append(
-                dict(start=start, end=end, km=round(km, 1), bearing=round(bearing), point=row[:4])
+                dict(
+                    start=start,
+                    end=end,
+                    km=round(km, 1),
+                    bearing=round(bearing),
+                    point=row[:4],
+                    low=min(speed),
+                    high=max(speed),
+                    offset=round(offset),
+                )
             )
         count += int(matched)
     matching_hours = sorted({stamp for w in windows for stamp in range(w["start"], w["end"], 3600)})
-    return sorted(windows, key=lambda w: (w["start"], w["km"]))[:48], count, matching_hours
+    return sorted(windows, key=lambda w: (w["start"], w["km"])), count, matching_hours
 
 
-def snapshot(p, rows, forecasts, failed, t, mutes, reading=None, fresh=()):
+def snapshot(
+    p, rows, forecasts, failed, t, mutes, reading=None, fresh=(), state=None, ring=(), indoor=None
+):
     items = list(nearby(p, rows))
     recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
     closest = min(recent, key=lambda i: i[1], default=None)
@@ -197,6 +215,10 @@ def snapshot(p, rows, forecasts, failed, t, mutes, reading=None, fresh=()):
     windows, aligned, matching_hours = outlook_windows(p, valid, hours, t)
     changes = {tuple(i[0][:4]) for i in valid if tuple(i[0][:4]) in fresh and t - i[0][0] <= 21600}
     grouped = groups(recent, position, changes)
+    continuity(grouped, state if state is not None else {})
+    weather = conditions(
+        p, forecasts.get("weather", {}).get(p["id"], []) if "weather" not in failed else [], t
+    )
     local = reading[1] if reading else None
     if p.get("require_local") and (local is None or local < p.get("local_threshold", 35)):
         smoke = None
@@ -204,13 +226,23 @@ def snapshot(p, rows, forecasts, failed, t, mutes, reading=None, fresh=()):
         h.get("wind") is not None and h.get("direction") is not None for h in outlook
     )
     snap = dict(
+        **weather,
+        **property_summary(p, recent, valid, fresh, t, ring),
+        boundary=ring,
+        indoor=indoor[1] if indoor else None,
+        indoor_time=indoor[0] if indoor else None,
         groups=grouped[:100],
+        _repeats=[(g["id"], g["km"], g.get("fresh", False)) for g in grouped if g["repeated"]],
         group_count=len(grouped) if not set(SENSORS).issubset(failed) else None,
         frp=max((power(i[0]) for i in recent if power(i[0]) is not None), default=None),
         age=(t - closest[0][0]) // 60 if closest else None,
         lag=(closest[0][7] - closest[0][0]) // 60 if closest else None,
         six=sum(t - i[0][0] <= 21600 for i in recent) if not set(SENSORS).issubset(failed) else None,
-        windows=windows,
+        windows=windows[:48],
+        _schedule=[
+            (w["start"], w["end"], w["point"]) for w in windows if w["start"] <= t - t % 3600 + 14400
+        ],
+        wind_complete=wind_ok,
         aligned=aligned,
         matching_hours=matching_hours,
         local=local,
@@ -259,16 +291,32 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
         )
         if state.get("nearest") is not None and d + 0.1 < state["nearest"]:
             events["closer"] = f"New satellite heat at {d:.1f} km {compass(b)}. Fire unconfirmed."
-        repeat = [
-            g
-            for g in snap["groups"]
-            if g["repeated"] and g.get("fresh") and g["id"] not in state.get("repeats", [])
-        ]
+        old_repeats = set(state.get("repeats", []))
+        repeat = [km for ident, km, live in snap["_repeats"] if live and ident not in old_repeats]
         if repeat:
-            events["repeat"] = (
-                f"Repeated satellite heat near {repeat[0]['km']:.1f} km. Fire unconfirmed."
+            events["repeat"] = f"Repeated satellite heat near {repeat[0]:.1f} km. Fire unconfirmed."
+    state["repeats"] = [g[0] for g in snap["_repeats"]]
+    if snap["property_hit"]:
+        events["property"] = "New satellite heat inside the saved property boundary. Fire unconfirmed."
+    if snap["zone_hits"]:
+        events["zone"] = f"New satellite heat within {min(snap['zone_hits'])} km. Fire unconfirmed."
+    if snap["fire_weather"] is not None:
+        if snap["fire_weather"] and state.get("weather_watch") is False and ready("weather_watch"):
+            events["weather_watch"] = (
+                "Heat, low humidity and gusts meet your thresholds today. Personal weather watch only."
             )
-    state["repeats"] = [g["id"] for g in snap["groups"] if g["repeated"]]
+        if not snap["fire_weather"] or "weather_watch" not in state or "weather_watch" in events:
+            state["weather_watch"] = snap["fire_weather"]
+    if snap["indoor"] is not None:
+        above = snap["indoor"] >= p.get("indoor_limit", 35)
+        if above and state.get("indoor") is False and ready("indoor"):
+            events["indoor"] = f"Indoor PM2.5 measured {snap['indoor']:.1f} µg/m³. Source unknown."
+        if (
+            "indoor" not in state
+            or "indoor" in events
+            or snap["indoor"] < 0.9 * p.get("indoor_limit", 35)
+        ):
+            state["indoor"] = above
     state["nearest"] = min((item[1] for item in valid), default=None)
     local = snap.get("local")
     reading = [snap["local_time"], local] if local is not None else None
@@ -312,9 +360,24 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
             events["shift"] = (
                 f"Forecast wind turns towards this place at {clock(smoke['start'])} SAST. Exposure unverified."
             )
-        if smoke["start"] <= t < smoke["end"] and state.get("next_window") == smoke["start"]:
-            events["window"] = "Previously forecast wind alignment has begun. Possible smoke only."
-    state["next_window"] = smoke["start"] if smoke and smoke["start"] > t else None
+    plans = state.get("planned", {})
+    upcoming = {}
+    starting = 0
+    for start, end, point in snap["_schedule"]:
+        if tuple(point) in imported:
+            continue
+        identity = str(point)
+        previous = plans.get(identity, [])
+        if start > t:
+            upcoming.setdefault(identity, []).append(start)
+        elif smoke and start in previous and start <= t < end:
+            starting += 1
+    if starting and ready("window"):
+        events["window"] = (
+            f"Forecast alignment has begun for {starting} observation(s). Possible smoke only."
+        )
+    state["planned"] = upcoming
+    state.pop("next_window", None)
     if snap["possible"] is not None and (not smoke or "smoke" not in state or "smoke" in events):
         state["smoke"] = snap["possible"]
     if not state.get("ready"):

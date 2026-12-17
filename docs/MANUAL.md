@@ -1,6 +1,6 @@
 # Fire Watch ZA · User manual
 
-**Version 0.2.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 0.3.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
 
@@ -10,7 +10,7 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 ### From the local ZIP
 
-1. Extract `ha-fire-watch-za-0.2.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+1. Extract `ha-fire-watch-za-0.3.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
@@ -18,6 +18,64 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 ### Through HACS
 
 Use [Add to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) or open **HACS → Custom repositories** and add `https://github.com/skstussy/ha-fire-watch-za` as an **Integration**. Download Fire Watch ZA, restart Home Assistant and continue from step 2. Use one installation method at a time. The dashboard card is bundled and loads automatically.
+
+## What changed in v0.3.0
+
+### Installation and upgrade
+
+After updating from v0.2.0, restart Home Assistant and reload the dashboard. Existing saved points, observations, mutes and cooldowns carry over. The first save separates the observation history into private daily files. Subsequent saves write only changed days and the settings file. Back up Home Assistant before changing versions. A rollback to an older version needs the matching pre-upgrade backup to recover the history.
+
+Choose **Configure → Edit a location** to enable new features. New rings, phone reminders and daily briefings start disabled. Forecasts remain optional. A recently cached 0.2.0 forecast may have fewer than three days available until the next scheduled weather request.
+
+### Three-day fire weather
+
+![Three-day fire weather and personal thresholds](danger.png)
+
+The **Fire danger** tab shows a personal watch. It checks simultaneous modelled temperature, humidity and gusts at each hour. The initial example settings are at least 32 °C, at most 25% relative humidity and gusts of at least 45 km/h. Adjust these independently per place. They are product defaults, not validated danger ratings or safety thresholds. All three must match in the same hour. Missing values make the daily watch unknown. A day without a match can still have dangerous conditions. Today includes only the remaining hours starting with the current one. All times use South African Standard Time.
+
+The rain panel uses Open-Meteo model output for the preceding 24 and 168 hours. Dry days count consecutive complete 24-hour periods with zero rain, capped at seven. A dash means insufficient data. Each day's optional **GWIS map** requests a dated ECMWF Fire Weather Index overlay. The legend is supplied by GWIS. A blank or missing layer has no safety meaning.
+
+**SAWS** remains the place to check official South African fire danger and weather warnings. Use the official link. An administrator can check the public warning index on demand, at most once per hour across all places. The result reports when the index was checked and the newest available item timestamp across all hazards. No background SAWS polling occurs. No CAP bulletin is redistributed. Automatic official warnings, incident confirmation and resolution are unavailable. Do not interpret a successful check, a missing update or an expired warning as an all-clear.
+
+### Properties and monitoring zones
+
+Use **Configure → Edit a location** to set an inner and a second radius, each smaller than the overall radius. Use zero to disable either. For example, 2, 5 and 25 km give two optional notification zones and the normal monitoring circle. New eligible observations are assigned to their tightest ring. One place may produce a combined notification for several events. Each saved place has separate rules and cooldowns.
+
+In **Monitor → Property boundary**, administrators can choose **Draw**, pan and zoom, and tap between 3 and 64 points inside the circle. Select **Undo** to remove the last point. **Save** closes the polygon and replaces the previous one. Crossed outlines, invalid points and boundaries outside the radius are rejected. Use **Export** to keep a copy before changing the location or radius. **Import** accepts one simple GeoJSON Polygon or Feature, with a closed exterior ring, longitude before latitude, in a file up to 64 KB. Review it on the map before saving. Boundaries represent personal monitoring areas. Check boundary accuracy independently. All detection rules continue to apply within the configured radius. Heat distance is the approximate distance to the area and is zero inside or on the edge.
+
+The expanded layout button enlarges the map inside the card. Use the full-screen button for native browser full screen where supported. Press Escape or use the button again to exit.
+
+### Provincial comparison
+
+![National observations by province](provinces.png)
+
+**Provinces** groups cached observations from the previous 24 hours by simplified mainland provincial polygons. Select a province to centre the map. Counts include repeat passes and can include cached data from a delayed source. Boundary simplification can affect edge assignments. National totals omit observations outside the polygons. Radius and property alert checks are independent of these approximations.
+
+### Smoke, sensors and replay
+
+Set separate outdoor and indoor PM2.5 sensors with different entity IDs. The existing household selection serves as the outdoor or household input. The additional indoor measurement has its own threshold and alert. It does not confirm a smoke source. The 24-hour chart compares available hourly local samples and modelled regional values. Independent wind windows track matching observations separately. Each match shows the wind speed range and largest direction offset. Terrain, plume height and future activity are unknown.
+
+**History → Compare dates** shows two daily histograms for visible instruments within the selected radius, the highest reported pixel FRP and indoor/outdoor particle peaks where recorded. The first and last dates may be partial. Each chart has its own scale. **Activity** preserves IDs across overlapping observations and keeps up to 24 recent distance and peak FRP samples per continuing group. Do not infer a fire front, speed or continuous burning. The nearest 100 groups are listed, while all groups participate in alert evaluation.
+
+### Briefings, reminders and language
+
+Choose a briefing time and phone targets. The scheduler sends at most one morning summary per place per SAST day during the first 30 minutes from the selected time. Quiet hours and snooze still apply. The summary uses available evidence and indicates delays. The **Alerts** tab shows service acceptance for each device by number. Test each phone directly.
+
+Set a reminder delay between 1 and 55 minutes, or zero to disable it. Each phone receives its own one-use buttons with a one-hour expiry. A reminder can be sent once on the next scheduler check after its delay. Acknowledgement applies to the corresponding alert on that phone. Snooze applies to the place and suppresses direct pushes to all of its phones. Reminders are suppressed during quiet hours or snooze and do not start another reminder chain. A reminder refers to an earlier message and does not claim continuing activity.
+
+Choose Afrikaans in Home Assistant for translated setup, entity and trigger labels. Use **AF / EN** on the dashboard or set the card language in its visual editor. Select notification language separately per place. Some technical explanations, option labels and source text remain in English.
+
+### Optional automation blueprints
+
+Import a blueprint, select the matching Fire Watch ZA binary sensor, then choose actions and save. Each blueprint reacts to a change from off to on. Startup and unavailable states do not count as a rising edge. Automation conditions, notification recipients and quiet hours are your own choices. An action that affects equipment needs suitable safeguards and manual overrides.
+
+- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
+- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
+- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
+- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
+- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.3.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
+
+The manual ZIP includes the same files under `blueprints/automation/skstussy`. The integration works without importing them.
 
 ## Upgrading from v0.1.1
 
@@ -64,7 +122,7 @@ Use **Settings → Devices & services → Fire Watch ZA → Configure** to edit,
 
 ![Location comparison using fictional data](places.png)
 
-**Activity** groups available observations from the last day around an anchor pixel within two kilometres and no more than 12 hours since the previous match. Repeated means observations at least 30 minutes apart. Groups may merge unrelated sources or split the same event. IDs can change when the oldest row expires. The list shows the nearest 100 groups and up to 12 recent observation times per group. Select **Show on map** to inspect the nearest member. FRP is the largest reported pixel value in megawatts. Group size and FRP cannot establish affected area, incident status or danger to a property.
+**Activity** groups available observations from the last day around an anchor pixel within two kilometres and no more than 12 hours since the previous match. Repeated means observations at least 30 minutes apart. Groups may merge unrelated sources or split the same event. A surviving observation preserves the track ID. Gaps, splits and merges can create new identities. The list shows the nearest 100 groups and up to 12 recent observation times per group. Select **Show on map** to inspect the nearest member. FRP is the largest reported pixel value in megawatts. Group size and FRP cannot establish affected area, incident status or danger to a property.
 
 ![Observation groups using fictional data](activity.png)
 
@@ -109,6 +167,13 @@ Register your phone through the Home Assistant Companion App and allow notificat
 | Possible smoke nearby | An eligible wind alignment begins after a known non-match. |
 | Regional PM2.5 elevated | The six-hour peak reaches the threshold. The alert re-arms below 90% of the threshold. |
 | Provider delayed | Another enabled source enters a failed or delayed state. |
+| New heat inside property | A fresh eligible observation falls inside the saved polygon. |
+| New heat in a closer zone | A fresh eligible observation falls within a configured ring. |
+| Personal fire weather thresholds met | The remaining forecast today changes from no match to a match. |
+| Indoor PM2.5 elevated | A fresh indoor sensor reading crosses its threshold. |
+| Morning briefing ready | The daily briefing is due and quiet hours allow it. |
+| Phone alert acknowledged | A valid acknowledgement arrives before token expiry. |
+| Alert acknowledgement overdue | A configured, eligible reminder becomes due. |
 | Provider restored | A delayed source becomes available at this place. |
 | Household PM2.5 elevated | The measured value reaches the household threshold after a lower baseline. Rearms below 90%. |
 | Closer heat observation | A new eligible pixel is over 100 metres closer than the previous nearest eligible pixel. |
@@ -118,7 +183,7 @@ Register your phone through the Home Assistant Companion App and allow notificat
 
 The integration adds per-place sensors for observation count over six hours, groups over 24 hours, nearest observation age and receipt delay, peak FRP, last satellite check, remaining forecast coverage, wind alignment time and duration, and household trend when configured. Receipt delay includes polling and initial history import. Binary sensors expose nearby heat, degraded coverage, smoke alignment, aligned wind and elevated household particles where supported.
 
-**Phone buttons** open the configured dashboard, acknowledge a notification or snooze direct pushes for that place for 30 minutes. Enter a relative dashboard path such as `/lovelace/fire` under **Data providers**. Acknowledge and Snooze share a one-use action valid for an hour across the targeted phones. Snooze affects all phones for that place. Automations continue. Service acceptance does not prove handset receipt. Test each device in the Companion App.
+**Phone buttons** open the configured dashboard, acknowledge a notification or snooze direct pushes for that place for a configurable duration, initially 30 minutes. Enter a relative dashboard path such as `/lovelace/fire` under **Data providers**. Acknowledge and Snooze share a one-use action valid for an hour on each phone. Snooze affects all phones for that place. Automations continue. Service acceptance does not prove handset receipt. Test each device in the Companion App.
 
 Create a visual automation using **Settings → Automations & scenes → Create automation → Add trigger**. Find Fire Watch ZA and choose a trigger. Enter a saved location name to narrow the trigger or leave it blank. Update the filter after renaming a place. Choose any Home Assistant action and save. Quiet hours apply to direct phone delivery only. Add a time condition to a separate automation if desired. Avoid using both a direct push and an automation for the same message.
 

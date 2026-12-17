@@ -7,6 +7,7 @@ from time import time
 from .const import DOMAIN, NAME, VERSION
 from .providers import Client
 from .runtime import Watch
+from .storage import HistoryStore
 
 
 def _validate_config(config):
@@ -34,9 +35,10 @@ async def async_setup(hass, config):
         {
             "type": DOMAIN + "/dashboard",
             vol.Optional("action", default="read"): vol.In(
-                ["read", "places", "mute", "clear", "test", "refresh"]
+                ["read", "places", "mute", "clear", "test", "refresh", "boundary", "saws"]
             ),
             vol.Optional("place"): str,
+            vol.Optional("boundary"): list,
             vol.Optional("row"): vol.All(vol.Coerce(int), vol.Range(min=0)),
             vol.Optional("revision"): int,
         }
@@ -53,7 +55,10 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
-                await rt.command(action, msg.get("place"), msg.get("row"), msg.get("revision"))
+                if action == "boundary":
+                    await rt.set_boundary(msg["place"], msg["boundary"])
+                else:
+                    await rt.command(action, msg.get("place"), msg.get("row"), msg.get("revision"))
             except ValueError, IndexError, KeyError:
                 connection.send_error(
                     msg["id"],
@@ -66,9 +71,9 @@ async def async_setup(hass, config):
             from homeassistant.auth.permissions.const import POLICY_READ
 
             if any(
-                p.get("local_pm")
-                and not connection.user.permissions.check_entity(p["local_pm"], POLICY_READ)
+                p.get(field) and not connection.user.permissions.check_entity(p[field], POLICY_READ)
                 for p in rt.places.values()
+                for field in ("local_pm", "indoor_pm")
             ):
                 connection.send_error(msg["id"], "unauthorized", "Household sensor access required")
                 return
@@ -95,16 +100,8 @@ async def async_setup_entry(hass, entry):
     from homeassistant.helpers.aiohttp_client import async_get_clientsession
     from homeassistant.helpers.dispatcher import async_dispatcher_send
     from homeassistant.helpers.event import async_track_time_interval
-    from homeassistant.helpers.storage import Store
 
-    store = Store(
-        hass,
-        1,
-        DOMAIN + "." + entry.entry_id,
-        private=True,
-        atomic_writes=True,
-        serialize_in_event_loop=False,
-    )
+    store = HistoryStore(hass, DOMAIN + "." + entry.entry_id)
     client = Client(async_get_clientsession(hass), hass.async_add_executor_job)
     rt = Watch(
         hass, entry, client, store, await store.async_load() or {}, int(time()), async_dispatcher_send
@@ -133,6 +130,4 @@ async def async_unload_entry(hass, entry):
 
 
 async def async_remove_entry(hass, entry):
-    from homeassistant.helpers.storage import Store
-
-    await Store(hass, 1, DOMAIN + "." + entry.entry_id).async_remove()
+    await HistoryStore(hass, DOMAIN + "." + entry.entry_id).async_remove()

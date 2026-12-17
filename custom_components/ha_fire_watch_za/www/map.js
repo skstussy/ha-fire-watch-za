@@ -129,6 +129,13 @@ export class Atlas {
       this.points.delete(e.pointerId);
       if (drag) return;
       const box = el.getBoundingClientRect();
+      if(this.card.drawing){
+        const scale=256*2**this.z;
+        const lon=(this.x+(e.clientX-box.left-box.width/2)/scale-.5)*360;
+        const lat=Math.atan(Math.sinh(2*Math.PI*(.5-this.y-(e.clientY-box.top-box.height/2)/scale)))/DEG;
+        if(this.card.drawing.length<64)this.card.drawing.push([+lon.toFixed(6),+lat.toFixed(6)]);
+        this.card.render();return;
+      }
       const hit = this.hits.find(
         (h) => Math.hypot(e.clientX - box.left - h.x, e.clientY - box.top - h.y) < 19,
       );
@@ -301,6 +308,16 @@ export class Atlas {
     const cx = X(loc.longitude),
       cy = Y(loc.latitude),
       r = km * card.place.radius;
+    if(L.radius)for (const distance of card.snap.zones||[]){
+      ctx.save();ctx.setLineDash([4,6]);ctx.strokeStyle="#ffd08c";ctx.beginPath();ctx.arc(cx,cy,km*distance,0,Math.PI*2);ctx.stroke();ctx.restore();
+      if(distance*km>30)label(distance+" km",cx,cy+distance*km-6,"#ffd08c",11);
+    }
+    const ring=card.drawing||card.snap.boundary;
+    if(ring?.length){
+      ctx.save();ctx.beginPath();for(const [x,y] of ring)ctx.lineTo(X(x),Y(y));
+      ctx.closePath();ctx.fillStyle="#60edc427";ctx.strokeStyle="#75ffcc";ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore();
+      if(card.drawing)for(const [x,y] of ring)circle(X(x),Y(y),5,"#75ffcc");
+    }
     if (L.radius) {
       ctx.setLineDash([6, 5]);
       circle(cx, cy, r, "#56c3ff0d", "#83d2ffda", 1.5);

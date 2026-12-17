@@ -6,6 +6,8 @@ async def async_get_config_entry_diagnostics(hass, entry):
     return {
         "locations": len(rt.places),
         "records": len(rt.rows),
+        "observation_bytes": sum(v[1] for v in getattr(rt.store, "index", {}).values()),
+        "observation_files": len(getattr(rt.store, "index", {})),
         "health": {
             k: {field: value for field, value in h.items() if field not in ("valid_by_place", "etag")}
             for k, h in rt.health.items()

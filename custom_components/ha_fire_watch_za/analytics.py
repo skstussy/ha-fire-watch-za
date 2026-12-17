@@ -66,11 +66,13 @@ def groups(items, position, fresh=()):
                 bearing=bearing,
                 point=row[:4],
                 timeline=[],
+                _members=[],
             )
             result.append(g)
             cells[x, y].append(g)
         if tuple(row[:4]) in fresh:
             g["fresh"] = True
+        g["_members"].append(sha256(str(row[:4]).encode()).hexdigest()[:16])
         g["last"] = t
         g["count"] += 1
         if distance <= g["km"]:

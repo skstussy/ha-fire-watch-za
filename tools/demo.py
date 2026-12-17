@@ -157,7 +157,40 @@ def sample():
             ]
         )
     ]
-    snap = {p["id"]: snapshot(p, rows, {"weather": {p["id"]: series}}, set(), t, [])[0] for p in places}
+    past = [
+        dict(time=series[0]["time"] - 3600 * i, rain=0.3 if i == 76 else 0) for i in range(168, 0, -1)
+    ]
+    future = [
+        dict(
+            series[i % 24],
+            time=series[0]["time"] + i * 3600,
+            temperature=36 if i < 32 else 27,
+            humidity=18 if i < 32 else 49,
+            gust=55 if i < 32 else 25,
+        )
+        for i in range(24, 97)
+    ]
+    series = past + series + future
+    places[0].update(inner=5, outer=15, brief=True, brief_at="07:00", remind=20)
+    area = [[18.70, -33.88], [18.71, -33.85], [18.76, -33.86], [18.75, -33.9]]
+    snap = {
+        p["id"]: snapshot(
+            p,
+            rows,
+            {"weather": {p["id"]: series}},
+            set(),
+            t,
+            [],
+            ring=area if p["id"] == "home" else [],
+        )[0]
+        for p in places
+    }
+    snap["home"].update(
+        indoor=9,
+        local=22,
+        local_time=t - 200,
+        indoor_time=t - 100,
+    )
     return dict(
         demo=True,
         now=t,
@@ -170,7 +203,8 @@ def sample():
         days=30,
         archive={
             "home": [
-                [t - i * 3600, 14 + i % 13, 210 + i % 90, 10 + i % 20, None] for i in range(165, -1, -1)
+                [t - i * 3600, 14 + i % 13, 210 + i % 90, 10 + i % 20, 14 + i % 14, 8 + i % 5]
+                for i in range(165, -1, -1)
             ]
         },
         audit=[
@@ -206,7 +240,7 @@ def build():
         line.replace("export const ", "const ")
         .replace("export class ", "class ")
         .replace("export function ", "function ")
-        for name in ["outline.js", "style.js", "map.js", "fire-watch.js"]
+        for name in ["outline.js", "locale.js", "style.js", "map.js", "fire-watch.js"]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()
         if not line.startswith("import ")
     )

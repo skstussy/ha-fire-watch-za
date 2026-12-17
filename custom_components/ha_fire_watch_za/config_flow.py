@@ -38,6 +38,22 @@ def place_schema(hass, p):
         vol.Required("name", default=p.get("name", "Home")): str,
         vol.Required("location", default=p.get("location", home)): selector({"location": {}}),
         vol.Required("radius", default=p.get("radius", 25)): number(1, 150, "km"),
+        vol.Required("inner", default=p.get("inner", 0)): number(0, 149, "km"),
+        vol.Required("outer", default=p.get("outer", 0)): number(0, 149, "km"),
+        vol.Required("hot", default=p.get("hot", 32)): number(15, 50, "°C"),
+        vol.Required("dry", default=p.get("dry", 25)): number(5, 90, "%"),
+        vol.Required("gust_limit", default=p.get("gust_limit", 45)): number(5, 160, "km/h"),
+        vol.Optional(
+            "indoor_pm", description={"suggested_value": p["indoor_pm"]} if p.get("indoor_pm") else {}
+        ): selector({"entity": {"filter": [{"domain": "sensor", "device_class": "pm25"}]}}),
+        vol.Required("indoor_limit", default=p.get("indoor_limit", 35)): number(1, 500, "µg/m³"),
+        vol.Required("brief", default=p.get("brief", False)): bool,
+        vol.Required("brief_at", default=p.get("brief_at", "07:00:00")): selector({"time": {}}),
+        vol.Required("remind", default=p.get("remind", 0)): number(0, 55, "min"),
+        vol.Required("snooze", default=p.get("snooze", 30)): number(5, 240, "min"),
+        vol.Required("language", default=p.get("language", "en")): choices(
+            [{"label": "English", "value": "en"}, {"label": "Afrikaans", "value": "af"}]
+        ),
         vol.Required("threshold", default=p.get("threshold", 35)): number(1, 500, "µg/m³"),
         vol.Required("local_threshold", default=p.get("local_threshold", 35)): number(1, 500, "µg/m³"),
         vol.Required("require_local", default=p.get("require_local", False)): bool,
@@ -50,6 +66,10 @@ def place_schema(hass, p):
             [
                 {"label": label, "value": key}
                 for key, label in [
+                    ("weather_watch", "Personal fire weather watch"),
+                    ("zone", "Closer monitoring zone"),
+                    ("property", "Inside property boundary"),
+                    ("indoor", "Indoor PM2.5"),
                     ("detection", "Heat detections"),
                     ("smoke", "Possible smoke"),
                     ("particles", "Regional PM2.5"),
@@ -79,6 +99,9 @@ def valid(place, others):
     loc = place["location"]
     return (
         1 <= len(place["name"].strip()) <= 36
+        and max(place.get("inner", 0), place.get("outer", 0)) < place["radius"]
+        and (not place.get("outer") or place["outer"] > place.get("inner", 0))
+        and (not place.get("indoor_pm") or place["indoor_pm"] != place.get("local_pm"))
         and (not place.get("require_local") or bool(place.get("local_pm")))
         and -35 <= loc["latitude"] <= -22
         and 16 <= loc["longitude"] <= 33.1

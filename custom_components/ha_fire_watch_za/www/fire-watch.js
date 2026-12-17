@@ -1,3 +1,5 @@
+import { outlines } from "./outline.js";
+import { localize } from "./locale.js";
 import { styles } from "./style.js";
 import { Atlas, polar, tone } from "./map.js";
 const paths = {
@@ -77,9 +79,10 @@ const tabs = [
   ["Alerts", "bell"],
   ["Sources", "health"],
   ["Help", "help"],
-  ["Places","pin"],["Activity","radar"],["Smoke","air"],
+  ["Places","pin"],["Activity","radar"],["Smoke","air"],["Fire danger","sun"],["Provinces","map"],
 ];
 const names = {
+  weather_watch:"Weather thresholds", property:"Property heat",zone:"Zone heat",ack:"Acknowledged",overdue:"Reminder",briefing:"Morning briefing",indoor:"Indoor PM2.5",
   detection: "Heat detection",
   particles: "Regional PM2.5",
   smoke: "Possible smoke",
@@ -168,7 +171,7 @@ class FireWatch extends HTMLElement {
       (legend
         ? "version=1.3.0&request=GetLegendGraphic&sld_version=1.1.0&layer=ecmwf.fwi&style=default"
         : "version=1.1.1&request=GetMap&layers=ecmwf.fwi&styles=&srs=EPSG:4326&bbox=16,-35,33,-22&width=850&height=650&transparent=true&time=" +
-          date(this.data.now).slice(0, 10))
+          date(this.data.now+(this.fwiDay||0)*86400).slice(0, 10))
     );
   }
   mapError(src) {
@@ -181,16 +184,18 @@ class FireWatch extends HTMLElement {
     try {
       const cmd = { type: "ha_fire_watch_za/dashboard", action };
       if (action !== "read") cmd.place = this.place.id;
-      if (row != null) cmd.row = row;
+      if(action==="boundary") cmd.boundary=row;
+      else if (row != null) cmd.row = row;
       else if (action === "read" && this.data) cmd.revision = this.data.revision;
       if (action === "mute") cmd.revision = this.data.revision;
       const d = await this._hass.callWS(cmd);
       if (!d.rows) d.rows = this.data.rows;
       this.data = d;
+      if(action==="boundary")this.drawing=null;
       this.error = null;
       if (action !== "read")
         this.message = {
-          mute: "Muted for 24 hours",
+          saws:"SAWS index status only · no automated warnings",boundary:"Boundary updated",mute: "Muted for 24 hours",
           clear: "Mutes cleared",
           test: "Test sent",
           refresh: "Refresh checked against provider limits",
@@ -275,6 +280,7 @@ class FireWatch extends HTMLElement {
             (i + 1) / 48 > (this.end - Number(el.min)) / (this.data.now - Number(el.min)) ? ".26" : "1"),
       );
     this.map.draw();
+    if(this.isAf)localize(this.root);
   }
   select(row) {
     this.stop();
@@ -285,9 +291,21 @@ class FireWatch extends HTMLElement {
     this.render();
     this.root.querySelector(".map")?.scrollIntoView({ block: "nearest" });
   }
-  change(el) {
+  async change(el) {
+    if(el.id==="ringfile"&&el.files.length){
+      try{
+        const id=this.place.id,file=el.files[0];
+        if(file.size>64000)throw Error();
+        const feature=JSON.parse(await file.text()),g=feature.geometry||feature;
+        if(this.place.id!==id||g.type!=="Polygon"||g.coordinates.length!==1||JSON.stringify(g.coordinates[0][0])!==JSON.stringify(g.coordinates[0].at(-1)))throw Error();
+        this.drawing=g.coordinates[0].slice(0,-1);
+        if(this.drawing.length<3||this.drawing.length>64||this.drawing.some(pt=>!Array.isArray(pt)||pt.length!==2||!pt.every(Number.isFinite)))throw Error();
+      }catch{ this.drawing=null;this.message="Choose a single closed GeoJSON Polygon with 3–64 vertices"; }
+      this.render();return;
+    }
+    if(["date0","date1"].includes(el.id)){this[el.id]=el.value;this.render();return}
     if (el.id === "place") {
-      this.idPlace = el.value;
+      this.drawing=null;this.idPlace = el.value;
       this.map.z = null;
       this.selected = null;
       this.render();
@@ -321,7 +339,33 @@ class FireWatch extends HTMLElement {
       setTimeout(()=>URL.revokeObjectURL(url),30000);
       return;
     }
-    if (a === "visit") {
+    if(a==="saws"){this.read("saws");return;}
+    if(a==="country"||a==="province"||a==="fwi"){
+      this.click("tab:0");
+      if(a==="fwi"){this.layers.danger=true;this.fwiDay=+b}
+      if(a==="province"){
+        const p=this.nationalRows.values[+b],r=p.rings.reduce((a,b)=>a[4].length>b[4].length?a:b);
+        this.map.focus((r[2]+r[3])/2,(r[0]+r[1])/2,6);
+      }else this.map.fit(true);
+      this.render();return;
+    }else if(a==="draw"){
+      this.drawing=[];this.selected=null;this.map.fit(false);
+    }else if(a==="undo"){this.drawing?.pop()}
+    else if(a==="cancelDraw"){this.drawing=null}
+    else if(a==="saveDraw"){if(this.drawing.length>=3)this.saveRing(this.drawing);else {this.message="Select at least three points";this.render()}return}
+    else if(a==="removeRing"){if(confirm("Remove this property boundary?"))this.saveRing([]);return}
+    else if(a==="importRing"){this.root.querySelector("#ringfile").click();return}
+    else if(a==="exportRing"){
+      const ring=this.snap.boundary;
+      const url=URL.createObjectURL(new Blob([JSON.stringify({type:"Polygon",coordinates:[[...ring,ring[0]]]})],{type:"application/geo+json"}));
+      const a=document.createElement("a");a.href=url;a.download="fire-watch-property.geojson";a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);return;
+    }else if(a==="full"){
+      if(this.matches(":fullscreen"))document.exitFullscreen();
+      else if(this.requestFullscreen)this.requestFullscreen().catch(()=>{this.expanded=true;this.render()});
+      else{this.expanded=true;this.render()}return;
+    }else if(a==="locale"){
+      this.lang=this.isAf?"en":"af";
+    }else if (a === "visit") {
       this.idPlace=this.data.places[+b].id;
       this.map.z=null;
       this.click("tab:0");
@@ -345,7 +389,7 @@ class FireWatch extends HTMLElement {
       this.loop=!this.loop;
     } else if (a === "tab") {
       this.stop();
-      this.tab = +b;
+      this.tab = +b;this.drawing=null;
       this.expanded=false;
       this.popup = false;
       this.selected = null;
@@ -468,12 +512,109 @@ class FireWatch extends HTMLElement {
             )}<small>Display only. Online layers share your viewed area or IP. Replay uses only stored hourly wind. Amber angles show possible direction, never travel distance.</small></div>`
         : ""
     }
-    <div class="zoom">${btn("expand","map","Toggle expanded map",this.expanded?"active":"")}${btn("plus", "plus", "Zoom in")}${btn("minus", "minus", "Zoom out")}${btn("fit", "gps", "Centre on location")}</div>
+    <div class="zoom">${btn("full","layers","Full screen map")}${btn("expand","map","Toggle expanded map",this.expanded?"active":"")}${btn("plus", "plus", "Zoom in")}${btn("minus", "minus", "Zoom out")}${btn("fit", "gps", "Centre on location")}</div>
     <div class="legend" style="${row ? "display:none" : ""}"><span class="hide-sm">Confidence</span>${["Low", "Nominal", "High"].map((n, i) => `<span><i class="dot" style="color:${["#ffd770", "#ff953f", "#ff5138"][i]}"></i>${n}</span>`).join("")}</div>
     <div class="credit">${this.layers.streets ? link("https://www.openstreetmap.org/copyright", "© OpenStreetMap contributors") : "Mapzen · geoBoundaries"} · NASA FIRMS <span id="maperror"></span></div>${details}</div>
-    ${this.layers.danger && !this.past && !this.data.demo ? `<div class="card pad row forecast-layer"><div><b>GWIS · ECMWF FWI</b><p>${day(this.end)} · Global forecast, separate from SAWS. © European Union, map reprojected.</p></div><img style="background:white" src="${esc(this.fwiURL(true))}" alt="GWIS forecast legend"></div>` : ""}`;
+    ${this.layers.danger && !this.past && !this.data.demo ? `<div class="card pad row forecast-layer"><div><b>GWIS · ECMWF FWI</b><p>${day(this.end+(this.fwiDay||0)*86400)} · Global forecast, separate from SAWS. © European Union, map reprojected.</p></div><img style="background:white" src="${esc(this.fwiURL(true))}" alt="GWIS forecast legend"></div>` : ""}`;
   }
 
+  fireWeather(){
+    const p=this.place, s=this.snap;
+    const dates=s.days||[];
+    return `<section class="card pad outlook"><div class="eyebrow">FIRE WEATHER · SAST</div>${title("Three-day outlook","sun",warn("Personal watch"))}
+      <p>A match needs all three conditions in the same hour. These are personal settings, not an official fire danger rating.</p>
+      <div class="thresholds"><span>Heat ≥ ${p.hot??32} °C</span><span>Humidity ≤ ${p.dry??25}%</span><span>Gust ≥ ${p.gust_limit??45} km/h</span></div>
+      <div class="days">${dates.map((d,i)=>`<article class="forecast ${d.watch?"matched":""}">
+      <div class="row"><strong>${["Today","Tomorrow","Day three"][i]}</strong><small>${day(d.date)}</small></div>
+      <div class="day-value">${fmt(d.high,"°",1)}<small>Forecast high</small></div>
+      <div class="pill">${d.watch==null?"Incomplete":d.watch?"Thresholds met":"No match"}</div>
+      <div class="dayline">${Array.from({length:24},(_,n)=>`<i title="${n}:00" class="${d.matches.includes(d.date+n*3600)?"hit":d.date+n*3600<this.data.now-3600?"gone":""}"></i>`).join("")}</div>
+      <p>${d.matches.length?"Matching hours · "+d.matches.map(tm).join(", "):"00:00 – 23:00 SAST"}</p>
+      <div class="row divider"><small>Humidity low</small><b>${fmt(d.low,"%")}</b></div>
+      <div class="row"><small>Peak gust</small><b>${fmt(d.gust," km/h")}</b></div>
+      <div class="row"><small>Forecast rain</small><b>${fmt(d.rain," mm",1)}</b></div>
+      ${this.data.demo?"":btn("fwi:"+i,"map","View forecast layer","ghost","GWIS map")}</article>`).join("")||"Waiting for weather data"}</div>
+      <p>Today starts at the current hour. Missing forecasts cannot rule out dangerous conditions.</p></section>
+      <div class="grid"><section class="card pad">${title("Rain history","air")}<div class="metrics"><div><small>24 hours</small><b>${fmt(s.rain24," mm",1)}</b></div><div><small>7 days</small><b>${fmt(s.rain7," mm",1)}</b></div><div><small>Dry days</small><b>${fmt(s.dry_days)}${s.dry_days===7?"+":""}</b></div></div><p class="divider">Rolling model estimates from Open-Meteo. Dry days use complete 24-hour periods.</p></section>
+      <section class="card pad">${title("Official warnings","health",warn("Check SAWS"))}<p>Automatic official warnings are unavailable. Check SAWS directly. A blank layer or a missing message gives no all-clear.</p><div class="divider">${external}</div>
+      <div class="divider"><h3>SAWS warning index</h3>
+        <p>Last checked · ${stamp(this.data.saws?.attempt)} · ${this.data.saws?.error?"Unavailable":this.data.saws?.ok?"Index reachable at last check":"Unchecked"}</p>
+        <p>Latest published item · ${stamp(this.data.saws?.published)} · all hazards</p>
+        <p>Metadata only. Index availability cannot establish whether a warning applies here.</p>
+        ${this._hass?.user?.is_admin&&!this.data.demo?btn("saws","refresh","Check SAWS index","ghost",this.data.saws?.due>this.data.now?"Next check · "+stamp(this.data.saws.due):"Check SAWS index"):""}</div>
+      <p class="divider">GWIS maps show a global index. They do not represent SAWS classifications.</p></section></div>`;
+  }
+  national(){
+    const d=this.data, n=this.nationalRows;
+    if(!n||n.rows!==d.rows||n.hour!==Math.floor(d.now/3600)){
+      const provinces=new Map();
+      for(const [name,coords] of outlines){
+        if(!provinces.has(name))provinces.set(name,{name,count:0,peak:null,rings:[]});
+        const xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
+        provinces.get(name).rings.push([Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys),coords]);
+      }
+      for(const [t,y,x,,,,,,power] of d.rows){
+        if(t<=d.now-86400||t>d.now)continue;
+        for(const p of provinces.values()){
+          let inArea=false;
+          for(const [left,right,bottom,top,ring] of p.rings){
+            if(x<left||x>right||y<bottom||y>top)continue;
+            for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+              const [a,b]=ring[i],[c,e]=ring[j];
+              if((b>y)!==(e>y)&&x<(c-a)*(y-b)/(e-b)+a)inArea=!inArea;
+            }
+          }
+          if(inArea){p.count++;if(power!=null)p.peak=Math.max(p.peak||0,power);break}
+        }
+      }
+      this.nationalRows={rows:d.rows,hour:Math.floor(d.now/3600),values:[...provinces.values()].sort((a,b)=>b.count-a.count)};
+    }
+    const list=this.nationalRows.values, total=list.reduce((sum,p)=>sum+p.count,0);
+    const paths=list.map((p,i)=>`<path fill-rule="evenodd" stroke="#91a2a9" stroke-width="1.2" fill="rgba(255,128,57,${.09+.86*p.count/Math.max(1,list[0].count)})" d="${p.rings.map(([,,,,r])=>"M"+r.map(([x,y])=>[(x-15)*29,(-y-21)*33].join(",")).join("L")+"Z").join("")}"><title>${esc(p.name)} · ${p.count}</title></path>`).join("");
+    return `<section class="card pad outlook">${title("South Africa","map",btn("country","map","National map","ghost","Open map"))}
+    <div class="nation"><div><span class="eyebrow">LAST 24 HOURS</span><div class="big">${total.toLocaleString()} <small>satellite observations</small></div><svg role="img" aria-label="Provincial observation counts" viewBox="0 0 540 480">${paths}</svg></div>
+    <div>${list.map((p,i)=>`<button class="province" data-do="province:${i}"><span>${esc(p.name)}<small> · ${fmt(p.peak," MW",1)}</small></span><b>${p.count}</b><i style="width:${100*p.count/Math.max(1,list[0].count)}%"></i></button>`).join("")}</div></div>
+    <p>Cached heat observations and peak FRP. Counts include repeat passes and may include delayed sources. Simplified boundaries may misassign edge points. No count establishes safety. OCHA ROSEA and MDB via geoBoundaries · CC BY 3.0 IGO.</p></section>`;
+  }
+  comparison(){
+    const rows=this.data.rows.filter(r=>this.layers[r[3]]&&polar(this.place.location,r)[0]<=this.place.radius);
+    const options=Array.from({length:this.retention+1},(_,i)=>date(this.data.now-86400*i).slice(0,10));
+    return `<section class="card pad">${title("Compare dates","clock")}<div class="grid">${[0,1].map(i=>{
+      const selected=this["date"+i]||options[i], entries=rows.filter(r=>date(r[0]).startsWith(selected));
+      const bins=Array(24).fill(0);
+      for(const r of entries)bins[+tm(r[0]).slice(0,2)]++;
+      const power=entries.reduce((v,r)=>r[8]==null?v:Math.max(v??0,r[8]),null);
+      const samples=(this.data.archive?.[this.place.id]||[]).filter(h=>date(h[0]).startsWith(selected));
+      return `<div class="estate"><select aria-label="Comparison date ${i+1}" id="date${i}">${options.map(v=>`<option ${selected===v?"selected":""}>${v}</option>`).join("")}</select>
+        <strong>${entries.length} observations · ${fmt(power," MW",1)}</strong>
+        <div class="bars">${bins.map((v,n)=>`<i title="${n}:00 · ${v}" style="height:${v?100*v/Math.max(...bins):1}%"></i>`).join("")}</div>
+        <p>00:00 – 23:00 · ${samples.length} hourly samples</p>
+        <p>${["Outdoor","Indoor"].map((label,index)=>{const a=samples.map(h=>h[index+4]).filter(v=>v!=null);return label+" peak · "+fmt(a.length?Math.max(...a):null," µg/m³",1)}).join(" · ")}</p></div>`;
+    }).join("")}</div><p>Local dates may be incomplete. Each chart scales independently. No interpolation across missing passes.</p></section>`;
+  }
+  propertyTools(){
+    const s=this.snap;
+    if(this.drawing) return `<section class="card pad tools"><strong>Draw a property</strong><p>Tap 3–64 points inside the radius. Drag to pan. Saving replaces your current boundary.</p><div class="toolbar">${btn("undo",null,"Undo vertex","ghost","Undo")}${btn("cancelDraw",null,"Cancel drawing","ghost","Cancel")}${btn("saveDraw",null,"Save property","primary","Save · "+this.drawing.length)}</div></section>`;
+    return `<section class="card pad"><div class="row"><h3>Property boundary</h3>${s.boundary?.length?ok("Saved"):warn("Optional")}</div>
+    <p>Rings · ${[...(s.zones||[]),this.place.radius].join(" / ")} km</p>
+    ${s.boundary?.length?`<p>Inside · ${fmt(s.property_count)} observations · nearest area distance ${fmt(s.boundary_km," km",2)}</p>`:""}
+    ${this.data.demo||this._hass?.user?.is_admin?`<div class="toolbar divider">${btn("draw","pin","Draw boundary","ghost","Draw")}${btn("importRing",null,"Import GeoJSON polygon","ghost","Import")}<input type="file" hidden id="ringfile" accept=".geojson,.json">${s.boundary?.length?btn("exportRing",null,"Export GeoJSON","ghost","Export")+btn("removeRing",null,"Remove saved property","ghost","Remove"):""}</div>`:""}</section>`;
+  }
+  saveRing(points){
+    if(this.data.demo){
+      if(points.length && (points.length<3||points.length>64||points.some(pt=>!Array.isArray(pt)||pt.length!==2||!pt.every(Number.isFinite)||polar(this.place.location,[0,pt[1],pt[0]])[0]>this.place.radius))){
+        this.message="Use 3–64 points inside the monitoring radius";this.render();return;
+      }
+      this.snap.boundary=points;this.snap.property_count=null;this.snap.boundary_km=null;this.drawing=null;this.message="Demo boundary changed locally";this.render();
+    }else this.read("boundary",points);
+  }
+  phoneSummary(){
+    const s=this.snap, delivery=this.data.delivery?.[this.place.id]||[];
+    return `<section class="card pad">${title("Briefing & delivery","bell")}
+    <p>Daily SAST · ${this.place.brief?esc(this.place.brief_at?.slice(0,5)):"Off"} · Reminder · ${this.place.remind?this.place.remind+" min":"Off"} · Snooze · ${this.place.snooze||30} min</p>
+    ${delivery.map((r,i)=>`<div class="row list"><b>Device ${i+1}</b><span>${r?stamp(r[0]):"—"}</span>${r?r[1]?ok("Accepted"):warn("Failed"):"No attempt"}</div>`).join("")}<p>Acceptance by Home Assistant does not guarantee handset delivery.</p></section>`;
+  }
+  get isAf(){return (this.lang||this.config.language||this._hass?.language)==="af"}
   get retention() { return this.data.history ? this.data.days || 7 : 1; }
   get archived(){
     return this.data.archive?.[this.place.id]?.findLast(a=>a[0]<=this.end && this.end-a[0]<3600);
@@ -494,7 +635,7 @@ class FireWatch extends HTMLElement {
       ["pin","Nearest",fmt(s.distance," km",1),s.bearing? s.bearing+" · "+s.age+" min ago":"No recent reading",7],
       ["wind","Wind alignment",w?tm(w.start):s.possible===false?"None":"—",w?"Until "+tm(w.end)+(day(w.end)!==day(w.start)?" next day":" SAST"):"24h outlook",8],
       ["air","Regional PM2.5",fmt(s.pm,"",1),"µg/m³ · modelled",8],
-      ["health","Coverage",s.failed?.length?"Partial":s.count==null?"Pending":"Current",this.data.places.length+" saved places",6]
+      ["health","Coverage",(s.failed?.length||s.missing_fields?.length)?"Partial":s.count==null?"Pending":"Current",this.data.places.length+" saved places",6]
     ];
     return `<div class="headlines">${tiles.map(([icon,label,value,sub,tab])=>`<button data-do="tab:${tab}" class="headline"><span>${ico(icon,15)}${label}</span><strong>${value}</strong><small>${sub}</small></button>`).join("")}</div>`;
   }
@@ -502,7 +643,7 @@ class FireWatch extends HTMLElement {
     return `<section class="card pad">${title("All monitored places","pin",ok(this.data.places.length+" saved"))}
     <div class="places-grid">${this.data.places.map((p,i)=>{
       const s=this.data.snap[p.id]||{};
-      return `<button class="estate" data-do="visit:${i}"><div class="row"><h2>${esc(p.name)}</h2>${s.failed?.length?warn("Partial"):s.count==null?warn("Pending"):ok("Current")}</div>
+      return `<button class="estate" data-do="visit:${i}"><div class="row"><h2>${esc(p.name)}</h2>${(s.failed?.length||s.missing_fields?.length)?warn("Partial"):s.count==null?warn("Pending"):ok("Current")}</div>
       <p>Within ${p.radius} km · 24 hours</p>
       <div class="pair"><div><small>Observations</small><strong>${fmt(s.count)}</strong></div><div><small>Nearest</small><strong>${fmt(s.distance," km",1)} ${s.bearing||""}</strong></div></div>
       <p>${s.possible?"Possible smoke":s.possible===false?"No matching wind window":"Smoke estimate unavailable"} · Regional PM2.5 ${fmt(s.pm," µg/m³")}</p>
@@ -519,6 +660,7 @@ class FireWatch extends HTMLElement {
       <h2>${fmt(g.km," km",1)} ${direction(g.bearing)}</h2><p>${g.sources.join(" · ")} · ${g.count} observations</p>
       <div class="pair"><div><small>First seen</small><strong>${tm(g.first)}</strong><p>${day(g.first)}</p></div><div><small>Latest</small><strong>${tm(g.last)}</strong><p>${day(g.last)}</p></div></div>
       <p>Peak FRP · ${fmt(g.peak," MW",1)}</p>
+      <details><summary>Distance & FRP history</summary>${(g.history||[]).map(([t,d,mw])=>`<p>${stamp(t)} · ${d} km · ${fmt(mw," MW",1)}</p>`).join("")}<small>Rolling observations only. Changes in distance do not show fire movement.</small></details>
       <details><summary>Recent observations · SAST</summary><p>${g.timeline.map(stamp).join(" / ")}</p></details>
       ${btn("group:"+i,"pin","Locate group "+g.id,"ghost","Show on map")}</article>`).join("")||"<p>No groups in the available data.</p>"}</div>
       ${s.group_count>100?"<p>Showing 100 nearest groups.</p>":""}</section>`;
@@ -530,10 +672,19 @@ class FireWatch extends HTMLElement {
       <div class="big">${ws.length?stamp(ws[0].start)+" – "+stamp(ws[0].end):s.possible===false?"No alignment found":"Insufficient data"}</div>
       <p>SAST · ${s.aligned||0} matching recent heat observations · up to 24 hours</p>
       <div class="hours">${hours.map(h=>`<div class="${h.direction==null||h.wind==null?"missing":match(h.time)?"aligned":""}" title="${stamp(h.time)} · ${fmt(h.wind," km/h")} from ${direction(h.direction)}"><small>${tm(h.time).slice(0,2)}</small><span style="transform:rotate(${h.direction||0}deg)">${h.direction==null?"–":"↓"}</span><b>${fmt(h.wind)}</b></div>`).join("")}</div>
-      <p>Hour / wind towards / km per hour · amber shows two or more consecutive aligned hours. Grey indicates missing wind. The outlook assumes heat persists. It does not predict smoke arrival or fire spread.</p>
-      <div class="divider"><h3>Matching windows</h3>${ws.slice(0,8).map(w=>`<div class="list row"><b>${w.km} km ${direction(w.bearing)}</b><span>${stamp(w.start)} – ${stamp(w.end)}</span></div>`).join("")||"<p>No windows to display</p>"}${ws.length>8?"<p>Showing eight earliest matches</p>":""}</div>
+      <p>Hour / wind towards / km per hour · amber shows two or more consecutive aligned hours. Grey indicates missing wind. The outlook assumes heat persists. A small shift near the 30° limit can change a match. Terrain and plume height are unmodelled. It does not predict smoke arrival or fire spread.</p>
+      <div class="divider"><h3>Matching windows</h3>${ws.slice(0,8).map(w=>`<div class="list row"><b>${w.km} km ${direction(w.bearing)}<small> · ${w.low}–${w.high} km/h · ±${w.offset}° max offset</small></b><span>${stamp(w.start)} – ${stamp(w.end)}</span></div>`).join("")||"<p>No windows to display</p>"}${ws.length>8?"<p>Showing eight earliest matches</p>":""}</div>
       <p class="divider">Only the next six hours qualify for smoke alerts. Household threshold ${this.place.require_local?"required":"independent"}. Measured PM2.5 · ${fmt(s.local," µg/m³",1)} ${s.trend||""}</p>
-    </section><div class="grid">${this.wind()}${this.air()}</div>`;
+    </section><div class="grid">${this.wind()}${this.air()}</div><section class="card pad">${title("Measured particles","air")}
+      <div class="pair">${["local","indoor"].map((k,i)=>`<div><small>${i?"Indoor":"Outdoor / household"}</small><strong>${fmt(s[k]," µg/m³",1)}</strong><p>${stamp(s[k+"_time"])}</p></div>`).join("")}</div>
+      <p>Sources of measured particles are unknown. Gaps indicate missing data.</p>
+      ${this.particleChart()}</section>`;
+  }
+  particleChart(){
+    const a=this.data.archive?.[this.place.id]||[], now=this.data.now;
+    const points=a.filter(h=>h[0]>=now-86400), peak=Math.max(5,...points.flatMap(h=>h.slice(3).map(x=>x||0)));
+    return `<svg role="img" aria-label="Particle history over 24 hours" viewBox="0 0 720 110" style="width:100%">${points.map(h=>[3,4,5].map((k,i)=>h[k]==null?"":`<rect x="${(1-(now-h[0])/86400)*690+i*8}" width="6" rx="2" height="${100*h[k]/peak+1}" y="${102-100*h[k]/peak}" fill="${["var(--blue)","var(--orange)","var(--green)"][i]}"><title>${stamp(h[0])} · ${h[k]}</title></rect>`).join("")).join("")}</svg>
+    <p>Last 24 h · <span class="blue">Regional forecast</span> · <span class="accent">Outdoor</span> · <span class="good">Indoor</span></p>`;
   }
   summary() {
     const s = this.snap;
@@ -599,7 +750,7 @@ class FireWatch extends HTMLElement {
   sidebar() {
     return this.past
       ? this.archivedPanel() + this.observations() + this.coverage()
-      : this.wind() + this.air() + this.observations();
+      : (this.drawing?this.propertyTools():"")+this.wind() + this.air() + (this.drawing?"":this.propertyTools()) + this.observations();
   }
   weather() {
     return `<div class="grid">${this.wind()}${this.air()}</div><section class="card pad">${title("Hourly forecast · SAST", "sun")}${external}<div class="table"><table><thead><tr>${["Time", "°C", "RH %", "Rain mm", "Wind km/h", "From", "Gust km/h", "PM2.5 µg/m³"].map((x) => "<th>" + x + "</th>").join("")}</tr></thead><tbody>${(this.snap.hours || []).map((h) => `<tr>${[tm(h.time), fmt(h.temperature, "", 1), fmt(h.humidity), fmt(h.rain, "", 1), fmt(h.wind), direction(h.direction), fmt(h.gust), fmt(h.pm, "", 1)].map((x) => "<td>" + x + "</td>").join("")}</tr>`).join("")}</tbody></table></div><p class="divider">Open-Meteo and CAMS model forecasts. Missing values are shown as dashes.</p></section>`;
@@ -607,7 +758,7 @@ class FireWatch extends HTMLElement {
   alerts() {
     const p = this.place,
       s = this.snap;
-    return `<div class="grid"><section class="card pad">${title("Phone alerts", "bell", p.targets && p.alerts.length ? ok("Enabled") : warn("Off"))}
+    return this.phoneSummary()+`<div class="grid"><section class="card pad">${title("Phone alerts", "bell", p.targets && p.alerts.length ? ok("Enabled") : warn("Off"))}
    <div class="metrics"><div><small>Radius</small><b>${p.radius} km</b></div><div><small>Cooldown</small><b>${p.cooldown} min</b></div><div><small>Devices</small><b>${p.targets}</b></div></div>
    <div class="list">${p.alerts.map((x) => names[x]).join(" · ") || "No events selected"}<p>Quiet hours · ${esc(p.start.slice(0, 5))}–${esc(p.end.slice(0, 5))} SAST</p><p>PM2.5 threshold · ${p.threshold} µg/m³ · ${p.require_pm ? "required for smoke" : "independent of smoke"}</p></div>
    <p>Change places, sensors and notifications under Settings → Devices & services → Fire Watch ZA → Configure.</p>
@@ -627,7 +778,7 @@ class FireWatch extends HTMLElement {
   }
   sources() {
     return `<section class="card pad">${title("Provider health", "health", btn("refresh", "refresh", "Check due providers", "ghost", "Check due"))}
-   <p>Times in SAST · Last check is separate from acquisition and publication. Local request counts include retries. Remote quota remaining is unknown.</p>
+   <p>${this.data.rows.length.toLocaleString()} stored rows · ${fmt((this.data.storage_bytes||0)/1048576," MiB",2)} observation data · ${this.retention} days</p><p>Times in SAST · Last check is separate from acquisition and publication. Local request counts include retries. Remote quota remaining is unknown.</p>
    ${Object.entries(this.data.health)
      .map(
        ([
@@ -716,6 +867,8 @@ class FireWatch extends HTMLElement {
     const notes = [
       this.error,
       this.message,
+      this.snap.missing_fields?.length?"Incomplete six-hour forecast · "+this.snap.missing_fields.join(", "):"",
+      this.place.indoor_pm&&this.snap.indoor==null?"Indoor sensor missing or stale":"",
       this.place.local_pm && this.snap.local==null ? "Household PM2.5 unavailable or stale" : "",
       this.snap.snoozed>d.now ? "Direct pushes snoozed until "+tm(this.snap.snoozed)+" SAST" : "",
       failed.length ? "Unavailable or delayed · " + failed.join(", ") + " · coverage incomplete" : "",
@@ -726,14 +879,15 @@ class FireWatch extends HTMLElement {
     this.map.resize?.disconnect();
     this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.expanded?"wide":""}">
    <header><img src="${this.asset("mark.svg")}" alt=""><div class="grow"><h1>Fire Watch <span>ZA</span></h1><small>${d.demo ? "Fictional sample · " : ""}FIRMS ${last ? tm(last) + " SAST" : "pending"}</small></div>
-   <span class="hide-sm">${d.demo ? warn("Demo") : failed.length ? warn("Partial data") : ok("Connected")}</span>
+   ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
    <div class="location">${ico("pin", 16)}<select id="place" aria-label="Monitoring location">${d.places.map((p) => `<option value="${esc(p.id)}" ${this.place.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></header>
-   <nav>${[0,7,8,1,6,2,3,4,5].map(i=>btn("tab:"+i,tabs[i][1],tabs[i][0],i===this.tab?"active":"",tabs[i][0])).join("")}</nav>
+   <nav>${[0,9,7,8,1,6,10,2,3,4,5].map(i=>btn("tab:"+i,tabs[i][1],tabs[i][0],i===this.tab?"active":"",tabs[i][0])).join("")}</nav>
    ${notes.length ? `<div role="status" class="banner">${notes.map(esc).join(" · ")}</div>` : ""}
-   <main class="content">${this.tab===0&&!this.past?this.headlines():""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? "" : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.weather(), () => this.alerts(), () => this.sources(), () => this.help(),()=>this.placesView(),()=>this.activity(),()=>this.outlook()][this.tab]()}</main>
+   <main class="content">${this.tab===0&&!this.past?this.headlines():""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.comparison() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.weather(), () => this.alerts(), () => this.sources(), () => this.help(),()=>this.placesView(),()=>this.activity(),()=>this.outlook(),()=>this.fireWeather(),()=>this.national()][this.tab]()}</main>
    <footer><span>Heat detections are unconfirmed. Missing observations never mean a fire is out.</span><span class="footlinks">${link("https://firms.modaps.eosdis.nasa.gov/", "NASA FIRMS")}${link("https://open-meteo.com/", "Open-Meteo · CAMS")}</span></footer></div>`;
     const canvas = this.root.querySelector("canvas");
     if (canvas) this.map.attach(canvas);
+    if(this.isAf)localize(this.root);
     const nav=this.root.querySelector("nav");if(nav) nav.scrollLeft=Math.max(0,nav.querySelector(".active").offsetLeft-nav.clientWidth/2);
   }
 }
@@ -777,6 +931,7 @@ class Editor extends HTMLElement {
       `<label>${name}<select name="${key}">${options.map(([k, v]) => `<option value="${esc(k)}" ${String(c[key]) === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
     this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
+  ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
   ${menu("theme", "Appearance", [
     ["auto", "Home Assistant"],
     ["dark", "Dark"],

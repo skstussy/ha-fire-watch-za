@@ -73,4 +73,34 @@ nav{gap:22px}nav .active{box-shadow:inset 0 -12px 20px -20px var(--orange)}
 @container(max-width:1000px){.headlines{grid-template-columns:repeat(4,1fr)}.headline:last-child{display:none}.hours{grid-template-columns:repeat(12,1fr)}}
 @container(max-width:680px){nav{gap:16px}.headline{padding:10px 12px;gap:4px}.headlines{grid-template-columns:repeat(2,1fr);gap:7px}.headline>span,.headline small{font-size:11px}.hours{grid-template-columns:repeat(6,1fr)}.passbar{gap:2px}.passbar button{font-size:10px}.flow-note{bottom:59px;left:8px}.estate{padding:12px}.wide .map{height:70svh}}
 @container(max-width:590px){nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0 3px;padding:2px 7px 5px}nav button{min-width:0;white-space:normal;padding:5px 0;font-size:10px}.outlook .big{font-size:19px}.passbar{flex-wrap:wrap}.estate .row,.outlook .row{flex-wrap:wrap}}
+:host(:fullscreen){width:100vw;height:100vh;background:#0a131d;overflow:auto;max-width:none}
+:host(:fullscreen) .frame{border-radius:0}
+:host(:fullscreen) .board{grid-template-columns:1fr}
+:host(:fullscreen) .headlines,:host(:fullscreen) header,:host(:fullscreen) nav{display:none}
+:host(:fullscreen) .map{height:calc(100svh - 36px)}
+.frame{--base:#09121b;--panel:#101e2b;--line:#263949}
+.frame.light{--base:#eaf0f4;--panel:#fff;--line:#d3dfe7}
+header{border-top:2px solid var(--orange)}
+nav{gap:clamp(10px,1.55cqw,24px);padding:0 17px}
+nav button{font-size:12px;gap:5px}
+.eyebrow{color:var(--orange);font-size:10px;text-transform:uppercase;font-weight:700;letter-spacing:2px;margin-bottom:9px}
+.thresholds,.row,.list{flex-wrap:wrap}
+.thresholds{display:flex;gap:8px;margin:15px 0 5px}
+.thresholds span{background:var(--soft);font-weight:600;font-size:12px;border:1px solid var(--line);border-radius:18px;padding:7px 12px}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.forecast{border-radius:16px;display:flex;flex-direction:column;gap:11px;padding:20px;border:1px solid var(--line);background:linear-gradient(145deg,color-mix(in srgb,var(--blue) 9%,var(--panel)),var(--panel))}
+.forecast .pill{align-self:start;color:var(--dim);background:var(--soft)}
+.forecast.matched{background:radial-gradient(ellipse at 95% 0%,color-mix(in srgb,var(--orange) 18%,var(--panel)),var(--panel) 70%);border-color:color-mix(in srgb,var(--orange) 50%,var(--line))}
+.matched .pill{background:var(--warm);color:var(--orange)}
+.day-value{font-size:clamp(32px,4cqw,52px);letter-spacing:-2px;font-weight:700}.day-value small{font-weight:400;letter-spacing:0;margin-left:10px}
+.dayline{display:flex;gap:3px}.dayline i{height:26px;background:var(--line);flex:1;border-radius:4px}.dayline .hit{background:var(--orange)}.dayline .gone{opacity:.2}
+.nation{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:24px;padding:12px}
+.nation svg{display:block;width:100%;max-height:480px;margin:10px 0;filter:drop-shadow(0 15px 22px #0002)}
+.province{display:flex;justify-content:space-between;position:relative;width:100%;gap:12px;text-align:left;padding:14px 8px;border-radius:0;border-bottom:1px solid var(--line)}
+.province i{height:3px;position:absolute;left:0;bottom:0;background:linear-gradient(90deg,#ce5931,#ffb873);border-radius:3px}
+.tools{border-color:var(--green)}
+@container(max-width:1100px){nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 4px}nav button{white-space:normal;padding:7px 0;min-width:0}}
+@container(max-width:820px){.days,.nation{grid-template-columns:1fr}.nation{padding:0;gap:4px}.nation svg{max-height:300px}.forecast{padding:15px}nav button{flex-direction:column;font-size:11px}.location select{max-width:88px}}
+@container(max-width:590px){nav{padding:0 6px 5px}nav button{font-size:10px;letter-spacing:-.2px}.location{padding-left:2px}header .ghost{font-size:10px;padding:5px;min-height:26px}header h1{font-size:16px}.headlines{gap:6px}.province small{display:block}.location svg{display:none}.toolbar{flex-wrap:wrap}.frame h2{overflow-wrap:anywhere}.zoom{bottom:51px}.map .zoom button{height:32px;min-height:30px}}
+@container(max-width:365px){header small{font-size:9px}.location select{max-width:64px}header{gap:5px}nav{grid-template-columns:repeat(4,1fr)}}
 `;

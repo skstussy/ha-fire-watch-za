@@ -48,6 +48,14 @@ The public Southern Africa 24-hour NOAA-20, NOAA-21 and MODIS CSV feeds above ea
 - Wind, terrain and plume height complicate [smoke transport](https://www.weather.gov/media/abq/Aviation/SAWSX/AvoidingWildfires%26Smoke.pdf). PM2.5 has many sources. Show **possible smoke** and **forecast fine particles** as separate signals. A wind alignment cannot verify smoke, predict arrival or establish that fire is spreading. A low grid forecast cannot rule out local smoke.
 - The [free service terms](https://open-meteo.com/en/terms) cover personal home automation and voluntary donations. They exclude commercial service use. Stay below 600 calls/minute, 5,000/hour and 10,000/day, and respect the [monthly allowance and weighted counting](https://open-meteo.com/en/pricing). Data use is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Display Open-Meteo and CAMS attribution, link the licence and identify derived estimates. Keep satellite functions available with forecasts disabled.
 
+## v0.3.0 verification
+
+The [Open-Meteo weather API](https://open-meteo.com/en/docs) returned 265 hourly records for a South African sample with 168 past and 97 forecast hours. The integration uses those model values for local weather thresholds and rolling rain history. There is no derivation of a SAWS or ECMWF index from local thresholds or map colours.
+
+The [WMO-listed SAWS index](https://alertingauthority.wmo.int/authorities.php?recId=152) responded with 931 RSS items in the release check. No title matched the fire search terms. This count cannot establish the presence or absence of actual warnings. The integration only checks index shape and publication dates when an administrator requests it. It never follows CAP item links or sends official alerts. Enabling public fire bulletins requires eligible samples, reuse verification, issuer matching, geographic checks, expiry handling and linked updates and cancellations.
+
+[GWIS](https://gwis.jrc.ec.europa.eu/about-gwis/technical-background/fire-danger-forecast) provides forecasts on several days. The optional WMS layer requests one chosen date and shows the provider legend. The South African [official danger index](https://www.weathersa.co.za/forecast/FireIndex) remains separate.
+
 ## Fire danger and official warnings
 
 | Source | Evidence and limits | Recommendation |

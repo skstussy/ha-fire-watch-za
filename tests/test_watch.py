@@ -522,3 +522,243 @@ def test_same_pass_unrelated_group_is_not_a_repeat():
     fresh = {tuple(east[:4])}
     snap, valid = m.snapshot(P, rows, {}, set(), NOW, [], fresh=fresh)
     assert set(m.decisions(P, snap, valid, fresh, set(), state, NOW)) == {"detection"}
+
+
+def test_repeat_alert_beyond_display_limit():
+    rows = [
+        [NOW - 900, -30 + i * 0.027, 25 + j * 0.027, *ROW[3:]]
+        for i in range(-5, 6)
+        for j in range(-5, 6)
+    ]
+    far = [NOW - 30, -30.205, 25, *ROW[3:]]
+    fresh = {tuple(far[:4])}
+    snap, valid = m.snapshot(P, [*rows, far, [NOW - 3200, *far[1:]]], {}, set(), NOW, [], fresh=fresh)
+    assert len(snap["groups"]) == 100 and snap["group_count"] > 100
+    assert not any(g["repeated"] for g in snap["groups"])
+    assert "repeat" in m.decisions(P, snap, valid, fresh, set(), {"ready": True}, NOW)
+
+
+def test_tracks_survive_anchor_expiry():
+    state = {}
+    older = [NOW - 86200, *ROW[1:]]
+    newer = [NOW - 60000, -30, 24.902, *ROW[3:]]
+    before = m.snapshot(P, [older, newer], {}, set(), NOW, [], state=state)[0]["groups"][0]
+    after = m.snapshot(
+        P, [older, newer], {}, set(), NOW + 300, [], state=json.loads(json.dumps(state))
+    )[0]["groups"][0]
+    assert before["id"] == after["id"] and after["first"] == older[0] and after["repeated"]
+
+
+@pytest.mark.parametrize(
+    "failed,rows,expected", [({"MODIS"}, [], None), ({"MODIS"}, [ROW], True), (set(), [], False)]
+)
+def test_unknown_heat_on_partial_coverage(failed, rows, expected):
+    from custom_components.ha_fire_watch_za.intelligence import heat_state
+
+    assert heat_state(m.snapshot(P, rows, {}, failed, NOW, [])[0]) is expected
+
+
+def test_independent_windows():
+    east = [NOW - 1800, -30, 25.14, *ROW[3:]]
+    data = hours()
+    for h, angle in zip(data, [0, 270, 270, 90, 90, 90], strict=True):
+        h["direction"] = angle
+    state = {}
+
+    def run(t):
+        snap, valid = m.snapshot(P, [ROW, east], {"weather": {"home": data}}, set(), t, [])
+        return m.decisions(P, snap, valid, set(), set(), state, t)
+
+    assert not run(NOW)
+    assert len(state["planned"]) == 2
+    assert "window" in run(NOW + 3600)
+    assert "window" in run(NOW + 10800)
+    assert "window" not in run(NOW + 11100)
+
+
+def test_forecast_thresholds_fields_and_rain():
+    from custom_components.ha_fire_watch_za.intelligence import conditions
+
+    hours = [
+        dict(time=NOW + i * 3600, temperature=33, humidity=20, gust=52, rain=1 if i == -40 else 0)
+        for i in range(-168, 97)
+    ]
+    s = conditions(P, hours, NOW)
+    assert all(d["watch"] for d in s["days"])
+    assert (s["dry_days"], s["rain24"], s["rain7"]) == (1, 0, 1)
+    hours[169]["humidity"] = None
+    assert conditions(P, hours, NOW)["fire_weather"] is None
+    assert not conditions(P | {"hot": 38}, hours, NOW)["days"][1]["watch"]
+    assert conditions(P, [], NOW)["rain7"] is None
+    assert query("weather", [P])[1]["past_hours"] >= 168
+
+
+def test_property_and_zones():
+    from custom_components.ha_fire_watch_za.intelligence import boundary_distance, validate_boundary
+
+    ring = [[24.89, -30.01], [24.91, -30.01], [24.91, -29.99], [24.89, -29.99]]
+    assert validate_boundary([*ring, ring[0]], P, m.position) == ring
+    assert boundary_distance([24.89, -30], ring) == 0
+    assert 8 < boundary_distance([25, -30], ring) < 10
+    for bad in [
+        ring[:2],
+        [ring[0], ring[2], ring[1], ring[3]],
+        [[0, 0], *ring],
+        [[float("nan"), -30], *ring],
+    ]:
+        with pytest.raises(ValueError):
+            validate_boundary(bad, P, m.position)
+    p = P | {"inner": 5, "outer": 15}
+    fresh = {tuple(ROW[:4])}
+    snap, valid = m.snapshot(p, [ROW], {}, set(), NOW, [], ring=ring, fresh=fresh)
+    assert snap["property_count"] == 1 and snap["zone_hits"] == [15]
+    assert set(m.decisions(p, snap, valid, fresh, set(), {"ready": True}, NOW)) == {
+        "zone",
+        "property",
+        "detection",
+    }
+
+
+def test_morning_once_and_indoor_independence():
+    from custom_components.ha_fire_watch_za.intelligence import schedule
+    from custom_components.ha_fire_watch_za.language import translate
+
+    p = P | {"brief": True, "brief_at": "14:00"}
+    state = {}
+    snap, valid = m.snapshot(p, [], {}, set(), NOW, [], indoor=[NOW, 16])
+    assert "Oggendverslag" in translate(schedule(p, snap, state, NOW))
+    assert not schedule(p, snap, state, NOW + 300)
+    assert not schedule(p, snap, {}, NOW + 1800)
+    m.decisions(p, snap, valid, set(), set(), state, NOW)
+    snap, valid = m.snapshot(p, [], {}, set(), NOW, [], indoor=[NOW, 42])
+    assert set(m.decisions(p, snap, valid, set(), set(), state, NOW)) == {"indoor"}
+    assert snap["possible"] is None
+
+
+async def test_reminders_per_device_and_expiry():
+    watch = make_watch(None)
+    for h in watch.health.values():
+        h.update(ok=NOW, due=NOW + 20000)
+    watch.places["home"] = P | {"remind": 10, "phones": ["mobile_app_a", "mobile_app_b"]}
+    buttons = watch.buttons("home", NOW, "mobile_app_a", True)
+    watch.buttons("home", NOW, "mobile_app_b", True)
+    with patch(
+        "custom_components.ha_fire_watch_za.runtime.time",
+        side_effect=[NOW + 100, NOW + 601, NOW + 1201],
+    ):
+        await watch.phone_action(SimpleNamespace(data=buttons[1]))
+        await watch.tick()
+        await watch.tick()
+    watch.notify.assert_awaited_once()
+    assert watch.notify.call_args.args[0]["phones"] == ["mobile_app_b"]
+
+
+async def test_incremental_history_roundtrip_and_cleanup():
+    from custom_components.ha_fire_watch_za.storage import HistoryStore
+
+    files = {}
+    written = []
+
+    class Memory(HistoryStore):
+        def store(self, suffix=""):
+            async def save(data):
+                files[suffix] = data
+                written.append(suffix)
+
+            async def remove():
+                files.pop(suffix, None)
+
+            return SimpleNamespace(
+                async_save=save,
+                async_load=AsyncMock(return_value=files.get(suffix)),
+                async_remove=remove,
+            )
+
+    watch = make_watch(None)
+    archive = Memory(watch.hass, "test")
+    rows = [ROW, [NOW - 86400, *ROW[1:]]]
+    files[""] = {"rows": rows}
+    await archive.async_save(await archive.async_load())
+    assert len(files) == 3
+    written.clear()
+    await archive.async_save({"rows": [[NOW, *ROW[1:]], *rows]})
+    assert len(written) == 2
+    assert len((await archive.async_load())["rows"]) == 3
+    await archive.async_remove()
+    assert not files
+
+
+def test_csv_headers_renormalized_and_duplicate_rejected():
+    head = " LATITUDE ,LONGITUDE,acq_date,acq_time,satellite,confidence,version"
+    data = "\n-30,25,2026-12-17,1100,N20,high,2.0NRT\n"
+    assert len(parse_csv((head + data).encode(), "N20", NOW)) == 1
+    with pytest.raises(ValueError):
+        parse_csv((head + ",latitude" + data).encode(), "N20", NOW)
+
+
+def test_blueprints_and_translation_contract():
+    class Loader(yaml.SafeLoader):
+        pass
+
+    Loader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
+    paths = list((ROOT / "blueprints" / "automation" / "skstussy").glob("*.yaml"))
+    assert len(paths) == 5
+    for path in paths:
+        bp = yaml.load(path.read_text("utf8"), Loader=Loader)
+        assert bp["blueprint"]["domain"] == "automation"
+        assert bp["triggers"][0]["entity_id"] in bp["blueprint"]["input"]
+        assert bp["actions"] in bp["blueprint"]["input"]
+    for lang in ["en", "af"]:
+        trans = json.loads((WWW.parent / "translations" / (lang + ".json")).read_text("utf8"))
+        assert set(trans["triggers"]) == set(EVENTS)
+        assert set(trans["config"]["step"]["user"]["data"]) == set(
+            trans["options"]["step"]["place"]["data"]
+        )
+        assert "weather_watch" in trans["entity"]["binary_sensor"]
+
+
+async def test_extended_offline_recovery():
+    async def fetch(k, places, health, t, history):
+        if t < NOW + 5 * 86400:
+            failure(health, 503, t)
+            return None
+        health.update(ok=t, due=t + 3600, error=None, history=True)
+        if k in ("weather", "air"):
+            return {}
+        return [[t - 600, *ROW[1:]], [t - 2 * 86400, *ROW[1:]]] if k == "N20" else []
+
+    watch = make_watch(fetch)
+    for h in watch.health.values():
+        h.update(ok=NOW - 60, due=NOW)
+    with patch(
+        "custom_components.ha_fire_watch_za.runtime.time",
+        side_effect=[NOW, NOW + 86400, NOW + 5 * 86400],
+    ):
+        await watch.tick()
+        assert watch.snap["home"]["count"] is None
+        await watch.tick()
+        assert not watch.notify.called
+        await watch.tick()
+    assert len(watch.rows) == 2
+    watch.notify.assert_awaited_once()
+    assert "1 new heat" in watch.notify.call_args.args[1]
+
+
+async def test_saws_index_metadata_only_and_quota():
+    from custom_components.ha_fire_watch_za.providers import inspect_index
+
+    body = b"<rss><channel><title>Index</title><item><pubDate>Wed, 16 Dec 2026 12:00:00 GMT</pubDate><link>https://invalid.example</link></item></channel></rss>"
+    assert inspect_index(body) == NOW - 86400
+    with pytest.raises(ValueError):
+        inspect_index(b"<!DOCTYPE rss>" + body)
+    session = Mock()
+    session.get.return_value = AsyncMock()
+    session.get.return_value.__aenter__.return_value = SimpleNamespace(
+        status=429, headers={"Retry-After": "7200"}
+    )
+    health = {}
+    client = Client(session, None)
+    await client.check_saws(health, NOW)
+    await client.check_saws(health, NOW + 3600)
+    assert session.get.call_count == 1 and health["due"] >= NOW + 7200
+    assert not health.get("ok")
