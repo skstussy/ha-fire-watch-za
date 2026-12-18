@@ -117,7 +117,7 @@ async def async_setup(hass, config):
             allowed = allowed_places(
                 rt.places,
                 rt.entities,
-                ("local_pm", "indoor_pm", "purifier", *STATION, *PARTICLES),
+                ("local_pm", "indoor_pm", "purifier", "opening", "hvac", *STATION, *PARTICLES),
                 lambda entity: connection.user.permissions.check_entity(entity, POLICY_READ),
             )
             if not allowed or (msg.get("place") and msg["place"] not in allowed):

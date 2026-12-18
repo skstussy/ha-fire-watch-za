@@ -59,7 +59,12 @@
           "group_push": "Groepeer verwante kennisgewings",
           "purifier": "Opsionele lugsuiweraar vir tendense",
           "pair_radius": "Afstand vir satellietpassing",
-          "pair_minutes": "Tydperk vir satellietpassing"
+          "pair_minutes": "Tydperk vir satellietpassing",
+          "room4": "Kamer 4 PM2.5",
+          "room5": "Kamer 5 PM2.5",
+          "room6": "Kamer 6 PM2.5",
+          "opening": "Buitedeur- of vensterkontak",
+          "hvac": "Ventilasiewaaier of klimaattoestel"
         }
       },
       "providers": {
@@ -155,7 +160,12 @@
           "group_push": "Groepeer verwante kennisgewings",
           "purifier": "Opsionele lugsuiweraar vir tendense",
           "pair_radius": "Afstand vir satellietpassing",
-          "pair_minutes": "Tydperk vir satellietpassing"
+          "pair_minutes": "Tydperk vir satellietpassing",
+          "room4": "Kamer 4 PM2.5",
+          "room5": "Kamer 5 PM2.5",
+          "room6": "Kamer 6 PM2.5",
+          "opening": "Buitedeur- of vensterkontak",
+          "hvac": "Ventilasiewaaier of klimaattoestel"
         }
       },
       "providers": {
@@ -1395,6 +1405,306 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "wind_flip": {
+      "name": "Teenoorgestelde oppervlakwind binne ses uur",
+      "description": "Teenoorgestelde oppervlakwind binne ses uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "aloft_flip": {
+      "name": "Windomkering op hoogte binne ses uur",
+      "description": "Windomkering op hoogte binne ses uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "thin_support": {
+      "name": "Slegs een ondersteunde windpaar",
+      "description": "Slegs een ondersteunde windpaar.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "deep_support": {
+      "name": "Vier ondersteunde windpare",
+      "description": "Vier ondersteunde windpare.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "source_mix": {
+      "name": "Drie moontlike rookbronne in lyn",
+      "description": "Drie moontlike rookbronne in lyn.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "conflict_many": {
+      "name": "Twee teenstrydige bronbeoordelings",
+      "description": "Twee teenstrydige bronbeoordelings.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "weak_mixing": {
+      "name": "Swak ventilasie met hoë deeltjies",
+      "description": "Swak ventilasie met hoë deeltjies.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "wind_gap": {
+      "name": "Boonste wind ontbreek binne ses uur",
+      "description": "Boonste wind ontbreek binne ses uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pm_shift": {
+      "name": "Streekdeeltjies styg met vyftien",
+      "description": "Streekdeeltjies styg met vyftien.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "grade_lift": {
+      "name": "Rookondersteuning versterk",
+      "description": "Rookondersteuning versterk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "group_night": {
+      "name": "Nagtelike hittewaarneming naby eiendom",
+      "description": "Nagtelike hittewaarneming naby eiendom.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "case_return": {
+      "name": "Herhaalde aktiwiteit ná waarnemingsgaping",
+      "description": "Herhaalde aktiwiteit ná waarnemingsgaping.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "frp_surge": {
+      "name": "Vergelykbare piekkrag verdubbel",
+      "description": "Vergelykbare piekkrag verdubbel.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "wide_pass": {
+      "name": "Pixelafstand oorskry vyf kilometer",
+      "description": "Pixelafstand oorskry vyf kilometer.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "high_density": {
+      "name": "Tien hoëvertrouepixels in voorste oorvlug",
+      "description": "Tien hoëvertrouepixels in voorste oorvlug.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "unusual_cells": {
+      "name": "Verskeie ongewone herhalende bronne",
+      "description": "Verskeie ongewone herhalende bronne.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "many_cases": {
+      "name": "Vyf prioriteitsondersoeke",
+      "description": "Vyf prioriteitsondersoeke.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "late_watch": {
+      "name": "Ontvangsvertraging oorskry drie uur",
+      "description": "Ontvangsvertraging oorskry drie uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_cluster": {
+      "name": "Twee kamers bo die deeltjieperk",
+      "description": "Twee kamers bo die deeltjieperk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "inside_only": {
+      "name": "Hoë binnelesing met laer buitelugvlak",
+      "description": "Hoë binnelesing met laer buitelugvlak.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_jump": {
+      "name": "Binnedeeltjies styg met tien",
+      "description": "Binnedeeltjies styg met tien.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "long_cycle": {
+      "name": "Gemiddelde herstel binne oorskry een uur",
+      "description": "Gemiddelde herstel binne oorskry een uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "room_loss": {
+      "name": "Gekose kamerlesing ontbreek",
+      "description": "Gekose kamerlesing ontbreek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "humid_error": {
+      "name": "Gemiddelde humiditeitsfout bereik vyftien punte",
+      "description": "Gemiddelde humiditeitsfout bereik vyftien punte.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "bias_watch": {
+      "name": "Streekdeeltjies plaaslik onderskat",
+      "description": "Streekdeeltjies plaaslik onderskat.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "poor_model": {
+      "name": "Rigtingsfout bo sestig grade",
+      "description": "Rigtingsfout bo sestig grade.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "sample_ready": {
+      "name": "Een dag se rigtingvergelykings voltooi",
+      "description": "Een dag se rigtingvergelykings voltooi.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "capacity_watch": {
+      "name": "Minder as tien persent waarnemingsruimte",
+      "description": "Minder as tien persent waarnemingsruimte.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "service_watch": {
+      "name": "Bronsukses onder negentig persent",
+      "description": "Bronsukses onder negentig persent.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "multi_pending": {
+      "name": "Drie gevolgde ondersoeke verg hersiening",
+      "description": "Drie gevolgde ondersoeke verg hersiening.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -1629,6 +1939,81 @@
       },
       "priority_total": {
         "name": "Prioriteitsgroepe"
+      },
+      "reversal": {
+        "name": "Oppervlakomkerings in ses uur"
+      },
+      "upper_flip": {
+        "name": "Boonste windomkerings in ses uur"
+      },
+      "support_pairs": {
+        "name": "Ondersteunde uurpare"
+      },
+      "supported_pixels": {
+        "name": "Ondersteunde bronpixels"
+      },
+      "conflicted_pixels": {
+        "name": "Botsende bronpixels"
+      },
+      "level_coverage": {
+        "name": "Sesuur-windprofieldekking"
+      },
+      "pm_delta": {
+        "name": "Voorspelde deeltjiestyging oor ses uur"
+      },
+      "night_count": {
+        "name": "Nagwaarnemings in ses uur"
+      },
+      "lead_power": {
+        "name": "Voorste oorvlug se piekkrag"
+      },
+      "power_ratio": {
+        "name": "Vergelykbare piekkragverhouding"
+      },
+      "pass_high": {
+        "name": "Hoëvertrouepixels in voorste oorvlug"
+      },
+      "anomaly_count": {
+        "name": "Ongewone herhalende selle"
+      },
+      "review_gap": {
+        "name": "Ondersoeke met oorvlugonderbrekings"
+      },
+      "rooms_high": {
+        "name": "Kamers bo perk"
+      },
+      "rooms_live": {
+        "name": "Kamers met lesings"
+      },
+      "rooms_missing": {
+        "name": "Ontbrekende kamerlesings"
+      },
+      "room_max": {
+        "name": "Hoogste kamerdeeltjievlak"
+      },
+      "room_min": {
+        "name": "Laagste kamerdeeltjievlak"
+      },
+      "room_mean": {
+        "name": "Gemiddelde kamerdeeltjievlak"
+      },
+      "humidity_mae": {
+        "name": "Gemiddelde humiditeitsfout"
+      },
+      "direction_pairs": {
+        "name": "Rigtingvergelykings"
+      },
+      "skill_coverage": {
+        "name": "Rigtingvergelykingsdekking oor een week"
+      },
+      "heat_delta": {
+        "name": "Vergelykbare verandering in pixeltelling"
+      },
+      "next_turn": {
+        "name": "Minute tot oppervlakwindomkering"
+      },
+      "watch_distance": {
+        "name": "Naaste gevolgde ondersoek"
       }
     },
     "binary_sensor": {
@@ -1961,7 +2346,37 @@
         "pattern_review": "Aanhoudende bron op ongewone uur waargeneem",
         "budget_low": "Twee persent waarnemingsruimte oor",
         "archive_error": "Geskiedenisgaping waargeneem",
-        "poor_coverage": "Minder as agtien uur gemonitor"
+        "poor_coverage": "Minder as agtien uur gemonitor",
+        "wind_flip": "Teenoorgestelde oppervlakwind binne ses uur",
+        "aloft_flip": "Windomkering op hoogte binne ses uur",
+        "thin_support": "Slegs een ondersteunde windpaar",
+        "deep_support": "Vier ondersteunde windpare",
+        "source_mix": "Drie moontlike rookbronne in lyn",
+        "conflict_many": "Twee teenstrydige bronbeoordelings",
+        "weak_mixing": "Swak ventilasie met hoë deeltjies",
+        "wind_gap": "Boonste wind ontbreek binne ses uur",
+        "pm_shift": "Streekdeeltjies styg met vyftien",
+        "grade_lift": "Rookondersteuning versterk",
+        "group_night": "Nagtelike hittewaarneming naby eiendom",
+        "case_return": "Herhaalde aktiwiteit ná waarnemingsgaping",
+        "frp_surge": "Vergelykbare piekkrag verdubbel",
+        "wide_pass": "Pixelafstand oorskry vyf kilometer",
+        "high_density": "Tien hoëvertrouepixels in voorste oorvlug",
+        "unusual_cells": "Verskeie ongewone herhalende bronne",
+        "many_cases": "Vyf prioriteitsondersoeke",
+        "late_watch": "Ontvangsvertraging oorskry drie uur",
+        "indoor_cluster": "Twee kamers bo die deeltjieperk",
+        "inside_only": "Hoë binnelesing met laer buitelugvlak",
+        "indoor_jump": "Binnedeeltjies styg met tien",
+        "long_cycle": "Gemiddelde herstel binne oorskry een uur",
+        "room_loss": "Gekose kamerlesing ontbreek",
+        "humid_error": "Gemiddelde humiditeitsfout bereik vyftien punte",
+        "bias_watch": "Streekdeeltjies plaaslik onderskat",
+        "poor_model": "Rigtingsfout bo sestig grade",
+        "sample_ready": "Een dag se rigtingvergelykings voltooi",
+        "capacity_watch": "Minder as tien persent waarnemingsruimte",
+        "service_watch": "Bronsukses onder negentig persent",
+        "multi_pending": "Drie gevolgde ondersoeke verg hersiening"
       }
     },
     "retention": {

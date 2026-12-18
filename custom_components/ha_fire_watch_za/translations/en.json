@@ -59,7 +59,12 @@
           "group_push": "Group related notifications",
           "purifier": "Optional purifier for trend monitoring",
           "pair_radius": "Satellite match distance",
-          "pair_minutes": "Satellite match interval"
+          "pair_minutes": "Satellite match interval",
+          "room4": "Room 4 PM2.5",
+          "room5": "Room 5 PM2.5",
+          "room6": "Room 6 PM2.5",
+          "opening": "Exterior door or window contact",
+          "hvac": "Ventilation fan or climate entity"
         }
       },
       "providers": {
@@ -155,7 +160,12 @@
           "group_push": "Group related notifications",
           "purifier": "Optional purifier for trend monitoring",
           "pair_radius": "Satellite match distance",
-          "pair_minutes": "Satellite match interval"
+          "pair_minutes": "Satellite match interval",
+          "room4": "Room 4 PM2.5",
+          "room5": "Room 5 PM2.5",
+          "room6": "Room 6 PM2.5",
+          "opening": "Exterior door or window contact",
+          "hvac": "Ventilation fan or climate entity"
         }
       },
       "providers": {
@@ -1396,6 +1406,306 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "wind_flip": {
+      "name": "Opposing surface winds within six hours",
+      "description": "Opposing surface winds within six hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "aloft_flip": {
+      "name": "Upper wind reversal within six hours",
+      "description": "Upper wind reversal within six hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "thin_support": {
+      "name": "Only one supported alignment pair",
+      "description": "Only one supported alignment pair.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "deep_support": {
+      "name": "Four supported alignment pairs",
+      "description": "Four supported alignment pairs.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "source_mix": {
+      "name": "Three potential smoke sources aligned",
+      "description": "Three potential smoke sources aligned.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "conflict_many": {
+      "name": "Two conflicting source assessments",
+      "description": "Two conflicting source assessments.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "weak_mixing": {
+      "name": "Low ventilation with elevated particles",
+      "description": "Low ventilation with elevated particles.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "wind_gap": {
+      "name": "Missing upper wind within six hours",
+      "description": "Missing upper wind within six hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pm_shift": {
+      "name": "Regional particles rise by fifteen",
+      "description": "Regional particles rise by fifteen.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "grade_lift": {
+      "name": "Smoke support strengthened",
+      "description": "Smoke support strengthened.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "group_night": {
+      "name": "Nighttime heat observation near property",
+      "description": "Nighttime heat observation near property.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "case_return": {
+      "name": "Repeated activity after an observation gap",
+      "description": "Repeated activity after an observation gap.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "frp_surge": {
+      "name": "Comparable peak power doubled",
+      "description": "Comparable peak power doubled.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "wide_pass": {
+      "name": "Observed pixel span exceeds five kilometres",
+      "description": "Observed pixel span exceeds five kilometres.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "high_density": {
+      "name": "Ten high confidence pixels in leading pass",
+      "description": "Ten high confidence pixels in leading pass.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "unusual_cells": {
+      "name": "Multiple unusual recurring sources",
+      "description": "Multiple unusual recurring sources.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "many_cases": {
+      "name": "Five priority investigations",
+      "description": "Five priority investigations.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "late_watch": {
+      "name": "Receipt delay exceeds three hours",
+      "description": "Receipt delay exceeds three hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_cluster": {
+      "name": "Two rooms above the particle limit",
+      "description": "Two rooms above the particle limit.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "inside_only": {
+      "name": "Indoor elevation while outdoor level lower",
+      "description": "Indoor elevation while outdoor level lower.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_jump": {
+      "name": "Indoor particles increase by ten",
+      "description": "Indoor particles increase by ten.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "long_cycle": {
+      "name": "Average indoor recovery exceeds one hour",
+      "description": "Average indoor recovery exceeds one hour.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "room_loss": {
+      "name": "Configured room measurement missing",
+      "description": "Configured room measurement missing.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "humid_error": {
+      "name": "Mean humidity error reaches fifteen points",
+      "description": "Mean humidity error reaches fifteen points.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "bias_watch": {
+      "name": "Regional particles underestimated locally",
+      "description": "Regional particles underestimated locally.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "poor_model": {
+      "name": "Direction error above sixty degrees",
+      "description": "Direction error above sixty degrees.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "sample_ready": {
+      "name": "One day of direction comparisons collected",
+      "description": "One day of direction comparisons collected.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "capacity_watch": {
+      "name": "Less than ten percent observation capacity",
+      "description": "Less than ten percent observation capacity.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "service_watch": {
+      "name": "Provider success below ninety percent",
+      "description": "Provider success below ninety percent.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "multi_pending": {
+      "name": "Three watched cases need review",
+      "description": "Three watched cases need review.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -1630,6 +1940,81 @@
       },
       "priority_total": {
         "name": "Priority groups"
+      },
+      "reversal": {
+        "name": "Surface reversals in six hours"
+      },
+      "upper_flip": {
+        "name": "Upper wind reversals in six hours"
+      },
+      "support_pairs": {
+        "name": "Supported hour pairs"
+      },
+      "supported_pixels": {
+        "name": "Supported source pixels"
+      },
+      "conflicted_pixels": {
+        "name": "Conflicting source pixels"
+      },
+      "level_coverage": {
+        "name": "Six hour wind profile coverage"
+      },
+      "pm_delta": {
+        "name": "Forecast particle rise over six hours"
+      },
+      "night_count": {
+        "name": "Nighttime detections in six hours"
+      },
+      "lead_power": {
+        "name": "Leading pass peak power"
+      },
+      "power_ratio": {
+        "name": "Comparable peak power ratio"
+      },
+      "pass_high": {
+        "name": "High confidence pixels in leading pass"
+      },
+      "anomaly_count": {
+        "name": "Unusual recurring cells"
+      },
+      "review_gap": {
+        "name": "Investigations with pass gaps"
+      },
+      "rooms_high": {
+        "name": "Rooms above limit"
+      },
+      "rooms_live": {
+        "name": "Reporting rooms"
+      },
+      "rooms_missing": {
+        "name": "Unavailable room readings"
+      },
+      "room_max": {
+        "name": "Highest room particle level"
+      },
+      "room_min": {
+        "name": "Lowest room particle level"
+      },
+      "room_mean": {
+        "name": "Mean room particle level"
+      },
+      "humidity_mae": {
+        "name": "Mean humidity error"
+      },
+      "direction_pairs": {
+        "name": "Direction comparison samples"
+      },
+      "skill_coverage": {
+        "name": "Direction comparison coverage over one week"
+      },
+      "heat_delta": {
+        "name": "Comparable pixel count change"
+      },
+      "next_turn": {
+        "name": "Minutes to surface reversal"
+      },
+      "watch_distance": {
+        "name": "Nearest followed investigation"
       }
     },
     "binary_sensor": {
@@ -1962,7 +2347,37 @@
         "pattern_review": "Persistent source observed at unusual hour",
         "budget_low": "Two percent observation capacity remaining",
         "archive_error": "History integrity gap detected",
-        "poor_coverage": "Fewer than eighteen hours monitored"
+        "poor_coverage": "Fewer than eighteen hours monitored",
+        "wind_flip": "Opposing surface winds within six hours",
+        "aloft_flip": "Upper wind reversal within six hours",
+        "thin_support": "Only one supported alignment pair",
+        "deep_support": "Four supported alignment pairs",
+        "source_mix": "Three potential smoke sources aligned",
+        "conflict_many": "Two conflicting source assessments",
+        "weak_mixing": "Low ventilation with elevated particles",
+        "wind_gap": "Missing upper wind within six hours",
+        "pm_shift": "Regional particles rise by fifteen",
+        "grade_lift": "Smoke support strengthened",
+        "group_night": "Nighttime heat observation near property",
+        "case_return": "Repeated activity after an observation gap",
+        "frp_surge": "Comparable peak power doubled",
+        "wide_pass": "Observed pixel span exceeds five kilometres",
+        "high_density": "Ten high confidence pixels in leading pass",
+        "unusual_cells": "Multiple unusual recurring sources",
+        "many_cases": "Five priority investigations",
+        "late_watch": "Receipt delay exceeds three hours",
+        "indoor_cluster": "Two rooms above the particle limit",
+        "inside_only": "Indoor elevation while outdoor level lower",
+        "indoor_jump": "Indoor particles increase by ten",
+        "long_cycle": "Average indoor recovery exceeds one hour",
+        "room_loss": "Configured room measurement missing",
+        "humid_error": "Mean humidity error reaches fifteen points",
+        "bias_watch": "Regional particles underestimated locally",
+        "poor_model": "Direction error above sixty degrees",
+        "sample_ready": "One day of direction comparisons collected",
+        "capacity_watch": "Less than ten percent observation capacity",
+        "service_watch": "Provider success below ninety percent",
+        "multi_pending": "Three watched cases need review"
       }
     },
     "retention": {

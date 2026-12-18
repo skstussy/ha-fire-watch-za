@@ -46,7 +46,7 @@ def rooms(p, s, state, t, edge):
     values = [
         v["value"]
         for k, v in s.get("particles", {}).items()
-        if k in ("indoor", "room2", "room3") and v.get("value") is not None
+        if k in ("indoor", "room2", "room3", "room4", "room5", "room6") and v.get("value") is not None
     ]
     s["room_range"] = round(max(values) - min(values), 1) if len(values) >= 2 else None
     edge("room_diverge", s["room_range"] >= 15 if s["room_range"] is not None else None)

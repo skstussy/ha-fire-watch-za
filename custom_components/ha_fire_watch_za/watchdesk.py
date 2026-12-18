@@ -6,7 +6,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, horizon, review, studio
+from . import assessment, horizon, observatory, review, studio
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -14,6 +14,36 @@ from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position, quiet
 
 SIGNALS = {
+    "wind_flip": "Opposing surface winds within six hours",
+    "aloft_flip": "Upper wind reversal within six hours",
+    "thin_support": "Only one supported alignment pair",
+    "deep_support": "Four supported alignment pairs",
+    "source_mix": "Three potential smoke sources aligned",
+    "conflict_many": "Two conflicting source assessments",
+    "weak_mixing": "Low ventilation with elevated particles",
+    "wind_gap": "Missing upper wind within six hours",
+    "pm_shift": "Regional particles rise by fifteen",
+    "grade_lift": "Smoke support strengthened",
+    "group_night": "Nighttime heat observation near property",
+    "case_return": "Repeated activity after an observation gap",
+    "frp_surge": "Comparable peak power doubled",
+    "wide_pass": "Observed pixel span exceeds five kilometres",
+    "high_density": "Ten high confidence pixels in leading pass",
+    "unusual_cells": "Multiple unusual recurring sources",
+    "many_cases": "Five priority investigations",
+    "late_watch": "Receipt delay exceeds three hours",
+    "indoor_cluster": "Two rooms above the particle limit",
+    "inside_only": "Indoor elevation while outdoor level lower",
+    "indoor_jump": "Indoor particles increase by ten",
+    "long_cycle": "Average indoor recovery exceeds one hour",
+    "room_loss": "Configured room measurement missing",
+    "humid_error": "Mean humidity error reaches fifteen points",
+    "bias_watch": "Regional particles underestimated locally",
+    "poor_model": "Direction error above sixty degrees",
+    "sample_ready": "One day of direction comparisons collected",
+    "capacity_watch": "Less than ten percent observation capacity",
+    "service_watch": "Provider success below ninety percent",
+    "multi_pending": "Three watched cases need review",
     "room_diverge": "Room particle spread reached 15",
     "cleaner_review": "Indoor particles rose during purifier operation",
     "indoor_cycle": "Repeated indoor elevations within six hours",
@@ -466,6 +496,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     edge("storage_watch", s.get("storage_load", 0) >= 0.90)
     review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
     studio.evaluate(p, desk, s, state, t, edge, emit)
+    observatory.evaluate(p, desk, s, state, t, live, edge, emit)
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -537,6 +568,17 @@ def save_rule(item, p, desk):
         if not (rule["speed"] or rule["regional"] or rule["from_hour"] != rule["to_hour"]):
             for k in ("from_hour", "to_hour", "speed", "regional", "outer_join", "weather_join"):
                 rule.pop(k)
+    for field in ("sector", "complete", "negate", "watch_only"):
+        if type(item.get(field, False)) is not bool:
+            raise ValueError
+        if item.get(field):
+            rule[field] = True
+    if rule.get("sector"):
+        rule.update(
+            bearing=checked_number(item["bearing"], 0, 359), arc=checked_number(item["arc"], 1, 180)
+        )
+    if rule.get("negate") and not (rule.get("speed") or rule.get("regional")):
+        raise ValueError
     recipients = item.get("also", [])
     if type(recipients) is not list or len(recipients) > len(p["phones"]):
         raise ValueError
@@ -566,6 +608,27 @@ def configure(item, p, desk, s, t):
     op = item["op"]
     if op in ("merge", "split", "archive", "classify", "discard"):
         horizon.case_change(desk, item)
+    elif op == "verification":
+        key = item["id"]
+        if key not in desk.get("cases", {}):
+            raise ValueError
+        if any(
+            type(item.get(k)) is not str or not 0 < len(item[k].strip()) <= n
+            for k, n in (("source", 120), ("description", 400))
+        ):
+            raise ValueError
+        desk["cases"][key]["personal"] = dict(
+            time=t, source=item["source"].strip(), description=item["description"].strip()
+        )
+    elif op == "room_names":
+        names = item["names"]
+        if (
+            type(names) is not list
+            or len(names) != 6
+            or any(type(x) is not str or len(x) > 30 for x in names)
+        ):
+            raise ValueError
+        desk["room_names"] = [x.strip() for x in names]
     elif op == "forget_cell":
         del desk["classes"][item["id"]]
     elif op == "watch_case":
@@ -630,7 +693,11 @@ def configure(item, p, desk, s, t):
         for field in ("bundle", "recheck"):
             if type(item[field]) is not bool:
                 raise ValueError
-        desk["policy"] = dict(bundle=item["bundle"], recheck=item["recheck"])
+        if type(item.get("cross", False)) is not bool:
+            raise ValueError
+        desk["policy"] = dict(
+            bundle=item["bundle"], recheck=item["recheck"], cross=item.get("cross", False)
+        )
     elif op == "remove_rule":
         desk["rules"] = [a for a in desk.get("rules", []) if a["id"] != item["id"]]
     elif op == "test_interval":
@@ -644,6 +711,30 @@ def configure(item, p, desk, s, t):
             stats.pop("due", None)
     else:
         raise ValueError
+    if op in (
+        "merge",
+        "split",
+        "archive",
+        "case",
+        "verification",
+        "watch_case",
+        "classify",
+        "class",
+        "policy",
+        "rule",
+        "rule_enabled",
+        "remove_rule",
+    ):
+        entry = dict(at=t, op=op, id=str(item.get("id", ""))[:50])
+        if op == "rule":
+            entry.update({k: v for k, v in desk["rules"][-1].items() if k not in ("phone", "also")})
+        if op == "watch_case":
+            entry["action"] = item["value"]
+        if op == "merge":
+            entry["other"] = item["other"]
+        if op == "split":
+            entry["cut"] = item["cut"]
+        desk["log11"] = [entry, *desk.get("log11", [])][:100]
 
 
 def public_desk(desk, p, admin):
@@ -655,7 +746,17 @@ def public_desk(desk, p, admin):
                 k: {
                     a: b
                     for a, b in v.items()
-                    if a not in ("name", "star", "archived", "category", "ack_until", "delay", "phase")
+                    if a
+                    not in (
+                        "name",
+                        "star",
+                        "archived",
+                        "category",
+                        "ack_until",
+                        "delay",
+                        "phase",
+                        "personal",
+                    )
                 }
                 for k, v in desk.get("cases", {}).items()
             },
@@ -663,6 +764,8 @@ def public_desk(desk, p, admin):
     phones = p.get("phones", [])
     return dict(
         result,
+        log11=desk.get("log11", []),
+        room_names=desk.get("room_names", []),
         library=desk.get("classes", {}),
         policy=desk.get("policy", {}),
         devices=[desk.get("devices", {}).get(phone, {}) for phone in phones],
@@ -773,7 +876,7 @@ def simulate(p, item, state):
         if last is not None and t - last > 600:
             prev = {k: v for k, v in prev.items() if k.startswith("sent_")}
         last = t
-        s = dict(zip(assessment.FIELDS, values, strict=True), evaluated=t)
+        s = dict(zip(assessment.FIELDS, values, strict=False), evaluated=t)
         status = assessment.transition(r, s, prev, t)
         if status is not None:
             breakdown[status] += 1

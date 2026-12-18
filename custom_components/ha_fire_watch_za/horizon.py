@@ -104,7 +104,7 @@ def assess(p, s, state, t, days, edge, emit):
             edge(event, abs(score["latest"][1]) >= limit)
     s["rooms"] = {}
     vals = []
-    for k in ("indoor", "room2", "room3"):
+    for k in ("indoor", "room2", "room3", "room4", "room5", "room6"):
         reading = s["particles"].get(k, {})
         streak = room(state.get("air_history", {}).get(k, []), reading, p.get("indoor_limit", 35))
         if streak:

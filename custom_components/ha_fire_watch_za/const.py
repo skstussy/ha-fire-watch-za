@@ -11,6 +11,36 @@ SENSORS = {
 }
 INTERVALS = {"firms": 60, "weather": 180, "air": 720}
 ADVANCED = [
+    "wind_flip",
+    "aloft_flip",
+    "thin_support",
+    "deep_support",
+    "source_mix",
+    "conflict_many",
+    "weak_mixing",
+    "wind_gap",
+    "pm_shift",
+    "grade_lift",
+    "group_night",
+    "case_return",
+    "frp_surge",
+    "wide_pass",
+    "high_density",
+    "unusual_cells",
+    "many_cases",
+    "late_watch",
+    "indoor_cluster",
+    "inside_only",
+    "indoor_jump",
+    "long_cycle",
+    "room_loss",
+    "humid_error",
+    "bias_watch",
+    "poor_model",
+    "sample_ready",
+    "capacity_watch",
+    "service_watch",
+    "multi_pending",
     "room_diverge",
     "cleaner_review",
     "indoor_cycle",
@@ -158,4 +188,4 @@ EXTRA = {
     "aod": "aerosol_optical_depth",
 }
 AIR = {"pm", "pm10", "dust", "aod"}
-PARTICLES = ("pm10_out", "pm10_in", "room2", "room3")
+PARTICLES = ("pm10_out", "pm10_in", "room2", "room3", "room4", "room5", "room6")

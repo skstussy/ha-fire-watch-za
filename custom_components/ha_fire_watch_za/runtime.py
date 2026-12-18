@@ -287,6 +287,9 @@ class Watch:
                 ("local_pm", "local"),
                 ("room2", "room2"),
                 ("room3", "room3"),
+                ("room4", "room4"),
+                ("room5", "room5"),
+                ("room6", "room6"),
                 ("pm10_in", "pm10_in"),
                 ("pm10_out", "pm10_out"),
             ):
@@ -310,16 +313,23 @@ class Watch:
                         if rule.get("pm" if sensor == "local" else "indoor"):
                             state.get("signal", {}).pop(rule["id"], None)
                             state.get("signal", {}).pop("timer_" + rule["id"], None)
-            for field in ("pm", "direction", "temperature", "wind"):
+            for field in ("pm", "direction", "temperature", "wind", "humidity"):
                 source = "local_pm" if field == "pm" else "station_" + field
                 if old.get(source) != self.places[k].get(source):
                     if field == "pm":
                         state.pop("predictions", None)
                         state.pop("verification", None)
                     state.get("scores", {}).pop(field, None)
+                    state.pop("skill11", None)
+                    state.pop("lead11", None)
                     state.get("signal", {}).pop("pm_error" if field == "pm" else "wind_error", None)
                     for forecasts in state.get("issued", {}).values():
                         forecasts.pop(field, None)
+            if any(
+                old.get(x) != self.places[k].get(x)
+                for x in ("opening", "hvac", "indoor_pm", "purifier")
+            ):
+                state.pop("equipment11", None)
             if old.get("radius") != self.places[k].get("radius"):
                 state.pop("observed_hours", None)
             if old.get("indoor_limit") != self.places[k].get("indoor_limit"):
@@ -611,6 +621,10 @@ class Watch:
                                     other[3] = 0
                         if not waiting and entry[2] in self.places[key].get("phones", []):
                             desk.device_ack(self.desks[key], entry[2], t, e["time"])
+                        if not waiting and entry[2] in self.places[key].get("phones", []):
+                            e.setdefault("ack11", {})[
+                                str(self.places[key]["phones"].index(entry[2]) + 1)
+                            ] = t
                         e["status"] = "snooze" if waiting else "ack"
             if waiting:
                 self.states[key]["snoozed"] = t + self.places[key].get("snooze", 30) * 60
@@ -867,7 +881,17 @@ class Watch:
                 or snap["station_missing"]
                 or any(
                     p.get(k) and snap["particles"].get(k.removesuffix("_pm"), {}).get("value") is None
-                    for k in ("local_pm", "indoor_pm", "room2", "room3", "pm10_out", "pm10_in")
+                    for k in (
+                        "local_pm",
+                        "indoor_pm",
+                        "room2",
+                        "room3",
+                        "room4",
+                        "room5",
+                        "room6",
+                        "pm10_out",
+                        "pm10_in",
+                    )
                 )
                 else "limited"
                 if self.gaps or self.truncated
@@ -960,6 +984,10 @@ class Watch:
                         snap["same_unknown"],
                         dict(
                             weather=[snap.get(k) for k in ("temperature", "humidity", "gust", "rain")],
+                            groups=[
+                                [r["id"], r["score"], r["km"], r["count"]] for r in snap["ranked"][:8]
+                            ],
+                            equipment=snap.get("equipment", {}),
                             priority=snap["relevance"],
                             current=snap["wind_now"],
                             case=snap["ranked"][0]["id"] if snap["ranked"] else None,
@@ -1249,7 +1277,7 @@ class Watch:
                     passes = {
                         str(
                             (
-                                r[3],
+                                "combined" if policy.get("cross") else r[3],
                                 r[0] // 600,
                                 state.get("members", {}).get(
                                     sha256(str(r).encode()).hexdigest()[:16], str(r)
@@ -1401,6 +1429,14 @@ class Watch:
                                 )
                             if not lines:
                                 continue
+                            if (
+                                chosen.get("grade_lift")
+                                or chosen.get("source_mix")
+                                or chosen.get("deep_support")
+                            ):
+                                lines.append(
+                                    f"{snap.get('supported_pixels', 0)} supported pixels · {snap.get('support_pairs', 0)} hour pairs. Exposure unverified."
+                                )
                             remind = bool(
                                 p.get("remind")
                                 and (set(chosen) - {"briefing"} or len(lines) > len(chosen))

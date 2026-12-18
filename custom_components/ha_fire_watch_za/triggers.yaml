@@ -598,3 +598,153 @@ poor_coverage:
     place:
       selector:
         text:
+wind_flip:
+  fields:
+    place:
+      selector:
+        text:
+aloft_flip:
+  fields:
+    place:
+      selector:
+        text:
+thin_support:
+  fields:
+    place:
+      selector:
+        text:
+deep_support:
+  fields:
+    place:
+      selector:
+        text:
+source_mix:
+  fields:
+    place:
+      selector:
+        text:
+conflict_many:
+  fields:
+    place:
+      selector:
+        text:
+weak_mixing:
+  fields:
+    place:
+      selector:
+        text:
+wind_gap:
+  fields:
+    place:
+      selector:
+        text:
+pm_shift:
+  fields:
+    place:
+      selector:
+        text:
+grade_lift:
+  fields:
+    place:
+      selector:
+        text:
+group_night:
+  fields:
+    place:
+      selector:
+        text:
+case_return:
+  fields:
+    place:
+      selector:
+        text:
+frp_surge:
+  fields:
+    place:
+      selector:
+        text:
+wide_pass:
+  fields:
+    place:
+      selector:
+        text:
+high_density:
+  fields:
+    place:
+      selector:
+        text:
+unusual_cells:
+  fields:
+    place:
+      selector:
+        text:
+many_cases:
+  fields:
+    place:
+      selector:
+        text:
+late_watch:
+  fields:
+    place:
+      selector:
+        text:
+indoor_cluster:
+  fields:
+    place:
+      selector:
+        text:
+inside_only:
+  fields:
+    place:
+      selector:
+        text:
+indoor_jump:
+  fields:
+    place:
+      selector:
+        text:
+long_cycle:
+  fields:
+    place:
+      selector:
+        text:
+room_loss:
+  fields:
+    place:
+      selector:
+        text:
+humid_error:
+  fields:
+    place:
+      selector:
+        text:
+bias_watch:
+  fields:
+    place:
+      selector:
+        text:
+poor_model:
+  fields:
+    place:
+      selector:
+        text:
+sample_ready:
+  fields:
+    place:
+      selector:
+        text:
+capacity_watch:
+  fields:
+    place:
+      selector:
+        text:
+service_watch:
+  fields:
+    place:
+      selector:
+        text:
+multi_pending:
+  fields:
+    place:
+      selector:
+        text:

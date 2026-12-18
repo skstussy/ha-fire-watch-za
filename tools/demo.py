@@ -231,7 +231,7 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
-    from custom_components.ha_fire_watch_za import assessment, review, studio, watchdesk
+    from custom_components.ha_fire_watch_za import assessment, observatory, review, studio, watchdesk
     from custom_components.ha_fire_watch_za.insights import vertical
     from custom_components.ha_fire_watch_za.model import nearby
 
@@ -319,6 +319,8 @@ def sample():
                 strict=True,
             )
         }
+        s["equipment"] = {"opening": False, "hvac": True}
+        observatory.evaluate(p, d, s, states[p["id"]], t, items, lambda *_: None, lambda *_: None)
     return dict(
         demo=True,
         desks=desks,

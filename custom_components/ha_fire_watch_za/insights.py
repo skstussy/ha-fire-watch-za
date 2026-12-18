@@ -10,6 +10,12 @@ from .model import SAST, clock, quiet
 
 LEVELS = (("wind", "direction"), ("wind80", "dir80"), ("wind180", "dir180"))
 SMOKE = {
+    "thin_support",
+    "deep_support",
+    "grade_lift",
+    "conflict_many",
+    "source_mix",
+    "weak_mixing",
     "mixed_winds",
     "several_supported",
     "overlap_short",
@@ -79,10 +85,29 @@ def vertical(s):
 
 
 def particle_readings(hass, p, t):
-    return {k: measurement(hass.states.get(p[k]), t) for k in PARTICLES if p.get(k)}
+    readings = {k: measurement(hass.states.get(p[k]), t) for k in PARTICLES if p.get(k)}
+    environment = {}
+    for k in ("opening", "hvac"):
+        if p.get(k):
+            obj = hass.states.get(p[k])
+            value = obj.state if obj else None
+            if obj and k == "hvac" and p[k].startswith("climate."):
+                value = obj.attributes.get("hvac_action")
+            environment[k] = (
+                True
+                if value in ("on", "heating", "cooling", "fan", "drying")
+                else False
+                if value in ("off", "idle")
+                else None
+            )
+    if environment:
+        readings["_environment"] = environment
+    return readings
 
 
 def add_particles(s, readings, state, t):
+    readings = dict(readings)
+    s["equipment"] = readings.pop("_environment", {})
     s["particles"] = {}
     for k, reading in {
         **readings,

@@ -1,0 +1,22 @@
+blueprint:
+  name: Fire Watch ZA Â· Morning property briefing
+  description: Run a morning briefing at the selected time. Use your own notification schedule. Review observations with local authorities.
+  domain: automation
+  source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_morning.yaml
+  input:
+    when:
+      name: Briefing time
+      default: "07:00:00"
+      selector:
+        time: {}
+    response:
+      name: Morning property briefing actions
+      description: Choose the response explicitly. Integration quiet hours do not apply to separate automations.
+      selector:
+        action: {}
+triggers:
+  - trigger: time
+    at: !input when
+conditions: []
+actions: !input response
+mode: single

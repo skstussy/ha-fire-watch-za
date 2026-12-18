@@ -1,4 +1,4 @@
-"""Accelerated seven-day schedule. No wall-clock stability or device claims."""
+"""Accelerated fourteen-day schedule. No wall-clock stability or device claims."""
 
 import asyncio
 import json
@@ -39,13 +39,20 @@ async def main():
     ]
     entry = SimpleNamespace(
         options=dict(
-            history=True, forecast=True, places=points, firms=60, weather=180, air=720, statistics=True
+            history=True,
+            days=14,
+            forecast=True,
+            places=points,
+            firms=60,
+            weather=180,
+            air=720,
+            statistics=True,
         )
     )
     store = Memory()
     w = None
     outages = 0
-    for step in range(7 * 24 * 12):
+    for step in range(14 * 24 * 12):
         t = START + step * 300
         if step % 288 == 0:
             if w:
@@ -93,10 +100,10 @@ async def main():
             else:
                 assert s["ranked"]
     await w.save()
-    assert all(len(v) == 168 for v in w.archive.values())
+    assert all(len(v) == 336 for v in w.archive.values())
     assert all(len(v["samples9"]) <= 577 for v in w.states.values())
     print(
-        "2016 five-minute ticks, 40320 property evaluations, 6 restarts,",
+        "4032 five-minute ticks, 80640 property evaluations, 13 restarts,",
         outages,
         "interrupted ticks. Seconds",
         round(perf_counter() - begin, 2),

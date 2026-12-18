@@ -702,11 +702,14 @@ def test_blueprints_and_translation_contract():
 
     Loader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
     paths = list((ROOT / "blueprints" / "automation" / "skstussy").glob("*.yaml"))
-    assert len(paths) == 12
+    assert len(paths) == 20
     for path in paths:
         bp = yaml.load(path.read_text("utf8"), Loader=Loader)
         assert bp["blueprint"]["domain"] == "automation"
-        assert bp["triggers"][0]["entity_id"] in bp["blueprint"]["input"]
+        assert (
+            bp["triggers"][0]["at" if path.stem == "fire_watch_morning" else "entity_id"]
+            in bp["blueprint"]["input"]
+        )
         if path.stem == "fire_watch_purifier":
             assert bp["actions"][0]["action"] == "fan.turn_on"
             assert bp["actions"][0]["target"]["entity_id"] in bp["blueprint"]["input"]

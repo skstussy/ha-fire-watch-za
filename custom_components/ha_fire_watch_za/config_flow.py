@@ -46,6 +46,15 @@ def place_schema(hass, p):
     )
     form = {
         **{
+            vol.Optional(k, description={"suggested_value": p[k]} if p.get(k) else {}): selector(
+                {"entity": {"filter": [{"domain": domain} for domain in choices11]}}
+            )
+            for k, choices11 in {
+                "opening": ["binary_sensor"],
+                "hvac": ["fan", "climate", "switch"],
+            }.items()
+        },
+        **{
             vol.Optional(
                 field, description={"suggested_value": p[field]} if p.get(field) else {}
             ): selector(

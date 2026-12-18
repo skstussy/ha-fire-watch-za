@@ -241,6 +241,19 @@ def condition(rule, s):
             return None
         if not scheduled(rule, s["evaluated"]):
             return False
+    if rule.get("sector"):
+        heading = s.get("direction")
+        if heading is None or s.get("wind") is None:
+            return None
+        if s["wind"] < 5 or abs((heading - rule.get("bearing", 0) + 180) % 360 - 180) > rule.get(
+            "arc", 30
+        ):
+            return False
+    if rule.get("watch_only"):
+        if s.get("watch_distance") is None:
+            return None if set(SENSORS).intersection(s["failed"]) else False
+        if s["watch_distance"] > rule["km"]:
+            return False
     same = rule.get("same", False)
     if same and s.get("same_unknown"):
         return None
@@ -263,11 +276,17 @@ def condition(rule, s):
             weather.append(None if s.get(k) is None else s[k] >= limit)
     if weather:
         secondary = combine(weather, rule.get("weather_join"))
+        if rule.get("negate") and secondary is not None:
+            secondary = not secondary
+        if rule.get("complete") and (None in weather or None in checks):
+            return None
         return (
             secondary
             if not checks
             else combine([combine(checks, rule.get("join")), secondary], rule.get("outer_join"))
         )
+    if rule.get("complete") and None in checks:
+        return None
     return combine(checks, rule.get("join")) if checks else True
 
 
@@ -352,6 +371,8 @@ FIELDS = (
     "indoor",
     "pm",
     "wind",
+    "direction",
+    "watch_distance",
 )
 
 
