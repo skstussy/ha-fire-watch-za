@@ -1,8 +1,32 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 0.7.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 0.8.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 0.8.0
+
+Werk deur HACS by, herbegin Home Assistant en verfris elke blaaier. Geen nuwe dienssleutel is nodig nie. Die 20 afsonderlike kaarte sluit nou rookbewyse, ’n blootstellingstydlyn, belynde waarnemings en ’n herstelsentrum in.
+
+### Lees die rookbewyse
+
+Kies **Hersien bewyse**. Die sesuurbeoordeling vergelyk elke geskikte satellietpixel afsonderlik. Onvoldoende data beteken dat ’n vereiste bron of meting ontbreek. Beperkte steun beteken twee opeenvolgende ure van oppervlakbelyning. Matige steun vereis bykomende ooreenstemming op dieselfde hoër vlak. Sterk steun vereis ook huidige belyning, ’n verhoogde plaaslike buite-PM2.5-lesing en ’n streeksvoorspelling wat die ingestelde grens bereik. Teenstrydige wind word aangedui. Deeltjies kan ander bronne hê. Geen graad bevestig ’n brand, rookblootstelling of die einde van ’n brand nie.
+
+Skuif op die 48-uur-tydlyn om PM2.5, PM10, wind en menghoogte te vergelyk. Pyle wys windaf. Die tweede dag is ’n baie onsekere beplanningscenario. Vergelyk vorige metings, tussenliggende plekke en veranderings in oorvleuelende voorspellingsure. Die ventilasie-aanwyser is slegs ’n benadering. Geen rookpluim of aankomstyd word voorspel nie.
+
+### Kaart en geskiedenis
+
+Kies **Datalae** om digtheid, vertroue, windlesings, plaaslike sensors en gapings te ondersoek. Kies **Meet** en tik twee punte vir afstand en peiling. Sleep afdelings of gebruik die pyltjies. Stoor tot agt uitlegte per plek in hierdie blaaier en dra uitlegte met JSON oor. Die muurskerm kan tussen eiendomme wissel en op nuwe waarskuwings fokus.
+
+Kies afsonderlike waarnemings- en ontvangsklokke, stel elke spoed in of koppel die tydwysers. Onderbreek by gebeure, voeg notas by en voer ’n sessie uit. Die ondersoekruimte wys ’n tydlyn, verwante besluite, beskikbare toestande en ontbrekende bewyse. Koppel ondersoeke of laai ’n drukbare HTML-verslag af. Beskerm uitvoerlêers wat liggings en lesings bevat.
+
+Provinsiale tellings vergelyk satellietpixels oor dae, weke en maande. Volledige plaaslike SAST-dae vereis geldige monitering in al 24 uur. ’n Ongewone toename verg minstens vyf vroeëre pixels en ’n verdubbeling. Herhaalde oorgange en wolke kan vergelykings beïnvloed.
+
+### Reëls en herstel
+
+Die radius bly verpligtend. Kies EN of OF vir bykomende wind- en deeltjievoorwaardes. Vereis desgewenst wind en afstand vir dieselfde waarneming. Kies die duur en wagtyd vir elke reël. Simuleer, dupliseer of onderbreek dit. Uurlikse geskiedenis kan kort veranderings mis. Groepering van herhaalde oorgange en herkontrole van oorspronklike hitte ná stil ure is opsioneel.
+
+Daar is 75 visuele snellers en tot elf bykomende sensors. Die herstelsentrum toon reaksietye, publikasie-ouderdom, winddekking, mislukkings en beraamde kapasiteit. Kontroleer eenhede, toestemmings en verbindings voordat jy die indeks herbou. Die ontpersoonlikte aflaai laat koördinate, notas en foonname uit. Sien die [Engelse handleiding](MANUAL.md#using-v080) vir presiese drempels.
 
 ## Nuut in 0.7.1
 
@@ -62,7 +86,7 @@ Herbegin Home Assistant en herlaai die paneel op elke toestel. Die volgende gesk
 
 **Geskiedenis.** Volg ’n groep, spring na ’n plaaslike tyd of besluit en vergelyk twee datums op dieselfde tyd. Kleur die merkers volgens ouderdom of verander hul grootte volgens FRP. ’n Pixel se oppervlakte is benaderd. Die kaart gebruik die gestoorde uurlikse grense waar beskikbaar. Administrateurs kan notas byvoeg. Hou verslae met koördinate privaat. Die kalender tel individuele waarnemings. ’n Leë dag kan ontbrekende data beteken.
 
-**Paneel en beheer.** Kies die volledige paneel of 16 afsonderlike kaarte. Die muurskerm kan elke 45 sekondes wissel. Op die Home Assistant-toestel kan jy die radius, wagtyd, deeltjiedrempel, sensitiwiteit en kennisgewings verander. Kies ekstra stil ure en ’n rugsteunfoon per toestel. Stel een tot drie herinnerings en ’n vervaltyd van 60 tot 240 minute in. Oggend- en aandverslae kan tot weeksdae of veranderings beperk word.
+**Paneel en beheer.** Kies die volledige paneel of 20 afsonderlike kaarte. Die muurskerm kan elke 45 sekondes wissel. Op die Home Assistant-toestel kan jy die radius, wagtyd, deeltjiedrempel, sensitiwiteit en kennisgewings verander. Kies ekstra stil ure en ’n rugsteunfoon per toestel. Stel een tot drie herinnerings en ’n vervaltyd van 60 tot 240 minute in. Oggend- en aandverslae kan tot weeksdae of veranderings beperk word.
 
 **Gereedheid.** Soek ’n munisipaliteit onder Hulp. Stoor die kontrolelys, persoonlike kontakte, bymekaarkomplek en volgende toetsdatum in die plaaslike blaaier. Druk ’n afskrif vir vanlyn gebruik. Die laaste volledige kontrole onder Bronne kan verouderd wees. Ontkoppelde skerms ontvang geen nuwe lesings nie.
 
@@ -101,7 +125,7 @@ Kies plaaslike sensors vir wind en rukwinde in km/h, m/s, mph of knope, windrigt
 
 Kies fone en waarskuwings per plek. Gebruik **Waarskuwings** om alle gekose gebeurtenisse, slegs sones en rook, of geen gewone boodskappe per toestel te kies. ’n Toetsboodskap gaan steeds na die ingestelde fone. Stel die paneelpad, stiltetyd in Suid-Afrikaanse tyd, oggendverslag en herinnering in. ’n Aanvaarde versoek waarborg geen aflewering op ’n foon nie.
 
-Erkenning op ’n foon kanselleer daardie toestel se herinnering. Met gedeelde erkenning word die ander fone se herinnerings vir dieselfde rekord ook gekanselleer. Erkenning op die paneel kanselleer alle herinnerings vir die rekord. Die sluimeropsie onderbreek direkte boodskappe vir die plek. Outomatiserings bly onafhanklik. Kies Fire Watch ZA in die visuele outomatiseringsredigeerder. Daar is 60 snellers, insluitend ’n ontbrekende stasielesing, windverskil, plaaslike windbelyning, vinnige deeltjiestyging, hitte in ’n benoemde gebied en ’n naderende rooktydperk.
+Erkenning op ’n foon kanselleer daardie toestel se herinnering. Met gedeelde erkenning word die ander fone se herinnerings vir dieselfde rekord ook gekanselleer. Erkenning op die paneel kanselleer alle herinnerings vir die rekord. Die sluimeropsie onderbreek direkte boodskappe vir die plek. Outomatiserings bly onafhanklik. Kies Fire Watch ZA in die visuele outomatiseringsredigeerder. Daar is 75 snellers, insluitend ’n ontbrekende stasielesing, windverskil, plaaslike windbelyning, vinnige deeltjiestyging, hitte in ’n benoemde gebied en ’n naderende rooktydperk.
 
 Kies ’n besluit en speel dit weer af. Wissel tussen satelliettyd en eerste plaaslike ontvangs. Die besluitrekord toon die beskikbare reëls en voorspelling tydens die besluit. Ouer gebeure het geen terugwerkende rekord nie. Boekmerke geniet voorkeur binne die perk van 200 besluite en die bewaartyd. Vergelyk datums op gekoppelde kaarte en voer die uurlikse waardes as JSON uit.
 

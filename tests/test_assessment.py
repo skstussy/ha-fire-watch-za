@@ -165,3 +165,73 @@ def test_pause_and_resume_rule():
         assert not w.evaluate(NOW + 1200, set(), set(), {})[0]["home"]["rule_hits"]
     assert "phone" not in d.public_desk(settings, P, True)["rules"][0]
     assert "rules" not in d.public_desk(settings, P, False)
+
+
+@pytest.mark.parametrize("days,back", [(1, 7), (7, 7), (30, 30), (90, 90), (7, 357)])
+def test_seasonal_baselines_require_coverage(days, back):
+    today = (NOW + 7200) // 86400
+    state = {"observed_hours": {str(today - i): 2**24 - 1 for i in range(1, 365)}}
+    summary = {str(today - i): (12 if i <= days else 5) for i in range(1, 365)}
+    result = a.baselines(state, summary, NOW, True, 365)
+    row = next(r for r in result if r["back"] == back and r["days"] == days)
+    assert row["current"] == 12 * days and row["previous"] == 5 * days and row["unusual"]
+    state["observed_hours"][str(today - back - 1)] -= 1
+    assert row not in a.baselines(state, summary, NOW, True, 365)
+
+
+async def test_restore_rule_hold_after_restart():
+    w = watch()
+    r = d.save_rule(dict(device=0, km=10, pm=0, support=False, hold=10, repeat=0), P, w.desks["home"])
+    w.evaluate(NOW, set(), set(), {})
+    w.rows = [ROW]
+    w.evaluate(NOW + 300, set(), set(), {})
+    await w.save()
+    restored = watch(P, w.store.async_save.call_args.args[0])
+    for offset in (600, 900, 1200):
+        s, _ = restored.evaluate(NOW + offset, set(), set(), {})
+        assert s["home"]["rule_hits"] == ([r["id"]] if offset == 900 else [])
+
+
+@pytest.mark.parametrize("clear", [False, True])
+async def test_require_live_heat_after_quiet_hours(monkeypatch, clear):
+    from test_patch71 import scheduler, tick
+
+    w = scheduler(monkeypatch, start="13:00", end="15:00")
+    w.places["home"]["alerts"] = ["detection"]
+    w.desks["home"].update(rules=[], policy=dict(recheck=True))
+    w.rows = []
+    w.health["N20"].update(due=NOW, history=True)
+
+    async def fetch(*args):
+        w.health["N20"].update(ok=NOW + 300, due=NOW + 20000)
+        return [ROW]
+
+    w.client.fetch = fetch
+    await tick(w, 300)
+    if clear:
+        w.rows = [[NOW, -30, 24.96, *ROW[3:]]]
+    await tick(w, 3601)
+    assert w.hass.services.async_call.await_count == int(not clear)
+
+
+async def test_pass_consolidation(monkeypatch):
+    from test_patch71 import scheduler, tick
+
+    w = scheduler(monkeypatch, cooldown=10)
+    w.places["home"]["alerts"] = ["detection"]
+    w.desks["home"].update(rules=[], policy=dict(bundle=True))
+    w.rows = []
+    number = 0
+
+    async def fetch(*args):
+        nonlocal number
+        number += 1
+        return [[ROW[0], -30, 24.9 - number * 0.001, *ROW[3:]]]
+
+    w.client.fetch = fetch
+    for offset in (300, 1200):
+        w.health["N20"].update(due=NOW, history=True)
+        await tick(w, offset)
+    assert number == 2
+    assert w.hass.services.async_call.await_count == 1
+    assert any(x[2] == "same_pass" for x in w.journal[0]["decisions"])

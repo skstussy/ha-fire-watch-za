@@ -411,6 +411,10 @@ def test_intelligence_views(browser, width, lang):
         "nearest",
         "health",
         "history",
+        "sources",
+        "maintenance",
+        "outlook48",
+        "evidence",
     ],
 )
 def test_modules(browser, kind):
@@ -669,4 +673,95 @@ def test_expired_comparison_keeps_current_dates(browser):
     }""")
     assert result["before"] == result["after"]
     assert "unavailable" in result["warning"]
+    page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+def test_command_centre_operations(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 890}, reduced_motion="reduce")
+    page.set_default_timeout(4500)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator(".status8").first.wait_for()
+
+    def act(key):
+        page.evaluate("key=>document.querySelector('fire-watch-za').click(key)", key)
+        assert page.locator(".frame").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), key
+
+    assert page.locator(".facts8 .tile6").count() == 3
+    act("overlays8")
+    for k in ["confidence", "density", "mix", "particles", "gaps", "cases", "corridor"]:
+        page.locator("#layer8" + k).check()
+    act("measure8")
+    canvas = page.locator("canvas").first
+    box = canvas.bounding_box()
+    for f in (0.33, 0.61):
+        canvas.click(position={"x": box["width"] * f, "y": box["height"] * 0.49})
+    assert "km" in page.locator("#measurement8").inner_text()
+    act("measure8")
+    act("tab:8")
+    act("seek8:32")
+    assert "High uncertainty" in page.locator(".panel8").first.inner_text()
+    assert page.locator(".source8").count() >= 2
+    act("source8:1")
+    assert page.locator(".selected").is_visible()
+    act("close")
+    act("tab:3")
+    page.locator("#same8").check()
+    page.locator("#join8").select_option("any")
+    page.locator("#inside8").fill("6")
+    act("simulate7")
+    assert "No messages sent" in page.locator("#simulation7").inner_text()
+    act("tab:10")
+    assert page.locator(".province8").count() == 9
+    act("tab:4")
+    with page.expect_download() as result:
+        act("diagnostics8")
+    data = result.value.path().read_text()
+    assert all(
+        k not in data for k in ("latitude", "longitude", "mobile_app", "location", "home", "notes")
+    )
+    act("tab:7")
+    with page.expect_download() as report:
+        act("print8")
+    assert "NASA FIRMS" in report.value.path().read_text("utf8")
+    act("tab:1")
+    page.locator("#annotation8").fill("Test <img src=x>")
+    act("annotate8")
+    assert not page.locator(".studio8 img").count()
+    act("pause8")
+    page.locator("#basis81").select_option("7")
+    page.locator("#rate81").select_option("2")
+    assert page.evaluate(
+        "()=>document.querySelector('fire-watch-za').comparisonData.map(x=>x.time)"
+    ) == ["observed", "received"]
+    with page.expect_download() as session:
+        act("session8")
+    assert "annotations" in session.value.path().read_text("utf8")
+    act("tab:0")
+    act("preset8:mobile")
+    act("save8")
+    with page.expect_download() as layout:
+        act("export8")
+    page.locator("#import8").set_input_files(layout.value.path())
+    page.wait_for_timeout(100)
+    assert not errors
+    page.close()
+
+
+def test_pause_at_alert_and_cleanup(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    result = page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za");
+      c.click("tab:1"); c.click("pause8");
+      const t=c.data.now-1000;c.cursor=t-50;c.data.journal[0].time=t;
+      let step;window.setInterval=fn=>{step=fn;return 1};
+      c.click("play");step();
+      const paused=c.end===t&&!c.playing;
+      c.click("comparePlay7");
+      c.remove();return paused&&!c.timer7
+    }""")
+    assert result
     page.close()

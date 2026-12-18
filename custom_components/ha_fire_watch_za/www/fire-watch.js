@@ -1,3 +1,4 @@
+import { commandCentre } from "./command.js";
 import { horizon } from "./horizon.js";
 import { consoleViews } from "./desk.js";
 import { views } from "./views.js";
@@ -87,6 +88,7 @@ const tabs = [
   ["Places","pin"],["Activity","radar"],["Smoke","air"],["Fire danger","sun"],["Provinces","map"],["Drill","play"],["Air quality","air"],["Analytics","radar"],
 ];
 const names = {
+  "strong_support": "Wind and local particles support possible exposure", "conflicting_levels": "Conflicting wind evidence", "several_sources": "Several heat observations align with forecast wind", "lead_change": "Leading aligned observation changed", "later_window": "Forecast alignment moved later", "added_window": "New forecast alignment for tracked heat", "withdrawn_window": "Forecast alignment withdrawn for tracked heat", "low_mixing": "Three hours of low forecast ventilation", "wind_shear": "Surface and elevated wind directions diverge", "night_still": "Light winds forecast overnight", "indoor_outdoor": "Indoor and outdoor particle limits reached", "return_night": "Night observation at a recurring heat source", "delayed_pass": "Satellite observation arrived over three hours late", "coverage_drop": "Less than half of the wind outlook available", "storage_watch": "History reached ninety percent of capacity",
   "shallow": "Shallow mixing layer and light wind", "veer": "Forecast wind varies sharply", "ventilation": "Ventilation indicator increased", "later_alignment": "Day two wind alignment possible", "pm_error": "Large outdoor particle forecast difference", "wind_error": "Large station direction forecast difference", "sustained": "Sustained indoor particle elevation", "clearing": "Sustained indoor particle recovery", "room_gap": "Room particle levels differ", "unusual_time": "Recurring heat at an unusual hour",
   ...{"earlier":"Exposure window moved earlier","extended":"Exposure window extended","corroborated":"Multiple satellites observed nearby heat","case_created":"Investigation created","case_updated":"Investigation updated","pm_split":"Indoor and outdoor PM2.5 diverged","purifier_drop":"Indoor PM2.5 declined while purifier ran","source_change":"Recurring source changed","delivery_failed":"Notification service failed","test_due":"Device test overdue","aligned_rise":"Particles rose during wind alignment","rule_match":"Saved notification rule matched"},
   ...{"multilevel":"Multiple wind levels aligned","aloft":"Elevated wind changed","stronger":"Wind alignment strengthened","ended":"Forecast alignment ended","pass_seen":"New satellite pass observed","returned":"Nearby heat reappeared","power_jump":"Higher pixel FRP","buffer":"Heat inside property buffer","multiple":"New heat near multiple places","indoor_rise":"Indoor PM2.5 rising rapidly","coarse":"Outdoor PM10 elevated","dry_period":"Personal dry period reached","degraded":"Monitoring coverage degraded","integrity":"History integrity problem","recovered":"All configured sources recovered"},
@@ -751,8 +753,9 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   }
   compareDays(){
     const options=Array.from({length:this.retention+1},(_,i)=>date(this.data.now-86400*i).slice(0,10));
-    const col=this.received?7:0,loc=this.place.location;
+    const loc=this.place.location;
     const data=[0,1].map(i=>{
+      const col=this.col8(i);
       const selected=options.includes(this["date"+i])?this["date"+i]:options[i];
       const samples=(this.data.archive?.[this.place.id]||[]).filter(h=>date(h[0]).startsWith(selected));
       const bins=Array.from({length:24},(_,hour)=>{
@@ -768,7 +771,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       }
       return {selected,bins,points}
     });
-    this.comparePoints=data.map(x=>x.points);this.comparisonData=data.map(({selected,bins})=>({date:selected,time:this.received?"received":"observed",bins}));
+    this.comparePoints=data.map(x=>x.points);this.comparisonData=data.map(({selected,bins},index)=>({date:selected,time:this.col8(index)?"received":"observed",bins}));
     const max=Math.max(1,...data.flatMap(x=>x.bins.map(b=>b.count)));
     const scale=this.compareScale||1;
     return `<section class="card pad">${title("Compare dates","clock",btn("compareExport",null,"Export comparison","ghost","JSON"))}
@@ -899,12 +902,12 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     if(!n||n.rows!==d.rows||n.hour!==Math.floor(d.now/3600)){
       const provinces=new Map();
       for(const [name,coords] of outlines){
-        if(!provinces.has(name))provinces.set(name,{name,count:0,prior:0,peak:null,rings:[]});
+        if(!provinces.has(name))provinces.set(name,{name,count:0,prior:0,peak:null,rings:[],trend:Array(60).fill(0)});
         const xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
         provinces.get(name).rings.push([Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys),coords]);
       }
       for(const [t,y,x,,,,,,power] of d.rows){
-        if(t<=d.now-172800||t>d.now)continue;
+        if(t<=d.now-60*86400||t>d.now)continue;
         for(const p of provinces.values()){
           let inArea=false;
           for(const [left,right,bottom,top,ring] of p.rings){
@@ -914,7 +917,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
               if((b>y)!==(e>y)&&x<(c-a)*(y-b)/(e-b)+a)inArea=!inArea;
             }
           }
-          if(inArea){if(t<=d.now-86400){p.prior++;break}p.count++;if(power!=null)p.peak=Math.max(p.peak||0,power);break}
+          if(inArea){p.trend[Math.floor((d.now-t)/86400)]++;if(t<=d.now-172800)break;if(t<=d.now-86400){p.prior++;break}p.count++;if(power!=null)p.peak=Math.max(p.peak||0,power);break}
         }
       }
       this.nationalRows={rows:d.rows,hour:Math.floor(d.now/3600),values:[...provinces.values()].sort((a,b)=>b.count-a.count)};
@@ -1238,7 +1241,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   }
 }
 
-class FireWatch extends horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
+class FireWatch extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1279,10 +1282,12 @@ class Editor extends HTMLElement {
     this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
-    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"]])}
+    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>
+  ${menu("interval8","Wall rotation",[["","Default · 45 s"],...["15","30","45","60","120","300"].map(s=>[s,s+" s"])])}
+  <label>Focus on new wall alerts<input type="checkbox" name="focus8" ${c.focus8?"checked":""}></label>
   <label>Compact header<input type="checkbox" name="compact" ${c.compact?"checked":""}></label>
   ${menu("layout","Layout",[["command","Command Centre"],["mobile","Mobile Watch"],["wall","Wall Display"]])}
   <label>High contrast<input type="checkbox" name="contrast" ${c.contrast?"checked":""}></label><label>Remember map view on this browser<input type="checkbox" name="remember" ${c.remember?"checked":""}></label>
@@ -1310,7 +1315,7 @@ if (!customElements.get("fire-watch-za")) {
   customElements.define("fire-watch-za", FireWatch);
   customElements.define("fire-watch-za-editor", Editor);
   window.customCards = window.customCards || [];
-  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history","corridor","accuracy","comparison"]){
+  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history","corridor","accuracy","comparison","evidence","outlook48","sources","maintenance"]){
     const type="fire-watch-za-"+widget;
     class MiniView extends FireWatch {
       static getStubConfig(){return {widget,theme:"auto",range:24}}

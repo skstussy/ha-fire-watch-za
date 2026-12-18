@@ -185,7 +185,7 @@ def cell(r):
     return f"{r[1]:.2f},{r[2]:.2f}"
 
 
-def recurrence(s, items, desk, fresh):
+def recurrence(s, items, desk, fresh, now=None):
     changed = False
     by_cell = {cell(h["point"]): h for h in s["hotspots"]}
     for key, h in by_cell.items():
@@ -202,6 +202,13 @@ def recurrence(s, items, desk, fresh):
                 h["maximum"] = max(h.get("maximum", power(r)), power(r))
             if tuple(r[:4]) in fresh and horizon.unusual(h, r):
                 h["unusual"] = True
+            span = (now or items[0][0][0]) - r[0]
+            if 0 <= span < 14 * DAY:
+                bucket = "recent7" if span < 7 * DAY else "prior7"
+                h[bucket] = h.get(bucket, 0) + 1
+            if h.get("_last") is not None:
+                h["returnDays"] = round((r[0] - h["_last"]) / DAY, 1)
+            h["_last"] = r[0]
             when = datetime.fromtimestamp(r[0], SAST)
             h["weekday"][when.weekday()] += 1
             h["hours"][when.hour] += 1
@@ -214,6 +221,8 @@ def recurrence(s, items, desk, fresh):
                 changed = True
             if power(r) is not None and tuple(r[:4]) not in fresh:
                 h["baseline"] = max(baseline or 0, power(r))
+    for h in by_cell.values():
+        h.pop("_last", None)
     return changed
 
 
@@ -371,7 +380,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     s["pairs"] = corroboration([a for a in live if t - a[0][0] <= 21600], p, fresh)
     if any(pair["fresh"] for pair in s["pairs"]):
         emit("corroborated")
-    if recurrence(s, items, desk, fresh):
+    if recurrence(s, items, desk, fresh, t):
         emit("source_change")
     horizon.assess(p, s, state, t, days, edge, emit)
     for ident, case in list(desk.get("collections", {}).items()):

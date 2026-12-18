@@ -129,10 +129,11 @@ export class Atlas {
       this.points.delete(e.pointerId);
       if (drag) return;
       const box = el.getBoundingClientRect();
-      if(this.card.drawing){
+      if(this.card.drawing||this.card.measure8){
         const scale=256*2**this.z;
         const lon=(this.x+(e.clientX-box.left-box.width/2)/scale-.5)*360;
         const lat=Math.atan(Math.sinh(2*Math.PI*(.5-this.y-(e.clientY-box.top-box.height/2)/scale)))/DEG;
+        if(this.card.measure8){this.card.measurePoint8(lon,lat);return}
         if(this.card.drawing.length<64)this.card.drawing.push([+lon.toFixed(6),+lat.toFixed(6)]);
         this.card.render();return;
       }
@@ -397,6 +398,7 @@ export class Atlas {
       }
       ctx.restore();
     }
+    card.paint8?.({ctx,X,Y,circle,line,label,w,h});
     const groups = new Map(),
       size = 36;
     for (const row of card.visible) {
@@ -458,6 +460,7 @@ export class Atlas {
             1.6,
           );
       }
+      if(card.layers8?.confidence)label(["L","N","H"][level],x+rad+7,y-6,"#fff",11);
       ctx.restore();
     }
     if (L.places)

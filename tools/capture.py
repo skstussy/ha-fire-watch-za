@@ -24,8 +24,10 @@ def main():
             page.locator("fire-watch-za").screenshot(path=ROOT / "docs" / (name + ".png"))
 
         shot("dashboard")
+        page.screenshot(path=ROOT / "docs" / "command.png")
         page.evaluate("document.querySelector('fire-watch-za').setConfig({theme:'night'})")
         page.locator('[data-do="hour6:24"]').first.click()
+        page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path=ROOT / "docs" / "night.png")
         page.evaluate("document.querySelector('fire-watch-za').setConfig({theme:'dark'})")
         page.locator('[data-do="hour6:0"]').first.click()
@@ -42,7 +44,10 @@ def main():
         ]:
             page.locator(f'nav [data-do="tab:{index}"]').click()
             shot(name)
-        page.locator('[data-do="tab:0"]').click()
+            if name == "smoke":
+                page.evaluate("window.scrollTo(0,0)")
+                page.screenshot(path=ROOT / "docs" / "exposure.png")
+        page.locator('nav [data-do="tab:0"]').click()
         page.locator('[data-do="national"]').click()
         shot("national")
         page.locator('[data-do="fit"]').first.click()
@@ -55,7 +60,7 @@ def main():
         shot("alerts")
         page.locator('[data-do="replay:sample"]').click()
         shot("reconstruction")
-        page.locator('[data-do="tab:0"]').click()
+        page.locator('nav [data-do="tab:0"]').click()
         page.set_viewport_size({"width": 396, "height": 850})
         page.locator('[data-do="fit"]').first.click()
         shot("mobile")

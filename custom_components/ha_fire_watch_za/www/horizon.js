@@ -5,7 +5,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
  const panel=(label,icon,content)=>`<section class="card pad panel7">${title(label,icon)}${content}</section>`;
  const list=(id,label,values,selected)=>`<label>${label}<select id="${id}">${values.map(([k,v])=>`<option value="${esc(k)}" ${k===selected?"selected":""}>${esc(v)}</option>`).join("")}</select></label>`;
  const labels={hero:"Wind profile",summary:"Live metrics",brief:"Briefing",board:"Map and observations",places:"Property comparison"};
- const conditions={accepted:"Accepted by notify service",failed:"Service failed for one or more devices",quiet:"Delayed by location quiet hours",expired:"No continuing match after quiet hours",snooze:"Location snoozed",cooldown:"Within cooldown",filtered:"Device or event policy excluded",recorded:"Recorded without direct push",selected:"Selected for delivery",pending:"Awaiting service result",matched:"Matched recipient policy",device_hours:"Device quiet hours",disabled:"Device off",cancelled:"Reminder cancelled by current conditions or policy",escalated:"Backup requested",reminder:"Still relevant and unacknowledged"};
+ const conditions={same_pass:"Repeat pixels consolidated",expired_heat:"Original heat no longer eligible",accepted:"Accepted by notify service",failed:"Service failed for one or more devices",quiet:"Delayed by location quiet hours",expired:"No continuing match after quiet hours",snooze:"Location snoozed",cooldown:"Within cooldown",filtered:"Device or event policy excluded",recorded:"Recorded without direct push",selected:"Selected for delivery",pending:"Awaiting service result",matched:"Matched recipient policy",device_hours:"Device quiet hours",disabled:"Device off",cancelled:"Reminder cancelled by current conditions or policy",escalated:"Backup requested",reminder:"Still relevant and unacknowledged"};
  return class extends Base{
    get scheme7(){return this.saved.scheme||this.config.theme||"auto"}
    get layout7(){const allowed=Object.keys(labels),stored=this.saved.sections||[];
@@ -113,7 +113,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
    deliveryEditor(){
      return super.deliveryEditor()+panel("Decision history","bell",this.entries.slice(0,30).map(e=>`<details class="fold6"><summary>${stamp(e.time)} · ${esc(conditions[e.status]||e.status)}</summary>
        <p>${esc(Object.keys(e.events||{}).map(k=>names[k]||k).join(" · "))}</p>
-       ${(e.decisions||[]).map(([t,n,why])=>`<p>${tm(t)} · Device ${n} · ${esc(conditions[why]||why)}</p>`).join("")}
+       ${(e.decisions||[]).map(([t,n,why])=>`<p>${tm(t)} · ${n?"Device "+n:"Location"} · ${esc(conditions[why]||why)}</p>`).join("")}
        ${(e.attempts||[]).map(([n,ok])=>`<p>Device ${n} · ${ok?"Service accepted":"Failed"}</p>`).join("")}</details>`).join("")||"No recent decisions")
    }
    simulate7(){
@@ -153,7 +153,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
        const m=this.minutes7[i],input=this.root.getElementById("minute7"+i);
        if(!input)return;
        input.value=m;input.previousElementSibling.textContent=this.clock7(m);
-       atlas.card.visible=this.comparePoints[i].filter(r=>Math.floor((r[this.received?7:0]+7200)%86400/60)<=m);
+       atlas.card.visible=this.comparePoints[i].filter(r=>Math.floor((r[this.col8(i)]+7200)%86400/60)<=m);
        atlas.draw()
      })
    }
@@ -225,7 +225,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
          const start=performance.now(),initial=[...this.minutes7];
          const play=t=>{
            if(!this.past||!this.isConnected){this.stop7();return}
-           this.minutes7=initial.map(m=>Math.min(1439,m+Math.floor((t-start)/16)));
+           this.minutes7=initial.map((m,i)=>Math.min(1439,m+Math.floor((t-start)*this.rate8(i)/16)));
            this.draw7();
            if(Math.min(...this.minutes7)<1439)this.timer7=requestAnimationFrame(play);
            else{this.stop7();this.render()}
@@ -234,7 +234,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
        }
      }
      if(a==="saveCompare7"){
-       this.saveLocal({comparisons:[{dates:this.comparisonData.map(v=>v.date),minutes:this.minutes7||[1439,1439],received:!!this.received},...(this.saved.comparisons||[])].slice(0,6)})
+       this.saveLocal({comparisons:[{dates:this.comparisonData.map(v=>v.date),minutes:this.minutes7||[1439,1439],received:!!this.received,columns:this.columns8,rates:this.rates8},...(this.saved.comparisons||[])].slice(0,6)})
      }
      if(a==="restore7"){
        this.stop7();const v=this.saved.comparisons[+b];
@@ -243,7 +243,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
          this.message=this.isAf?"Gestoorde datums is nie meer beskikbaar nie":"Saved comparison unavailable · dates outside retention";
          this.render();return true
        }
-       [this.date0,this.date1]=v.dates;this.received=v.received;this.sync=false;this.minutes7=v.minutes
+       [this.date0,this.date1]=v.dates;this.received=v.received;this.columns8=v.columns;this.rates8=v.rates;this.sync=false;this.minutes7=v.minutes
      }
      this.render();return true
    }

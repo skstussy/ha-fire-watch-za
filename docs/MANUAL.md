@@ -1,8 +1,76 @@
 # Fire Watch ZA · User manual
 
-**Version 0.7.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 0.8.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v0.8.0
+
+Update through HACS or install the v0.8.0 ZIP, restart Home Assistant and refresh each dashboard client. Keep a backup before upgrading. Existing settings and recorded observations carry over. Historical fields introduced here stay blank on older samples. Additional cards and alert categories are optional.
+
+### Read the smoke assessment
+
+Select **Review evidence** on Monitor. The summary ranks eligible satellite pixels by wind agreement, then alignment start and distance. Two pixels may describe the same heat source. The count covers qualified observations in the next six forecast hours, and the list shows up to 32. Select a row to locate the original observation.
+
+| Label | Evidence at this property |
+| --- | --- |
+| Insufficient data | A satellite feed or required input is unavailable, or the six-hour wind series is incomplete |
+| No alignment | No qualifying wind pair for the available observations |
+| Limited support | Two consecutive matching surface hours without matching upper-level support |
+| Moderate support | At least one upper level agrees for the same two hours, with no detected wind conflict for that pair |
+| Strong support | Moderate evidence with current alignment, local outdoor PM2.5 at or above the local limit and a six-hour regional forecast peak at or above its limit |
+| Conflicting evidence | The best available match has conflicting elevated winds or a current station disagreement |
+
+These are evidence categories. No percentage probability is implied. Check the age of the pixel, the times and whether multiple pixels disagree. The leading pair can differ from the nearest observation used for the original possible-smoke alert. Ambient particles may have unrelated sources. Local and regional thresholds are personal settings. A rising particle level indoors does not identify a fire.
+
+Intermediate winds, mixing conditions and indoor readings provide separate context. For privacy, the card only compares locations visible to that Home Assistant user. A conflicting intermediate wind is flagged in the assessment. These user-specific samples never change the shared alert category. The optional requirement for measured outdoor particles still gates the original smoke match.
+
+![Forecast and local evidence](exposure.png)
+
+**Exposure timeline** plots regional PM2.5 and PM10, wind speed and mixing height for the next 48 hours. Move the slider or select a column to inspect an hour and its SAST time. Arrows point downwind every three hours. The second half is more uncertain. Missing inputs leave gaps. See the previous 24 hourly measurements below. Independent chart scales highlight changes within each series.
+
+**Dispersion indicators** show the greatest angular difference between surface and available elevated winds with both speeds at least 5 km/h. Light night wind counts forecast hours below 5 km/h between 18:00 and 06:00 SAST. Low ventilation uses a surface-speed and mixing-height product below 1,000 m²/s. These are screening heuristics and do not model a smoke plume.
+
+**Forecast revisions** compares common, covered hours in successive first-day snapshots for up to 64 eligible recent observations. The panel retains the last 32 changes within 24 hours and distinguishes changes in wind support, timing and window count. No update is inferred when a pixel simply leaves eligibility. A withdrawn match says nothing about incident resolution.
+
+### Map, layouts and wall displays
+
+Open **Data layers** below the map to toggle pixel density, confidence letters, intermediate wind samples, atmosphere, local outdoor sensors, investigation timestamps and coverage status. Density squares indicate points per screen cell at the current zoom. The dashed corridor connects observations and saved places for comparison. It is not a verified path. In playback, mixing height and PM2.5 use the archived hour when available. Coverage describes monitoring availability, not cloud-free satellite visibility.
+
+Choose **Measure** and select two map points. The result shows straight-line distance in kilometres and initial bearing clockwise from north. A third tap starts another measurement. Select **Finish measuring** to resume marker selection.
+
+Under **Customize dashboard**, drag a section or use its arrow buttons. Use a desktop, mobile or wall preset. Save up to eight layouts per property in this browser. Export and import JSON files containing the section order, sizes and theme only. On mobile, slide through property cards and scroll the selected observation sheet for details. Use the card editor to rotate wall views every 15, 30, 45, 60, 120 or 300 seconds. At the end of a cycle the next property opens. Optional alert focus shows a recent relevant decision, then returns to the overview. Check visible banners before treating the display as current.
+
+### Historical Playback 4.0 and investigations
+
+In **History**, select acquisition or receipt independently for each comparison date. Choose separate playback speeds or link the two cursors. Linked playback follows the first speed. A smooth cursor moves between overlapping time windows. Observations always retain their recorded positions and timestamps. Reduced motion disables the interpolated cursor. Choose **Fullscreen replay** on supported devices and **Pause at events** to stop at an alert decision or annotation on the main timeline.
+
+Use **Add note** at the current position. Up to 50 annotations are stored in this browser within retention. **Export session** downloads JSON including coordinates, frames, selected comparisons, decisions and notes. The offline replay remains available separately. Keep these files private.
+
+**Activity → Investigation workspace** shows a chronological list of passes, saved hourly conditions, missing samples, notes and alert decisions. Administrators can link another investigation in this browser. **Printable report** downloads a standalone HTML document. Open it locally and use Print or Save as PDF. Personal classifications and linked records cannot confirm a fire. Recurring cells display peak and minimum observed radiative power, night pixels, recent frequency and the interval between recent observations.
+
+**Analytics** compares loaded counts and reports incomplete coverage. With daily statistics enabled, complete SAST days accumulate from this version onward. A day qualifies only if all 24 hours have a successful monitoring sample with no known satellite outage, truncation or storage gap. Compare yesterday against seven days earlier, adjacent weeks and adjacent 30-day periods. Extended annual statistics also support adjacent 90-day periods and a week roughly one year earlier. The unusual increase flag requires a previous count of at least five and a doubling. This is an activity comparison, not a change in confirmed fire numbers.
+
+**Provinces** compares observed pixel counts for the previous day, week and month against the preceding equal periods, using loaded history. Select a province to open the map. Partial days, cloud, repeated passes and incomplete history can bias totals. Weather readings represent individual saved places. Use the dated GWIS map for broader fire-weather context.
+
+### Build and audit notification rules
+
+1. In **Alerts**, select a device and a radius. Eligible heat inside the selected distance is always required.
+2. Add optional multi-level wind, outdoor or indoor particle conditions. Select AND for all additional conditions or OR for any. Zero disables a particle condition. With no additional conditions the rule is distance-only.
+3. **Require distance and wind on the same observation** needs multi-level support enabled. It makes a supported observation within the selected radius mandatory, independent of the particle operator. Otherwise separate observations may satisfy distance and wind.
+4. Choose a hold of 0–180 minutes, a cooldown of 1–1,440 minutes and a reminder of 0–55 minutes. An interruption longer than ten minutes or missing required evidence resets a pending hold. The initial positive reading establishes a baseline for ordinary transition rules.
+5. Select **Simulate rule** to inspect archived results before saving. The simulation uses hourly samples and current settings. It cannot reproduce transitions inside an hour or actual device delivery. Older frames may lack evidence. **Duplicate** fills the form for editing. Change at least one field before saving. **Pause** temporarily excludes a rule.
+6. Under **Notification policy**, opt into grouping ordinary detection pushes from the same instrument, ten-minute pass and investigation after an accepted notification. Closer observations remain eligible. The second option requires original heat evidence to remain eligible before sending a location quiet-hour heat summary. Native events remain independent.
+
+Select stronger evidence, local particle or changed forecast alerts in the location settings when wanted. The decision history distinguishes cooldown, quiet hours, filtered recipients, pass consolidation, expired observations, reminders, escalations and service outcomes. A service response cannot prove handset receipt.
+
+### Entities, triggers and recovery
+
+The 20 standalone cards include four additions for smoke evidence, exposure timeline, aligned observations and recovery. Up to eleven additional sensors expose the evidence category, aligned pixel count, next supported time, aligned minutes, ventilation, indoor elevation duration, outdoor PM2.5 error trend, investigation count, 48-hour wind coverage, notification health and monitoring health. The error trend compares the last three absolute errors with the three before them using a 1 µg/m³ mean difference. Availability depends on forecast and sensor configuration.
+
+The 15 new visual triggers bring the total to 75. They cover strong evidence, conflicting winds, multiple aligned pixels, lead changes, later or added or withdrawn windows, three low-ventilation hours, directional shear of at least 60°, forecast light night wind, both indoor and outdoor limits reached, recurring night heat, acquisition-to-receipt lag over three hours, wind coverage below half and storage reaching 90%. Alerts are subject to normal cooldown and availability.
+
+**Sources → Recovery centre** shows up to 24 recent request durations per provider, publication age where available, wind coverage, known history gaps and recorded delivery failures. Time to capacity is a rough estimate based on loaded data spanning at least two days, without future expiry. Recheck sensor units, provider delays, configuration and permissions. Use the spatial index rebuild and comparison reset controls only for their stated purposes. **Download redacted diagnostics** omits exact locations, observation rows, notes and phone names. Review exports before sharing.
 
 ## Using v0.7.1
 
@@ -25,7 +93,7 @@ Mixing height is model boundary-layer height. The ventilation proxy multiplies t
 ### Compare properties, evidence and time
 
 - **Monitor → Customize dashboard** changes theme and section order, size and visibility per property in this browser. Reset layout restores the defaults. Try Ember Dark, Satellite Night or Daylight. Use the phone dock or swipe horizontally outside the map and controls. The map fullscreen control exposes a collapsible conditions panel on supported browsers. If fullscreen is unavailable, expand the card.
-- **Places** compares current counts, proximity, local particles, monitoring status and two-day outlooks. Add this comparison to Monitor or choose one of the three new cards, **Property comparison**, **Wind corridor** and **Forecast accuracy**. There are 16 standalone choices.
+- **Places** compares current counts, proximity, local particles, monitoring status and two-day outlooks. Add this comparison to Monitor or choose one of the three new cards, **Property comparison**, **Wind corridor** and **Forecast accuracy**. There are 20 standalone choices.
 - **History** compares two dates with independent minute sliders. Each map includes observations up to that day's cursor. Link cursors, play both, or select a recorded decision. The last six saved comparisons keep dates, time basis and cursor positions in this browser. They rely on retained data. Playback sends nothing.
 - **Activity → Evidence collections** lets administrators merge two sets of passes or split before a chosen pass. A merge deduplicates matching evidence. Up to 20 private copies of at most 192 observations each follow history expiry. Classification, archive and restore affect the review list only. Original groups stay visible. A personal category never verifies a fire. On the map, review raw satellite confidence, age, missing coverage and whether a nearby pair is displayed separately.
 - **Analytics** compares the last seven days with seven earlier rolling weeks and groups loaded observations by southern hemisphere season. December belongs to the following summer year. **Provinces** ranks observed pixels for the last 24 hours against the prior 24 hours when loaded. Periods may be partial. Repeated passes, clouds, truncation and missing sources affect comparisons. Recurring heat at a new hour merits review when at least five earlier pixels in the same rounded cell fall outside that hour and both adjacent SAST hours.
@@ -59,7 +127,7 @@ Most signals need an earlier negative sample before a transition. Missing data d
 
 After a sensor change the affected live means and trends start over. A pending visual rule is rechecked after location quiet hours and only sent to its selected eligible phone if it still matches. Muting a map point leaves other schedules and digests intact. Closer and repeated reminders require the associated detection to remain eligible. New satellite pairs take priority over earlier results in the 40-pair list.
 
-Update through HACS or install the v0.7.1 ZIP. Back up Home Assistant first. Restart and reload the dashboard on each client. Existing locations, history, acknowledgements, mutes and notes carry over from v0.6.1. New settings use defaults. Older hourly samples have no retroactive rule evidence. Optional features need no additional service accounts.
+Update through HACS or install the v0.8.0 ZIP. Back up Home Assistant first. Restart and reload the dashboard on each client. Existing locations, history, acknowledgements, mutes and notes carry over from v0.6.1. New settings use defaults. Older hourly samples have no retroactive rule evidence. Optional features need no additional service accounts.
 
 ### Read the wind outlook
 
@@ -109,7 +177,7 @@ Under **Help**, create named household plans with a review date, contact verific
 
 Read-only users see only locations for which the monitoring sensors and configured household input entities pass Home Assistant read checks. Administrative changes require an administrator. The national satellite catalogue remains shared. Property names and boundaries are visible for permitted locations.
 
-Six additional card options complement the original seven and the three v0.7.0 cards. Choose **Status strip**, **Wind compass**, **Smoke exposure outlook**, **Nearest detection**, **Provider health** or **Mini fire history**. The small cards can open the full dashboard. The 60 visual triggers include twelve new events for forecast changes, investigation activity, paired satellite observations, particles, purifier trends, recurring sources, service failures, test reminders and rule matches.
+Six additional card options complement the original seven and the three v0.7.0 cards. Choose **Status strip**, **Wind compass**, **Smoke exposure outlook**, **Nearest detection**, **Provider health** or **Mini fire history**. The small cards can open the full dashboard. The 75 visual triggers include twelve new events for forecast changes, investigation activity, paired satellite observations, particles, purifier trends, recurring sources, service failures, test reminders and rule matches.
 
 ## Using v0.5.0 and v0.5.1
 
@@ -142,7 +210,7 @@ Use **Configure → Edit a location** to choose local PM2.5 and PM10 sensors, in
 
 Use the visual editor to choose the full dashboard or Overview, Map, Smoke, Weather, Properties, Air quality or Timeline. Each is also available separately in the card picker. Open the full dashboard from a small card and use its back button to return. The editor offers compact, map-first and large-map layouts. Wall Display can rotate through views every 45 seconds. Interaction and replay pause rotation.
 
-On a monitored device in Home Assistant, switches control direct pushes, smoke pushes, morning and evening briefings and shared acknowledgement. Selectors choose detection sensitivity and the delivery profile. Numbers control radius, regional PM2.5 threshold and cooldown. Shrinking a radius requires saved boundaries and rings to fit. Buttons request a due check, test delivery, clear mutes and acknowledge a decision. The event entity and 60 visual triggers support your own automations. Changing phone delivery does not disable monitoring or independent automations.
+On a monitored device in Home Assistant, switches control direct pushes, smoke pushes, morning and evening briefings and shared acknowledgement. Selectors choose detection sensitivity and the delivery profile. Numbers control radius, regional PM2.5 threshold and cooldown. Shrinking a radius requires saved boundaries and rings to fit. Buttons request a due check, test delivery, clear mutes and acknowledge a decision. The event entity and 75 visual triggers support your own automations. Changing phone delivery does not disable monitoring or independent automations.
 
 **Alerts → Device policies** adds quiet hours per device. Use identical start and end times to disable this extra rule. A backup phone can receive the final reminder subject to delivery rules. Enable shared acknowledgement to cancel other pending reminders for the same record. Evening summaries have a separate schedule. Weekday-only and change-only filters apply to both briefings.
 
@@ -158,7 +226,7 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 ### From the local ZIP
 
-1. Extract `ha-fire-watch-za-0.7.1.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+1. Extract `ha-fire-watch-za-0.8.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
@@ -257,13 +325,13 @@ Choose Afrikaans in Home Assistant for translated setup, entity and trigger labe
 
 Import a blueprint, select the matching Fire Watch ZA binary sensor, then choose actions and save. Each blueprint reacts to a change from off to on. Startup and unavailable states do not count as a rising edge. Automation conditions, notification recipients and quiet hours are your own choices. An action that affects equipment needs suitable safeguards and manual overrides.
 
-- [Indoor purifier · turns on your selected recirculating purifier](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_purifier.yaml)
-- [Ventilation review · creates a persistent notification only](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_ventilation.yaml)
-- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
-- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
-- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
-- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
-- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.7.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
+- [Indoor purifier · turns on your selected recirculating purifier](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_purifier.yaml)
+- [Ventilation review · creates a persistent notification only](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_ventilation.yaml)
+- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
+- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
+- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
+- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
+- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv0.8.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
 
 The manual ZIP includes the same files under `blueprints/automation/skstussy`. The integration works without importing them.
 

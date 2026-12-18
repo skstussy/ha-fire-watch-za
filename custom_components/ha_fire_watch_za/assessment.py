@@ -244,3 +244,33 @@ def duration(rule, value, prev, t):
         start = t
     prev[timer] = [start, t]
     return t - start >= rule["hold"] * 60
+
+
+def baselines(state, summary, t, complete, limit):
+    """Gate daily and seasonal changes on 24 successful hourly snapshots per SAST day."""
+    day, slot = divmod((t + 7200) // 3600, 24)
+    covered = {k: v for k, v in state.get("observed_hours", {}).items() if day - limit < int(k) <= day}
+    if complete:
+        covered[str(day)] = covered.get(str(day), 0) | (1 << slot)
+    state["observed_hours"] = covered
+
+    def total(last, n):
+        keys = [str(last - i) for i in range(1, n + 1)]
+        if any(covered.get(k) != 2**24 - 1 for k in keys):
+            return None
+        return sum(summary.get(k, 0) for k in keys)
+
+    result = []
+    for size, back in ((1, 7), (7, 7), (30, 30), (90, 90), (7, 357)):
+        current, prior = total(day, size), total(day - back, size)
+        if current is not None and prior is not None:
+            result.append(
+                dict(
+                    days=size,
+                    back=back,
+                    current=current,
+                    previous=prior,
+                    unusual=prior >= 5 and current >= 2 * prior,
+                )
+            )
+    return result

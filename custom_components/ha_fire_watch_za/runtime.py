@@ -299,10 +299,13 @@ class Watch:
                 if sensor == "indoor":
                     state.pop("indoor_run", None)
                 state.get("signal", {}).pop("room_gap", None)
-                if sensor == "local":
+                if sensor in ("local", "indoor"):
+                    state.get("signal", {}).pop("indoor_outdoor", None)
+                    state.get("signal", {}).pop("strong_support", None)
                     for rule in self.desks[k].get("rules", []):
-                        if rule.get("pm"):
+                        if rule.get("pm" if sensor == "local" else "indoor"):
                             state.get("signal", {}).pop(rule["id"], None)
+                            state.get("signal", {}).pop("timer_" + rule["id"], None)
             for field in ("pm", "direction", "temperature", "wind"):
                 source = "local_pm" if field == "pm" else "station_" + field
                 if old.get(source) != self.places[k].get(source):
@@ -310,6 +313,8 @@ class Watch:
                     state.get("signal", {}).pop("pm_error" if field == "pm" else "wind_error", None)
                     for forecasts in state.get("issued", {}).values():
                         forecasts.pop(field, None)
+            if old.get("radius") != self.places[k].get("radius"):
+                state.pop("observed_hours", None)
             if old.get("indoor_limit") != self.places[k].get("indoor_limit"):
                 state.pop("indoor_run", None)
             if any(old.get(f) != self.places[k].get(f) for f in ("purifier", "indoor_pm")):
@@ -430,6 +435,7 @@ class Watch:
                         validate_boundary(ring, updated, position)
                     self.places[key] = updated
                     self.summary[key] = {}
+                    self.states[key].pop("observed_hours", None)
                     self.options = dict(self.options, places=list(self.places.values()))
                     self.hass.config_entries.async_update_entry(self.entry, options=self.options)
                 elif item["op"] == "reset_scores":
@@ -779,6 +785,15 @@ class Watch:
                 self.summary[key] = aggregate(
                     items, self.summary[key], t, 365 if self.options.get("annual") else 90
                 )
+                snap["baselines"] = assessment.baselines(
+                    self.states[key],
+                    self.summary[key],
+                    t,
+                    not self.gaps and not self.truncated and not set(SENSORS).intersection(failed),
+                    365 if self.options.get("annual") else 90,
+                )
+            else:
+                self.states[key].pop("observed_hours", None)
             snap["areas"] = zone_results(self.areas.get(key, []), valid, fresh, t)
             points = {}
             for r, dist, _ in valid:
@@ -1470,6 +1485,7 @@ class Watch:
                 for ring in [self.boundaries[key], *(a["ring"] for a in self.areas[key])]:
                     validate_boundary(ring, p, position)
                 self.summary[key] = {}
+                self.states[key].pop("observed_hours", None)
                 self.states[key].pop("nearest", None)
             self.places[key] = p
             self.options = dict(self.options, places=list(self.places.values()))

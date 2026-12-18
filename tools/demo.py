@@ -370,6 +370,7 @@ def build():
             "views.js",
             "desk.js",
             "horizon.js",
+            "command.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()
