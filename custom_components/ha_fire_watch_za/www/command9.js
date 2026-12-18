@@ -41,7 +41,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const changes=log.flatMap((r,j)=>j&&r[0]>first?fields.flatMap((label,i)=>r[i+1]!==log[j-1][i+1]?[[i,r[0],label+" · "+(r[i+1]??"unknown")]]:[]):[]);
       const best=changes.sort((a,b)=>a[0]-b[0]||b[1]-a[1])[0],gaps=this.snap.failed||[];
       const label=best?best[2]+" · "+tm(best[1]):log.length?"Last status · "+stamp(log.at(-1)[0]):"Awaiting status history";
-      return base+`<div class="visit15"><button data-do="jump15:${best?.[1]||log.at(-1)?.[0]||t}"><b>${seen&&first>=t-86400?"Since last visit":"Recorded · 24 h"}</b><span>${esc(label)} ↗</span></button>${gaps.length?button("route14:4","▲ Check "+gaps.join(", ")):""}<div>${button("size15","Aa · "+(["Standard","Large","XL"][this.saved.size15||0]))}</div></div>`
+      return base.replace('<div class="situation14','<div class="overview15"><div class="situation14')+`<div class="visit15"><button data-do="jump15:${best?.[1]||log.at(-1)?.[0]||t}"><b>${seen&&first>=t-86400?"Since last visit":"Recorded · 24 h"}</b><span>${esc(label)} ↗</span></button>${gaps.length?button("route14:4","▲ Check "+gaps.join(", ")):""}<div>${button("size15","Aa · "+(["Standard","Large","XL"][this.saved.size15||0]))}</div></div></div>`
    }
    get events15(){
       const history=this.entries.map(e=>({...e,inputs:e.evidence||{},stage:Object.keys(e.events||{}).join(" + "),result:e.status,mode:"Journal"}));

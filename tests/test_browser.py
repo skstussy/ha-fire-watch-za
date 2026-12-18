@@ -1278,6 +1278,10 @@ def test_review9_command9(browser, width):
     assert check("""const b=q('.visit15 button');b.focus();if(c.root.activeElement!==b)return false;
        act('size15');act('size15');if(q('.frame').dataset.size15!=='2')return false;act('size15');
        return !!q('svg #dawn15') && getComputedStyle(q('.visit15')).animationName==='none'""")
+    if width == 768:
+        assert check(
+            """const a=q('.visit15').getBoundingClientRect(),b=q('.situation14').getBoundingClientRect();return a.bottom<=b.bottom+1&&a.top>=b.top&&q('.map').getBoundingClientRect().top<830"""
+        )
     if width < 760:
         assert check(
             """act('drawer15');return q('.map .drawer15').getBoundingClientRect().height>0&&!!q('.drawer15 div')"""

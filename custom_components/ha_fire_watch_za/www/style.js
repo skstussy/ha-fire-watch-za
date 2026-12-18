@@ -504,6 +504,16 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 @container(max-width:415px){.frame.cc14 .content>.pulse13{order:0!important}.frame.cc14 .situation14 button{padding:8px;min-height:74px;gap:4px}.frame.cc14 .situation14 button:last-child{min-height:52px}}
 @container(max-width:600px){.cc14 .situation14{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cc14 .situation14 button{padding:11px;min-height:88px}.cc14 .situation14 button:last-child{grid-column:1/-1;min-height:70px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}.cc14 .forecast14{grid-template-columns:repeat(6,minmax(0,1fr))}.cc14 .tree14{padding:6px}.cc14 .quad14{grid-template-columns:1fr}.cc14 .tree14 label{flex-basis:100%}}
 
+.overview15{display:contents}
+@container(min-width:601px) and (max-width:960px){
+ .frame.cc14:not(.wall13) .overview15{display:grid;order:-4;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:9px;margin-bottom:10px}
+ .frame.cc14 .overview15 .situation14{grid-area:1/1/3/4;grid-template-columns:subgrid;grid-template-rows:subgrid;margin:0}
+ .frame.cc14 .overview15 .situation14 button{min-height:84px;padding:9px 12px;gap:5px}
+ .frame.cc14 .overview15 .visit15{grid-area:2/3/3/4;z-index:1;gap:3px;align-content:center;margin:0;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+ .frame.cc14 .overview15 .visit15 button{font-size:12px;min-height:30px;padding:4px;gap:3px;overflow-wrap:anywhere;white-space:normal;max-width:100%}
+ .frame.cc14 .overview15 .visit15 button:first-child{display:grid;width:100%;justify-content:start}
+ .frame.cc14 .overview15 .visit15>div{margin:0}
+}
 .frame .visit15{order:-4;display:flex;align-items:center;gap:10px;margin:-3px 0 10px;flex-wrap:wrap}
 .visit15 button:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:transparent;border:0;text-align:left;white-space:normal;height:auto;color:var(--dim)}
 .visit15 b,.levels15 small{color:#ff975e;font-weight:750;letter-spacing:.09em;text-transform:uppercase;font-size:10px}
