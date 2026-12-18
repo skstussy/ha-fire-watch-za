@@ -789,8 +789,9 @@ class Watch:
                     self.states[key],
                     self.summary[key],
                     t,
-                    not self.gaps and not self.truncated and not set(SENSORS).intersection(failed),
+                    not self.truncated and not set(SENSORS).intersection(failed),
                     365 if self.options.get("annual") else 90,
+                    self.gaps,
                 )
             else:
                 self.states[key].pop("observed_hours", None)
@@ -922,6 +923,7 @@ class Watch:
                         snap["source_count"],
                         snap["outlook"][0]["height"],
                         snap.get("pm10"),
+                        snap["same_unknown"],
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]

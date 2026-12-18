@@ -236,7 +236,11 @@ def snapshot(
                 hours.setdefault(h["time"], {}).update(h)
     extended = [hours[k] for k in sorted(hours)]
     hours = [h for h in extended if h["time"] < t - t % 3600 + DAY]
-    outlook = hours[:6] if hours and hours[0]["time"] == t - t % 3600 else []
+    outlook = (
+        [h for h in hours if h["time"] < t - t % 3600 + 21600]
+        if hours and hours[0]["time"] == t - t % 3600
+        else []
+    )
     particles = [h["pm"] for h in outlook if h.get("pm") is not None]
     valid = [
         i for i in recent if eligible(p, i) and not muted(mutes, i, t) and not (ignore and ignore(i))
@@ -415,7 +419,7 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
     if smoke and tuple(smoke["row"][:4]) in imported:
         # A nearer archive row must not mask a simultaneous live match.
         live = [item for item in valid if tuple(item[0][:4]) not in imported]
-        smoke = alignment(p, live, snap["hours"][:6], t)
+        smoke = alignment(p, live, [h for h in snap["hours"] if h["time"] < t - t % 3600 + 21600], t)
     snap["decision_smoke"] = smoke
     if snap["possible"] and not smoke:
         snap["possible"] = None if failed or not snap["wind_complete"] else False

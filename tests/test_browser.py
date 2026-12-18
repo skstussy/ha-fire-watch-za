@@ -765,3 +765,27 @@ def test_pause_at_alert_and_cleanup(browser):
     }""")
     assert result
     page.close()
+
+
+def test_receipt_overlay_province_gaps_and_simulation(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    assert page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za"),t=c.data.now,point=[t-1000,-30,25,"N20","high","N20","NRT",t];
+      c.cursor=t-60;c.received=true;c.data.rows=[point];
+      const cases={passes:[point.slice(0,6)]};
+      if(c.casePass8(cases))return false;
+      c.cursor=t;if(!c.casePass8(cases))return false;
+      c.cursor=null;c.data.window=720;c.data.truncated=false;c.data.gaps=[String(Math.floor(t/86400)-3)];
+      c.data.archive[c.place.id]=Array.from({length:720},(_,i)=>[t-i*3600,...Array(13).fill(null),false]);
+      if(!c.national().includes("7d —"))return false;
+      c.data.gaps=[];if(c.national().includes("7d —"))return false;
+      c.click("tab:3");
+      const r={km:10,pm:30,hold:0,join:"all",cooldown:1};
+      c.rule8=()=>r;c.valid8=()=>true;
+      c.data.archive[c.place.id]=[0,1,2].map(i=>{
+        const f=Array(16).fill(null);f[0]=t-7200+i*3600;f[4]=[10,null,45][i];f[13]=2;f[14]=false;return f
+      });
+      c.simulate8();return c.root.getElementById("simulation7").innerText.includes("1 transitions")
+    }""")
+    page.close()

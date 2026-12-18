@@ -44,7 +44,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
      const conflict=samples.some(x=>x.status==="Conflicting winds");
      return `<section class="status8 ${s.support_grade||"insufficient"}">
        <div class="radar8">${ico("wind",29)}</div><div class="statusText8"><small>SMOKE EVIDENCE · NEXT 6 H</small>
-       <h2>${this.grade8}</h2><span>${lead?stamp(lead.start)+" SAST · "+fmt(lead.km," km",1)+" · ":""}Exposure unverified</span></div>
+       <h2>${this.grade8}</h2><span>${s.aligned_sources?.some(x=>x.current_conflict)?"Current wind conflict · ":""}${lead?stamp(lead.start)+" SAST · "+fmt(lead.km," km",1)+" · ":""}Exposure unverified</span></div>
        <div class="facts8">${tile("Aligned pixels",fmt(s.source_count))}${tile("Local PM2.5",fmt(s.local," µg/m³",1))}${tile("Wind coverage",fmt(s.wind_coverage,"%"))}</div>
        ${this.tab===8&&!this.widget?go("tab:0","Back to map","map"):go("tab:8","Review evidence","next",true)}
        ${lead&&compact?`<small class="wide8">${fmt((this.data.now-lead.point[0])/60," min since heat")} · ${fmt(s.ventilation," m²/s ventilation")} · ${samples.length? samples.length+" intermediate samples":"No intermediate samples"} · ${s.indoor_minutes>0?fmt(s.indoor_minutes," min above indoor limit"):s.indoor_minutes==null?"Indoor PM unavailable":"Indoor PM below limit"}</small>`:""}
@@ -158,9 +158,15 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    }
    national(){
      const map=super.national(),d=this.data,span=d.window||this.retention*24;
+     const ok=new Set(this.frames.filter(f=>f.length>=15&&!f[14]).map(f=>Math.floor(f[0]/3600)));
+     const covered=(n,offset=0)=>!d.truncated&&span>=(offset+n)*24&&
+       !d.gaps?.some(k=>+k*86400<=d.now-offset*86400&&(+k+1)*86400>d.now-(offset+n)*86400)&&
+       Array.from({length:n*24},(_,i)=>Math.floor(d.now/3600)-offset*24-i).every(x=>ok.has(x));
+     const [week,month,twoWeeks,twoMonths]=[7,30,14,60].map(n=>covered(n));
+     const days=Array.from({length:30},(_,i)=>covered(1,i));
      return map+panel("Province trends","map",`<p>Daily counts · 30 days · most recent on the right. Missing history is striped. Figures describe pixels, including repeat observations.</p>${this.nationalRows.values.map((p,i)=>{
        const slots=p.trend||[],max=Math.max(...slots,1),sum=n=>slots.slice(0,n).reduce((a,b)=>a+b,0);
-       return `<button class="province8" data-do="province:${i}"><b>${esc(p.name)}</b><div class="hist8">${slots.slice().reverse().map((n,j)=>`<i title="${29-j} d · ${n}" class="${(30-j)*24>span||d.gaps?.includes(Math.floor(d.now/86400)-29+j)?"blank":""}" style="--bar:${100*n/max}%"></i>`).join("")}</div><small>7d ${span>=168?sum(7):"—"} · 30d ${span>=720?sum(30):"—"} · Δ7 ${span>=336?2*sum(7)-sum(14):"—"} · Δ30 ${span>=1440?2*sum(30)-sum(60):"—"}</small></button>`
+       return `<button class="province8" data-do="province:${i}"><b>${esc(p.name)}</b><div class="hist8">${slots.slice().reverse().map((n,j)=>`<i title="${29-j} d · ${n}" class="${!days[29-j]?"blank":""}" style="--bar:${100*n/max}%"></i>`).join("")}</div><small>7d ${week?sum(7):"—"} · 30d ${month?sum(30):"—"} · Δ7 ${twoWeeks?2*sum(7)-sum(14):"—"} · Δ30 ${twoMonths?2*sum(30)-sum(60):"—"}</small></button>`
      }).join("")}<p>Changes compare adjacent periods. Review coverage before interpreting trends.</p>
      <div class="compare7">${d.places.map(p=>{const s=d.snap[p.id]||{};return tile(esc(p.name),fmt(s.temperature," °C")+" · "+fmt(s.humidity,"%")+" · "+fmt(s.wind," km/h"))}).join("")}</div><p>Current fire weather at saved locations only. Use the national forecast layer for regional context.</p>`)
    }
@@ -210,7 +216,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
         if(r.support&&!r.same)checks.push(!f[9]||f[9]==="incomplete"?null:f[9]==="supported");
         for(const [key,limit] of [[4,r.pm],[5,r.indoor]])if(limit)checks.push(f[key]==null?null:f[key]>=limit);
         const any=r.join==="any",result=!checks.length||checks.includes(any)?!checks.length||any:checks.includes(null)?null:!any;
-        if(f.length<14||r.same&&f.length<16||dist==null&&f[14]||result===null){start=null;prev=null;continue}
+        if(f.length<15||r.same&&(f.length<16||f[21]||f.length<22&&f[16]==="insufficient")||dist==null&&f[14]||dist!=null&&dist<=r.km&&result===null){start=null;continue}
         const eligible=dist!=null&&dist<=r.km&&result;
         if(eligible)start??=t;else start=null;
         const hit=eligible&&t-start>=r.hold*60;
@@ -279,6 +285,14 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
       this.measure8.push([x,y]);
       this.root.getElementById("measurement8").textContent=this.measurement8();this.map.draw()
    }
+   casePass8(c){
+     if(!this.past||!this.received)return c.passes?.findLast(r=>r[0]<=this.end);
+     if(this.receiptRows8!==this.data.rows){
+       this.receiptRows8=this.data.rows;
+       this.receipts8=new Map(this.data.rows.map(r=>[r.slice(0,4).join(),r[7]]))
+     }
+     return c.passes?.findLast(r=>r[0]<=this.end&&this.receipts8.get(r.slice(0,4).join())<=this.end)
+   }
    paint8({ctx,X,Y,circle,line,label,w,h}){
       const opts=this.layers8||{},f=this.archived,s=this.snap,p=this.place.location;
       ctx.save();
@@ -310,7 +324,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
       }
       if(opts.mix)label("Mixing height "+fmt(this.past?f?.[19]:this.forecast[this.hour6||0]?.height," m"),w/2,70);
       if(opts.cases)for(const c of Object.values(this.desk.cases||{})){
-         const pass=c.passes?.findLast(r=>r[0]<=this.end);
+         const pass=this.casePass8(c);
          if(pass){const x=X(pass[2]),y=Y(pass[1]);circle(x,y,19,null,"#efd4ff",1);label(stamp(pass[0]),x,y+30)}
       }
       if(opts.gaps){

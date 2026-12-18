@@ -39,6 +39,8 @@ def aligned_sources(s, windows, t):
                     point=w["point"], km=w["km"], bearing=w["bearing"], level=quality, start=a, slots=[]
                 ),
             )
+            if a == first and quality == "conflict":
+                entry["current_conflict"] = True
             if rank[quality] < rank[entry["level"]]:
                 entry.update(level=quality, start=a)
             if a not in entry["slots"]:
@@ -57,7 +59,7 @@ def grade(p, s, rows):
         return "insufficient"
     if not rows:
         return "none"
-    if rows[0]["level"] == "conflict":
+    if any(x.get("current_conflict") for x in rows) or rows[0]["level"] == "conflict":
         return "conflicting"
     if rows[0]["level"] != "supported":
         return "limited"
@@ -148,6 +150,11 @@ def assess(p, s, state, live, windows, t, edge, emit):
         (distances[tuple(x["point"])] for x in supported if tuple(x["point"]) in distances),
         default=None,
     )
+    s["same_unknown"] = bool(
+        (p.get("require_local") and s.get("local") is None)
+        or not s["wind_complete"]
+        or (p.get("require_pm") and any(h.get("pm") is None for h in s["hours"][:6]))
+    )
     if p.get("require_local") and (s.get("local") or 0) < p.get("local_threshold", 35):
         s["same_km"] = None
     s["next_match"] = min((x["start"] for x in supported), default=None)
@@ -165,7 +172,10 @@ def assess(p, s, state, live, windows, t, edge, emit):
         s["pm_error_trend"] = "increasing" if diff > 3 else "decreasing" if diff < -3 else "steady"
     if s["support_grade"] != "insufficient":
         edge("strong_support", s["support_grade"] == "strong")
-        edge("conflicting_levels", any(x["level"] == "conflict" for x in rows))
+        edge(
+            "conflicting_levels",
+            any(x["level"] == "conflict" or x.get("current_conflict", False) for x in rows),
+        )
         edge("several_sources", len(rows) >= 2)
         lead = rows[0]["point"] if rows else None
         if lead and state.get("lead") and lead != state["lead"]:
@@ -212,6 +222,8 @@ def assess(p, s, state, live, windows, t, edge, emit):
 def condition(rule, s):
     """Missing evidence cannot be used as a negative baseline."""
     same = rule.get("same", False)
+    if same and s.get("same_unknown"):
+        return None
     distance = s.get("same_km") if same else s.get("rule_distance")
     if distance is None and (
         set(SENSORS).intersection(s["failed"]) or (same and not s.get("wind_complete"))
@@ -246,12 +258,16 @@ def duration(rule, value, prev, t):
     return t - start >= rule["hold"] * 60
 
 
-def baselines(state, summary, t, complete, limit):
+def baselines(state, summary, t, complete, limit, gaps=()):
     """Gate daily and seasonal changes on 24 successful hourly snapshots per SAST day."""
     day, slot = divmod((t + 7200) // 3600, 24)
     covered = {k: v for k, v in state.get("observed_hours", {}).items() if day - limit < int(k) <= day}
     if complete:
         covered[str(day)] = covered.get(str(day), 0) | (1 << slot)
+    # UTC partitions straddle two SAST calendar days.
+    for utc in gaps:
+        for affected in (int(utc), int(utc) + 1):
+            covered.pop(str(affected), None)
     state["observed_hours"] = covered
 
     def total(last, n):
