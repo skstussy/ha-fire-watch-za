@@ -132,7 +132,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        flow.insertAdjacentHTML("beforeend",`<g transform="translate(${x} ${y}) rotate(${d+90})"><path d="M0 0L${a} -${b}A${size} ${size} 0 0 1 ${a} ${b}Z" fill="${col}" fill-opacity=".105" stroke="${col}" stroke-opacity=".6" stroke-dasharray="4 4"/>${[-.64,-.32,0,.32,.64].map(k=>`<path class="drift14" d="M0 0H${size*.92}" transform="rotate(${k*rad*180/Math.PI})" stroke="${col}" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="2 17" style="animation-duration:${Math.max(.8,38/v)}s"/>`).join("")}</g>`)
     }
     get moments14(){
-       const items=[...this.chapters13,...this.entries.map(r=>[r.time,"Alert decision · "+Object.keys(r.events||{}).join(", ")])];
+       const items=[...this.chapters13,...this.decisions9.map(r=>[r.time,"Alert decision · "+Object.keys(r.events||{}).join(", ")])];
        for(const [at,src,ok] of this.data.coverage||[])if(!ok)items.push([at,src+" · check failed"]);
        let prev;
        for(const f of this.frames){
@@ -145,7 +145,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
              if(a&&b&&a[2]!=null&&b[2]!=null&&Math.abs(b[2]-a[2])>=15)items.push([f[0],"Gust change · "+b[2]+" km/h"])
           }prev=f
        }
-       for(const c of this.files12)for(const r of c.sequence||[])items.push([r.at,r.platform+" · "+r.pixels+" pixels"]);
+       for(const c of this.files12)if(!this.only9||c.id===this.replayId9)for(const r of c.sequence||[])items.push([r.at,r.platform+" · "+r.pixels+" pixels"]);
        return items.filter(([t])=>t<=this.data.now&&t>=this.data.now-this.retention*86400).sort((a,b)=>b[0]-a[0]).slice(0,256)
     }
     studio12(){
@@ -275,7 +275,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
           case "timeline14":this.click("visit:"+b);this.click("tab:1");return true;
           case "moment14":{
              this.stop();this.cursor=+b;this.span=this.retention*24;this.selected=null;
-             const r=this.files12.flatMap(c=>c.passes||[]).find(r=>r[0]===+b);
+             const r=this.files12.filter(c=>!this.only9||c.id===this.replayId9).flatMap(c=>c.passes||[]).find(r=>r[0]===+b);
              if(r)this.map.focus(r[1],r[2],Math.max(9,this.map.z));else this.map.fit(false);
              this.render();this.root.querySelector(".map")?.scrollIntoView({block:"center"});return true
           }

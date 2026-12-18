@@ -862,7 +862,8 @@ def test_specific_case_playback_ignores_unrelated_decisions(browser):
       c.data.journal=[{case:"other",place:c.place.id,time:t-1,events:{otherEvent:true}},
       {case:id,place:c.place.id,time:t-9,events:{myEvent:true}}];
       const html=c.replay9();
-      return html.includes("myEvent")&&!html.includes("otherEvent")
+      const timeline=c.moments14.map(x=>x[1]).join(" ");
+      return html.includes("myEvent")&&!html.includes("otherEvent")&&timeline.includes("myEvent")&&!timeline.includes("otherEvent")
     }""")
     assert result
     page.close()
