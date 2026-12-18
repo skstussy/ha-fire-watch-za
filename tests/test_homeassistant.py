@@ -63,6 +63,9 @@ async def test_install_reload_remove(tmp_path):
                 entity.key for entity in rt.entities if not entity.entity_registry_enabled_default
             }
             assert optional == {
+                "observation_gaps",
+                "delayed_batches",
+                "room_difference",
                 "growth_rate",
                 "history_percent",
                 "relevant_km",
