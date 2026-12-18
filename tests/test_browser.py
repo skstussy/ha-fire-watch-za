@@ -862,3 +862,55 @@ def test_specific_case_playback_ignores_unrelated_decisions(browser):
     }""")
     assert result
     page.close()
+
+
+@pytest.mark.parametrize("width", [360, 768, 1280])
+def test_review9_studio_evidence_and_controls(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 910}, reduced_motion="reduce")
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(build().as_uri())
+    p.locator(".plot10").first.wait_for(timeout=8000)
+
+    def check(code):
+        assert p.evaluate(
+            """()=>{const c=document.querySelector("fire-watch-za"),q=id=>c.root.getElementById(id),act=a=>c.click(a);"""
+            + code
+            + "}"
+        )
+
+    check("""act("context10");act("load10:before");act("arrows10");
+       return !c.imageStatus10&&c.root.querySelector(".path10")?.getAnimations().length===0&&c.bounds10.w>0&&!!q("delay10")""")
+    check("""act("review9");act("known10");const x=c.chapters10[0];
+       if(!x)return false; act("chapter10:0");
+       return c.received&&c.end===x[0]&&c.col8(0)===7&&c.col8(1)===7""")
+    check("""act("seen10");return !c.received&&c.col8(0)===0&&c.col8(1)===0""")
+    check("""act("tab:12");const buttons=c.root.querySelectorAll(".days10 button");
+       const btn=[...buttons].find(el=>!el.classList.contains("empty"));if(!btn)return false;
+       btn.click();const day=c.day10;act("dayplay10:"+day);return c.past&&c.received&&Math.floor((c.end+7200)/86400)===day""")
+    check(
+        """act("tab:8");act("flow10:0");return c.tab===0&&c.arrows10&&c.forecast[c.hour6].time===c.snap.balance[0].at"""
+    )
+    check("""act("tab:3");c.place.targets=3;c.render();q("label10").value="Night";
+       c.root.querySelector("[name=weekdays10]").checked=true;
+       for (const el of c.root.querySelectorAll("[name=also10]"))el.checked=true;
+       const rule=c.rule8();return rule.label==="Night"&&rule.weekdays.join()==="0"&&rule.also.join()==="1,2" """)
+    check("""act("tab:10");const el=q("filter10");el.value="cape town";el.oninput();
+       return [...q("municipality9").options].filter(el=>!el.hidden).length===2&&document.documentElement.scrollWidth<=innerWidth+2""")
+    assert not errors
+    p.close()
+
+
+def test_review9_studio_imagery_single_request_and_late_result(browser):
+    p = browser.new_page()
+    p.goto(build().as_uri())
+    assert p.evaluate("""()=>{const c=document.querySelector("fire-watch-za");c.click("context10");
+       const requests=[];
+       window.Image=class {set src(v){requests.push([this,v])}};
+       c.data.demo=false;
+       c.snapshot10("before");
+       c.resetImages10();requests[0][0].onload();
+       const url=new URL(requests[0][1]);
+       return !c.images10.before&&requests.length===1&&url.hostname==="mapproxy.terrascope.be"&&url.searchParams.get("bbox").split(",").every(x=>Number.isFinite(+x))&&url.searchParams.get("layers").includes("2020")
+    }""")
+    p.close()

@@ -181,3 +181,22 @@ To reproduce, download the [simplified snapshot](https://www.geoboundaries.org/d
 ### One million synthetic rows
 
 The local benchmark in `tools/benchmark.py` compared twelve locations with 25 km radii. Both paths returned the same 9,596 matches in the same order. A Windows run measured 1,920 ms for a full scan, 220 ms to build the index and 185 ms for indexed queries. This exercises search only. Retention limits are unchanged.
+
+## Historical map context
+
+The optional [ESA WorldCover data](https://esa-worldcover.org/en/data-access) are available under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2020, 2021) processed by ESA WorldCover consortium. The dashboard scales and blends requested images over its base map.
+
+The [Terrascope MapProxy service](https://docs.terrascope.be/Developers/WebServices/OGC/MapProxy.html) serves one EPSG:3857 WMS image per deliberate request. Public checks for the 2021 land cover and both 2020 and 2021 true-colour layers returned PNG images and allowed cross-origin browser access. This confirms a sample request only. No image is distributed in the integration. Images stay in the current view until cleared or the property changes. The external server receives the requested bounds and browser network address. No tiling, prefetching or scheduled refresh is used for this feature. Annual composites mix dates and conditions. Do not read a visual difference as evidence of a fire or its effects.
+
+## Provider review for v1.0.0
+
+- [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/content/active_fire/) remains the heat source. VIIRS and MODIS observe different footprints. Delays, cloud cover, overpass timing and industrial heat limit interpretation.
+- [Open-Meteo air quality](https://open-meteo.com/en/docs/air-quality-api) provides regional CAMS model context subject to [free non-commercial terms](https://open-meteo.com/en/terms). A local particle reading cannot attribute pollution to a specific fire.
+- [AFIS](https://www.afis.co.za/afisapi/) requires access. The [LSA-509 product](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) review used public metadata only. Meteosat ingestion remains disabled. [GWIS terms](https://gwis.jrc.ec.europa.eu/about-gwis/data-license) still apply to optional map context.
+- [SAWS](https://alertingauthority.wmo.int/authorities.php?recId=152) is the warning authority. No verified national source for machine-readable municipal incident status, resolution or emergency facility locations was established. Existing official links remain for direct checks. A household acknowledgement has no official meaning.
+
+## Release workload
+
+On one Windows development machine, the deterministic 2,000,000-row search benchmark returned identical results for the scan and index across 20 places and 32,929 matches. The scan took 6.04 s, index build 0.44 s and indexed queries 0.89 s. This synthetic benchmark does not change retention limits. Run `python tools/benchmark.py` to reproduce.
+
+`python tools/endurance.py` advanced a seven-day synthetic clock through 2,016 five-minute ticks, 40,320 property evaluations, six simulated restarts and 14 interrupted ticks. Elapsed time was 254 s. The in-memory workload excludes a real week of uptime, live provider availability and physical handset delivery. Browser tests use fictional data.

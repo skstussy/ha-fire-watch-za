@@ -1,8 +1,32 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 0.9.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.0.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.0.0
+
+Maak eers ’n volledige rugsteunkopie van Home Assistant. Dateer via HACS of die vrystelling se ZIP-lêer op. Herbegin Home Assistant en verfris elke skerm. Die nuwe argief lees die ou geskiedenis en skryf gewysigde dae na afsonderlike lêers voordat die indeks verander. Kyk onder **Instellings → Stelsel → Herstelwerk** vir waarskuwings oor ontbrekende dae en herhaalde bronfoute. Gebruik die rugsteunkopie as jy na ’n ouer weergawe moet terugkeer.
+
+### Ondersoeke en kennisgewings
+
+Kies een van tot 20 plekke. Vergelyk die piekstralingskrag, afstand tussen pixels en ontvangsvertraging per oorvlug. ’n Administrateur kan ’n ondersoek volg, die jongste waarneming erken en die wagtyd vir verdere kennisgewings verander. Nul gebruik die plek se wagtyd. ’n Erkenning bevestig slegs dat jy die inligting hersien het. ’n Waarnemingsgaping bewys nooit dat ’n brand geblus is nie.
+
+Merk herhalende hittebronne onder **Aktiwiteit**. Die biblioteek onder **Plekke** gebruik koördinate wat tot twee desimale afgerond is. Meer as een bron kan in dieselfde gebied val. Etikette bly plaaslik bewaar. Hersien die radius en wagtyd voordat jy ’n profiel toepas.
+
+Gee ’n reël ’n naam en kies toestelle en dae. ’n Leë keuse geld elke dag. Maandag 22:00 tot 05:00 sluit Dinsdagoggend in. Toets eers die reël met gestoorde lesings. Die simulasie stuur geen kennisgewings nie. Daar is nou 120 snellers, 20 bykomende opsionele sensors en [12 outomatiseringsjablone](MANUAL.md#using-v100). Stel afsonderlike stilte-ure vir selfstandige outomatiserings in.
+
+### Rook en luggehalte
+
+Vergelyk windrigtings op verskillende hoogtes. Kies ’n uur om die voorspelde oppervlakwind by die eiendom te sien. Die pyle wys slegs rigting. Dit bevestig geen rookblootstelling, aankomstyd of brandverspreiding nie. Plaaslike metings help om foute in vroeëre voorspellings te vergelyk. ’n Klein steekproef kan misleidend wees.
+
+Vergelyk die buitelug met tot drie vertrekke. ’n Onderbreking van langer as 30 minute verbreek die reeks. Die verskil ná minstens 15 minute se lugsuiwering bewys geen oorsaak nie. Die kalender tel uurlikse lesings teen die huidige perke. Oranje dui op minstens een hoë lesing. Ontbrekende data beteken nie skoon lug nie.
+
+### Terugspeel en kaarte
+
+Kies **Wat was toe bekend?** vir die tyd waarop die stelsel die satellietdata die eerste keer ontvang het. Kies **Waarnemingstyd** vir die satelliet se tyd. Spring na besluite of notas en vergelyk twee datums. Die naamlose uitvoer bevat steeds sensorwaardes. Gaan dit na voordat jy dit deel.
+
+Skakel die straatlaag af. Elke versoek vir historiese beelde stuur die kaartgebied en jou IP-adres na Terrascope. Die jaarbeelde van 2020 en 2021 toon geen huidige brandskade nie. Kies dieselfde uitsig vir albei jare en sleep die verdeler. Munisipale grense is benaderd en seisoentellings dek slegs gelaaide waarnemings.
 
 ## Nuut in 0.9.1
 

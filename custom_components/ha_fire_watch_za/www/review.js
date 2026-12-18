@@ -104,7 +104,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    get diagnostics8(){
      return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
-       forecast_pairs:this.snap.verification_count,version:"0.9.1"}
+       forecast_pairs:this.snap.verification_count,version:"1.0.0"}
    }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
@@ -153,11 +153,11 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      // Exclude exact time, names, coordinates, notes, sensor IDs and event bodies.
      const count=new Map();
      for(const r of this.data.rows){
-       const t=r[this.received?7:0];if(t>this.end||polar(this.place.location,r)[0]>this.place.radius)continue;
+       const t=r[this.received?7:0];if((this.only9&&!this.only9.has(key9(r)))||t>this.end||polar(this.place.location,r)[0]>this.place.radius)continue;
        const slot=Math.floor(t/3600);count.set(slot,1+(count.get(slot)||0))
      }
      const rows=this.frames.filter(f=>f[0]<=this.end).map(f=>[Math.floor(f[0]/3600)-Math.floor(this.end/3600),f[1],f[2],f[3],f[4],f[5],f[14]===false?1:0,count.get(Math.floor(f[0]/3600))||0]);
-     const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Fire Watch ZA · Redacted replay</title><style>body{background:#101820;color:#fff;font:18px system-ui;margin:8vw;max-width:620px}input{width:100%;accent-color:coral}pre{line-height:2;white-space:pre-wrap}</style><h2>Fire Watch ZA · Redacted replay</h2><p>Regional forecast and measured particles · no verified smoke exposure. Review sensor values before sharing.</p><input aria-label="Sample" type="range" min="0" max="${Math.max(0,rows.length-1)}" value="0"><pre></pre><small>NASA FIRMS · Open-Meteo / CAMS · local sensors</small><script>const rows=${JSON.stringify(rows).replaceAll("<","\\u003c")},slider=document.querySelector('input');slider.oninput=()=>{const f=rows[+slider.value];document.querySelector('pre').textContent=f?["Hours from cursor","Wind km/h","Wind from °","Regional PM2.5","Outdoor PM2.5","Indoor PM2.5","Satellite sample available (1 = yes)","Loaded pixels in hour (partial)"].map((k,i)=>k+"   "+(f[i]??"—")).join("\\n"):"No samples"};slider.oninput()<\/script></html>`;
+     const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Fire Watch ZA · Redacted replay</title><style>body{background:#101820;color:#fff;font:18px system-ui;margin:8vw;max-width:620px}input{width:100%;accent-color:coral}pre{line-height:2;white-space:pre-wrap}</style><h2>Fire Watch ZA · Redacted replay</h2><p>Regional forecast and measured particles · no verified smoke exposure. Review sensor values before sharing.</p><input aria-label="Sample" type="range" min="0" max="${Math.max(0,rows.length-1)}" value="0"><button id="play">Play</button><pre></pre><small>NASA FIRMS · Open-Meteo / CAMS · local sensors</small><script>const rows=${JSON.stringify(rows).replaceAll("<","\\u003c")},slider=document.querySelector('input');slider.oninput=()=>{const f=rows[+slider.value];document.querySelector('pre').textContent=f?["Hours from cursor","Wind km/h","Wind from °","Regional PM2.5","Outdoor PM2.5","Indoor PM2.5","Satellite sample available (1 = yes)","Loaded pixels in hour (partial)"].map((k,i)=>k+"   "+(f[i]??"—")).join("\\n"):"No samples"};slider.oninput();const button=document.getElementById('play');let interval;button.onclick=()=>{if(interval){clearInterval(interval);interval=null;button.textContent='Play';return}if(+slider.value>=+slider.max)slider.value=0;slider.oninput();button.textContent='Pause';interval=setInterval(()=>{slider.stepUp();slider.oninput();if(+slider.value>=+slider.max)button.click()},700)}<\/script></html>`;
      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="redacted-replay.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
    }
    compareDays(){
@@ -253,13 +253,13 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      const r=this.rule8(),out=this.root.getElementById("simulation7");
      if(!this.valid8()||r.same&&!r.support){out.textContent="Review rule values and wind support";return}
      if(this.data.demo){
-       if(r.speed||r.regional||r.from_hour!==r.to_hour){out.textContent="Extended simulation requires Home Assistant. No messages sent.";return}
+       if(r.weekdays?.length||r.speed||r.regional||r.from_hour!==r.to_hour){out.textContent="Extended simulation requires Home Assistant. No messages sent.";return}
        return super.simulate8()
      }
      out.textContent="Checking saved samples…";
      try{
        const result=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"simulate",place:this.place.id,item:r});
-       out.innerHTML=`<p>${result.total} transitions · ${result.samples} samples · ${result.unknown} unknown · No messages sent.</p>${result.hits.map(([t,status])=>`<p>${stamp(t)} · ${esc(status)}</p>`).join("")}`;
+       out.innerHTML=`<p>${result.total} transitions · ${result.samples} samples · ${result.unknown} unknown · No messages sent.</p><p>${Object.entries(result.breakdown||{}).map(([k,v])=>esc(k)+" "+v).join(" · ")}</p>${result.hits.map(([t,status])=>`<p>${stamp(t)} · ${esc(status)}</p>`).join("")}`;
        if(this.isAf)localize(out)
      }catch{out.textContent="Simulation unavailable. Check values and permissions."}
    }

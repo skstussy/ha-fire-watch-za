@@ -1,3 +1,4 @@
+import { studioDesk } from "./studio.js";
 import { reviewDesk } from "./review.js";
 import { commandCentre } from "./command.js";
 import { horizon } from "./horizon.js";
@@ -1247,7 +1248,8 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
 }
 
 class CommandBase extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
-class FireWatch extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class ReviewBase extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class FireWatch extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

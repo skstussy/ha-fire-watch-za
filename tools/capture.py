@@ -51,7 +51,7 @@ def main():
         page.locator('[data-do="national"]').click()
         shot("national")
         page.locator('[data-do="fit"]').first.click()
-        page.locator('[data-do="tab:1"]').click()
+        page.locator('nav [data-do="tab:1"]').click()
         page.locator('[data-do="span:168"]').click()
         for _ in range(11):
             page.locator('[data-do="prev"]').click()

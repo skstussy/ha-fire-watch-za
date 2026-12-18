@@ -159,3 +159,45 @@ async def test_circuit_disallows_early_requests():
     client = providers.Client(None, None)
     assert await client.fetch("air", [P], h, NOW + 1200, False) is None
     assert not h.get("calls") and h["circuit_until"] >= NOW + 43200
+
+
+def test_library_removal_and_privacy():
+    desk = {"classes": {"-32.01,19.00": "power"}}
+    assert "library" not in watchdesk.public_desk(desk, P, False)
+    assert watchdesk.public_desk(desk, P, True)["library"]["-32.01,19.00"] == "power"
+    watchdesk.configure({"op": "forget_cell", "id": "-32.01,19.00"}, P, desk, {}, NOW)
+    assert not desk["classes"]
+
+
+def test_trial_air_change_and_interrupted_baseline():
+    s = dict(
+        indoor=22,
+        local=25,
+        purifier=True,
+        particles=dict(indoor=dict(value=22), room2=dict(value=40), room3=dict(value=None)),
+    )
+    state = dict(purifier_base=[NOW - 900, 35], air_history=dict(indoor=[[NOW - 900, 35], [NOW, 22]]))
+    alerts = {}
+    studio.rooms(P, s, state, NOW, alerts.__setitem__)
+    assert s["room_range"] == 18 and alerts["room_diverge"]
+    assert s["cleaner_change"] == -13
+    state["air_history"]["indoor"][0][0] = NOW - 1801
+    studio.rooms(P, s, state, NOW, alerts.__setitem__)
+    assert s["cleaner_change"] is None
+
+
+def test_conflicting_evidence_and_forecast_performance():
+    s = dict(
+        aligned_sources=[
+            {"profile": [[NOW, level]]} for level in ("possible", "supported", "conflict")
+        ],
+        support_grade="moderate",
+        coincidence=[dict(start=NOW - 60, end=NOW + 360)],
+    )
+    state = dict(scores=dict(pm=[[NOW - 3600, 3], [NOW, -5]], direction=[[NOW, 5]]))
+    edges = {}
+    studio.compare(s, state, NOW, edges.__setitem__)
+    assert s["balance"] == [dict(at=NOW, support=1, conflict=1, surface=1)]
+    assert edges["mixed_winds"] and edges["overlap_short"] and s["remaining_overlap"] == 6
+    assert s["pm_bias"] == -1 and s["verification_table"][0]["mae"] == 4
+    assert s["verification_table"][1]["bias"] is None

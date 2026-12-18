@@ -418,6 +418,7 @@ def build():
             "command.js",
             "municipal.js",
             "review.js",
+            "studio.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

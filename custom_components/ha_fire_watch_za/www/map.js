@@ -264,6 +264,7 @@ export class Atlas {
           im.height * 2 ** (this.z - z),
         );
     }
+    card.paintGround10?.({ctx,w,h,left,top,s});
     if (L.streets && !card.data.demo && !card.playing) {
       const z = Math.floor(this.z),
         step = 2 ** z,
@@ -398,7 +399,7 @@ export class Atlas {
       }
       ctx.restore();
     }
-    card.paint8?.({ctx,X,Y,circle,line,label,w,h});
+    card.paint8?.({ctx,X,Y,circle,line,label,w,h,flow});
     const groups = new Map(),
       size = 36;
     for (const row of card.visible) {

@@ -618,7 +618,7 @@ class Watch:
                     self.snap[key]["snoozed"] = self.states[key]["snoozed"]
             target = entry[2] if len(entry) > 2 else None
             phones = self.places[key].get("phones", [])
-            label = f" Â· Device {phones.index(target) + 1}" if target in phones else ""
+            label = f" · Device {phones.index(target) + 1}" if target in phones else ""
             self.record(
                 t,
                 key,
@@ -668,7 +668,7 @@ class Watch:
                     "notify",
                     phone,
                     {
-                        "title": "Fire Watch ZA Â· " + p["name"],
+                        "title": "Fire Watch ZA · " + p["name"],
                         "message": message,
                         "data": desk.notify_data(getattr(self.entry, "entry_id", "local"), p, buttons),
                     },
@@ -712,7 +712,7 @@ class Watch:
             self.notification_error = False
             async with self.lock:
                 success = await self.notify(
-                    dict(p, _testing=True), "Test notification Â· no incident reported by this test."
+                    dict(p, _testing=True), "Test notification · no incident reported by this test."
                 )
                 await self.save()
             if not success:

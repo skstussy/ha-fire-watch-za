@@ -196,7 +196,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
        ${num("cooldown8","Rule cooldown min",r.cooldown||this.place.cooldown,1,1440)}
        ${check("same8","Require distance and wind on the same observation",r.same)}</div>
        <p>Heat inside the radius is always required. Same observation requires multi-level support. A zero particle minimum disables that condition. Copy a rule, change settings and save a new rule.</p>
-       ${(this.desk.rules||[]).map((rule,i)=>`<div class="toolbar">#${i+1} · ${rule.km} km · ${rule.join==="any"?"OR":"AND"} · ${rule.hold||0} min · ${rule.same?"Same pixel":"Property"} ${go("copy8:"+i,"Duplicate")}${go("enable8:"+i,rule.disabled?"Enable":"Pause")}</div>`).join("")}`;
+       ${(this.desk.rules||[]).map((rule,i)=>`<div class="toolbar">#${i+1} ${esc(rule.label||"")} · ${rule.km} km · ${rule.join==="any"?"OR":"AND"} · ${rule.hold||0} min · ${rule.same?"Same pixel":"Property"} ${go("copy8:"+i,"Duplicate")}${go("enable8:"+i,rule.disabled?"Enable":"Pause")}</div>`).join("")}`;
      return editor.replace('<div class="toolbar"><button type="button" data-do="preview6"',extra+'<div class="toolbar"><button type="button" data-do="preview6"')+
        panel("Notification policy","bell",`<div class="form6">${check("bundle8","Consolidate repeat pixels from the same pass",policy.bundle)}${check("recheck8","Require original heat at quiet-hour delivery",policy.recheck)}${go("policy8","Save policy")}</div><p>Pass grouping affects routine detection pushes only. Closer observations and escalation events remain eligible.</p>`)
    }
