@@ -12,6 +12,11 @@ from .storage import HistoryStore
 from .watchdesk import allowed_places, restrict
 
 
+def module_root(version):
+    """Scope all relative module imports to the same installed release."""
+    return f"/{DOMAIN}_v{version}"
+
+
 def _validate_config(config):
     """Only accept UI configuration. Keep the offline preview independent of Core."""
     from homeassistant.helpers import config_validation as cv
@@ -28,10 +33,13 @@ async def async_setup(hass, config):
     from homeassistant.components.frontend import add_extra_js_url
     from homeassistant.components.http import StaticPathConfig
 
+    # Query strings on an entry module do not propagate to its relative imports.
+    # Keep the original asset path for older open dashboards and map tiles.
+    assets = str(Path(__file__).parent / "www")
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(f"/{DOMAIN}", str(Path(__file__).parent / "www"), False)]
+        [StaticPathConfig(root, assets, False) for root in (f"/{DOMAIN}", module_root(VERSION))]
     )
-    add_extra_js_url(hass, f"/{DOMAIN}/fire-watch.js?v={VERSION}")
+    add_extra_js_url(hass, f"{module_root(VERSION)}/fire-watch.js")
 
     @websocket_api.websocket_command(
         {

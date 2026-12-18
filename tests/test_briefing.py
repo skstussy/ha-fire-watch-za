@@ -122,3 +122,25 @@ def test_exercise_does_not_mutate_or_send(exercise):
             result["hits"][0][0] - result["timeline"][0][0]
             == (8 if exercise == "interrupted" else 5) * 300
         )
+
+
+def test_relative_module_urls_change_on_upgrade():
+    import re
+    from pathlib import Path
+    from urllib.parse import urljoin
+
+    from custom_components.ha_fire_watch_za import module_root
+    from custom_components.ha_fire_watch_za.const import VERSION
+
+    base = module_root(VERSION)
+    old = module_root("1.1.1")
+    www = Path(b.__file__).parent / "www"
+    found = set()
+    for js in www.glob("*.js"):
+        for path in re.findall(r'^import .*?from "([^"]+)"', js.read_text("utf8"), re.M):
+            new_url = urljoin(base + "/" + js.name, path)
+            assert new_url.startswith(base + "/")
+            assert new_url != urljoin(old + "/" + js.name, path)
+            assert (www / path).exists()
+            found.add(path)
+    assert {"./observatory.js", "./views.js", "./style.js", "./municipal.js"} <= found
