@@ -55,7 +55,11 @@
           "expiry": "Alert action expiry",
           "push_enabled": "Allow direct pushes",
           "smoke_enabled": "Allow smoke advisories",
-          "profile": "Notification profile"
+          "profile": "Notification profile",
+          "group_push": "Group related notifications",
+          "purifier": "Optional purifier for trend monitoring",
+          "pair_radius": "Satellite match distance",
+          "pair_minutes": "Satellite match interval"
         }
       },
       "providers": {
@@ -70,7 +74,8 @@
           "days": "Local retention when enabled",
           "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
           "statistics": "Retain 90 days of daily counts with history",
-          "annual": "Extend enabled daily counts to 365 days"
+          "annual": "Extend enabled daily counts to 365 days",
+          "row_limit": "Maximum saved observations"
         }
       }
     },
@@ -146,7 +151,11 @@
           "expiry": "Alert action expiry",
           "push_enabled": "Allow direct pushes",
           "smoke_enabled": "Allow smoke advisories",
-          "profile": "Notification profile"
+          "profile": "Notification profile",
+          "group_push": "Group related notifications",
+          "purifier": "Optional purifier for trend monitoring",
+          "pair_radius": "Satellite match distance",
+          "pair_minutes": "Satellite match interval"
         }
       },
       "providers": {
@@ -161,7 +170,8 @@
           "days": "Local retention when enabled",
           "dashboard": "Dashboard path for phone actions, e.g. /lovelace/fire",
           "statistics": "Retain 90 days of daily counts with history",
-          "annual": "Extend enabled daily counts to 365 days"
+          "annual": "Extend enabled daily counts to 365 days",
+          "row_limit": "Maximum saved observations"
         }
       },
       "edit": {
@@ -566,6 +576,126 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "earlier": {
+      "name": "Exposure window moved earlier",
+      "description": "Exposure window moved earlier.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "extended": {
+      "name": "Exposure window extended",
+      "description": "Exposure window extended.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "corroborated": {
+      "name": "Multiple satellites observed nearby heat",
+      "description": "Multiple satellites observed nearby heat.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "case_created": {
+      "name": "Investigation created",
+      "description": "Investigation created.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "case_updated": {
+      "name": "Investigation updated",
+      "description": "Investigation updated.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pm_split": {
+      "name": "Indoor and outdoor PM2.5 diverged",
+      "description": "Indoor and outdoor PM2.5 diverged.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "purifier_drop": {
+      "name": "Indoor PM2.5 declined while purifier ran",
+      "description": "Indoor PM2.5 declined while purifier ran.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "source_change": {
+      "name": "Recurring source changed",
+      "description": "Recurring source changed.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "delivery_failed": {
+      "name": "Notification service failed",
+      "description": "Notification service failed.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "test_due": {
+      "name": "Device test overdue",
+      "description": "Device test overdue.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "aligned_rise": {
+      "name": "Particles rose during wind alignment",
+      "description": "Particles rose during wind alignment.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "rule_match": {
+      "name": "Saved notification rule matched",
+      "description": "Saved notification rule matched.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -790,7 +920,19 @@
           "dry_period": "Personal dry period reached",
           "degraded": "Monitoring coverage degraded",
           "integrity": "History integrity problem",
-          "recovered": "All configured sources recovered"
+          "recovered": "All configured sources recovered",
+          "earlier": "Exposure window moved earlier",
+          "extended": "Exposure window extended",
+          "corroborated": "Multiple satellites observed nearby heat",
+          "case_created": "Investigation created",
+          "case_updated": "Investigation updated",
+          "pm_split": "Indoor and outdoor PM2.5 diverged",
+          "purifier_drop": "Indoor PM2.5 declined while purifier ran",
+          "source_change": "Recurring source changed",
+          "delivery_failed": "Notification service failed",
+          "test_due": "Device test overdue",
+          "aligned_rise": "Particles rose during wind alignment",
+          "rule_match": "Saved notification rule matched"
         }
       }
     }
@@ -832,7 +974,17 @@
         "dry_period": "Personal dry period reached",
         "degraded": "Monitoring coverage degraded",
         "integrity": "History integrity problem",
-        "recovered": "All configured sources recovered"
+        "recovered": "All configured sources recovered",
+        "earlier": "Exposure window moved earlier",
+        "extended": "Exposure window extended",
+        "corroborated": "Multiple satellites observed nearby heat",
+        "case_created": "Investigation created",
+        "case_updated": "Investigation updated",
+        "pm_split": "Indoor and outdoor PM2.5 diverged",
+        "purifier_drop": "Indoor PM2.5 declined while purifier ran",
+        "source_change": "Recurring source changed",
+        "test_due": "Device test overdue",
+        "aligned_rise": "Particles rose during wind alignment"
       }
     },
     "retention": {
@@ -853,7 +1005,8 @@
         "reserve": "Nature reserve",
         "holiday": "Holiday home",
         "business": "Business",
-        "school": "School"
+        "school": "School",
+        "remote": "Remote infrastructure"
       }
     },
     "profile": {

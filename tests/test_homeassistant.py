@@ -88,6 +88,9 @@ async def test_install_reload_remove(tmp_path):
             )
             assert rt.places[first_id(rt)]["radius"] == 42
             assert entry.options["places"][0]["radius"] == 42
+            await rt.manage(first_id(rt), "desk", dict(op="mode", name="high", hours=2))
+            assert rt.payload()["desks"][first_id(rt)]["mode"]["name"] == "high"
+            assert len(rt.snap[first_id(rt)]["outlook"]) == 24
             pushed = []
 
             async def phone(call):

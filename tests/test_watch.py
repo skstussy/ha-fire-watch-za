@@ -317,7 +317,7 @@ async def test_recovery_separates_recent_heat_from_history(gap):
         watch.notify.assert_awaited_once()
         assert "1 new heat" in watch.notify.call_args.args[1]
         expected = {"detection", "smoke", "delivery", "restored"}
-        expected.update({"repeat", "pass_seen"})
+        expected.update({"repeat", "pass_seen", "case_created"})
         assert sorted(a["event"] for a in watch.audit if a["time"] == recovered) == sorted(expected)
         assert "9.6 km" in next(a["reason"] for a in watch.audit if a["event"] == "smoke")
         await watch.tick()

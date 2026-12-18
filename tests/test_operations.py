@@ -184,7 +184,7 @@ async def test_briefing_does_not_cancel_alert_reminder():
         await w.tick()
         assert w.notify.await_args.kwargs["remind"]
         e = w.journal[0]
-        assert set(e["events"]) == {"detection", "briefing", "pass_seen"}
+        assert set(e["events"]) == {"detection", "briefing", "pass_seen", "case_created"}
         assert e["id"] in w.buttons("home", NOW, incident=e["id"])[0]["uri"]
         assert e["evidence"]["point"] == ROW
         await w.manage("home", "ack", {"id": e["id"]})

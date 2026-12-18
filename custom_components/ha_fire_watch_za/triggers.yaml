@@ -188,3 +188,63 @@ recovered:
     place:
       selector:
         text:
+earlier:
+  fields:
+    place:
+      selector:
+        text:
+extended:
+  fields:
+    place:
+      selector:
+        text:
+corroborated:
+  fields:
+    place:
+      selector:
+        text:
+case_created:
+  fields:
+    place:
+      selector:
+        text:
+case_updated:
+  fields:
+    place:
+      selector:
+        text:
+pm_split:
+  fields:
+    place:
+      selector:
+        text:
+purifier_drop:
+  fields:
+    place:
+      selector:
+        text:
+source_change:
+  fields:
+    place:
+      selector:
+        text:
+delivery_failed:
+  fields:
+    place:
+      selector:
+        text:
+test_due:
+  fields:
+    place:
+      selector:
+        text:
+aligned_rise:
+  fields:
+    place:
+      selector:
+        text:
+rule_match:
+  fields:
+    place:
+      selector:
+        text:

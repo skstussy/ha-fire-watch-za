@@ -10,6 +10,9 @@ from .model import SAST, clock, quiet
 
 LEVELS = (("wind", "direction"), ("wind80", "dir80"), ("wind180", "dir180"))
 SMOKE = {
+    "earlier",
+    "extended",
+    "aligned_rise",
     "aloft",
     "smoke",
     "shift",

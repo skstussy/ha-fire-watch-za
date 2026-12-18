@@ -55,7 +55,11 @@
           "expiry": "Waarskuwing verval na",
           "push_enabled": "Laat direkte kennisgewings toe",
           "smoke_enabled": "Laat rookwaarskuwings toe",
-          "profile": "Kennisgewingprofiel"
+          "profile": "Kennisgewingprofiel",
+          "group_push": "Groepeer verwante kennisgewings",
+          "purifier": "Opsionele lugsuiweraar vir tendense",
+          "pair_radius": "Afstand vir satellietpassing",
+          "pair_minutes": "Tydperk vir satellietpassing"
         }
       },
       "providers": {
@@ -70,7 +74,8 @@
           "days": "Dae om te bewaar",
           "dashboard": "Paneelpad vir kennisgewings",
           "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis",
-          "annual": "Verleng daaglikse tellings tot 365 dae"
+          "annual": "Verleng daaglikse tellings tot 365 dae",
+          "row_limit": "Maksimum gestoorde waarnemings"
         }
       }
     },
@@ -146,7 +151,11 @@
           "expiry": "Waarskuwing verval na",
           "push_enabled": "Laat direkte kennisgewings toe",
           "smoke_enabled": "Laat rookwaarskuwings toe",
-          "profile": "Kennisgewingprofiel"
+          "profile": "Kennisgewingprofiel",
+          "group_push": "Groepeer verwante kennisgewings",
+          "purifier": "Opsionele lugsuiweraar vir tendense",
+          "pair_radius": "Afstand vir satellietpassing",
+          "pair_minutes": "Tydperk vir satellietpassing"
         }
       },
       "providers": {
@@ -161,7 +170,8 @@
           "days": "Dae om te bewaar",
           "dashboard": "Paneelpad vir kennisgewings",
           "statistics": "Hou daaglikse tellings vir 90 dae saam met geskiedenis",
-          "annual": "Verleng daaglikse tellings tot 365 dae"
+          "annual": "Verleng daaglikse tellings tot 365 dae",
+          "row_limit": "Maksimum gestoorde waarnemings"
         }
       },
       "edit": {
@@ -565,6 +575,126 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "earlier": {
+      "name": "Blootstellingstydperk begin vroeër",
+      "description": "Blootstellingstydperk begin vroeër.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "extended": {
+      "name": "Blootstellingstydperk verleng",
+      "description": "Blootstellingstydperk verleng.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "corroborated": {
+      "name": "Verskeie satelliete het nabygeleë hitte waargeneem",
+      "description": "Verskeie satelliete het nabygeleë hitte waargeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "case_created": {
+      "name": "Ondersoek geskep",
+      "description": "Ondersoek geskep.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "case_updated": {
+      "name": "Ondersoek bygewerk",
+      "description": "Ondersoek bygewerk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pm_split": {
+      "name": "PM2.5 binne en buite verskil",
+      "description": "PM2.5 binne en buite verskil.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "purifier_drop": {
+      "name": "PM2.5 binne het tydens lugsuiwering gedaal",
+      "description": "PM2.5 binne het tydens lugsuiwering gedaal.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "source_change": {
+      "name": "Herhalende bron verander",
+      "description": "Herhalende bron verander.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "delivery_failed": {
+      "name": "Kennisgewingdiens het misluk",
+      "description": "Kennisgewingdiens het misluk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "test_due": {
+      "name": "Toesteltoets agterstallig",
+      "description": "Toesteltoets agterstallig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "aligned_rise": {
+      "name": "Deeltjies het tydens windbelyning gestyg",
+      "description": "Deeltjies het tydens windbelyning gestyg.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "rule_match": {
+      "name": "Gestoorde kennisgewingreël pas",
+      "description": "Gestoorde kennisgewingreël pas.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -789,7 +919,19 @@
           "dry_period": "Persoonlike droë tydperk bereik",
           "degraded": "Moniteringsdekking verswak",
           "integrity": "Geskiedenisbeskadiging",
-          "recovered": "Alle ingestelde bronne herstel"
+          "recovered": "Alle ingestelde bronne herstel",
+          "earlier": "Blootstellingstydperk begin vroeër",
+          "extended": "Blootstellingstydperk verleng",
+          "corroborated": "Verskeie satelliete het nabygeleë hitte waargeneem",
+          "case_created": "Ondersoek geskep",
+          "case_updated": "Ondersoek bygewerk",
+          "pm_split": "PM2.5 binne en buite verskil",
+          "purifier_drop": "PM2.5 binne het tydens lugsuiwering gedaal",
+          "source_change": "Herhalende bron verander",
+          "delivery_failed": "Kennisgewingdiens het misluk",
+          "test_due": "Toesteltoets agterstallig",
+          "aligned_rise": "Deeltjies het tydens windbelyning gestyg",
+          "rule_match": "Gestoorde kennisgewingreël pas"
         }
       }
     }
@@ -831,7 +973,17 @@
         "dry_period": "Persoonlike droë tydperk bereik",
         "degraded": "Moniteringsdekking verswak",
         "integrity": "Geskiedenisbeskadiging",
-        "recovered": "Alle ingestelde bronne herstel"
+        "recovered": "Alle ingestelde bronne herstel",
+        "earlier": "Blootstellingstydperk begin vroeër",
+        "extended": "Blootstellingstydperk verleng",
+        "corroborated": "Verskeie satelliete het nabygeleë hitte waargeneem",
+        "case_created": "Ondersoek geskep",
+        "case_updated": "Ondersoek bygewerk",
+        "pm_split": "PM2.5 binne en buite verskil",
+        "purifier_drop": "PM2.5 binne het tydens lugsuiwering gedaal",
+        "source_change": "Herhalende bron verander",
+        "test_due": "Toesteltoets agterstallig",
+        "aligned_rise": "Deeltjies het tydens windbelyning gestyg"
       }
     },
     "retention": {
@@ -852,7 +1004,8 @@
         "reserve": "Natuurreservaat",
         "holiday": "Vakansiehuis",
         "business": "Besigheid",
-        "school": "Skool"
+        "school": "Skool",
+        "remote": "Afgeleë infrastruktuur"
       }
     },
     "profile": {

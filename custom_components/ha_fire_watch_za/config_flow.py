@@ -62,10 +62,26 @@ def place_schema(hass, p):
             )
             for field in PARTICLES
         },
+        vol.Optional(
+            "purifier", description={"suggested_value": p["purifier"]} if p.get("purifier") else {}
+        ): selector({"entity": {"filter": [{"domain": "fan"}, {"domain": "switch"}]}}),
+        vol.Required("group_push", default=p.get("group_push", False)): bool,
+        vol.Required("pair_radius", default=p.get("pair_radius", 2)): number(1, 10, "km"),
+        vol.Required("pair_minutes", default=p.get("pair_minutes", 90)): number(10, 360, "min"),
         vol.Required("pm10_limit", default=p.get("pm10_limit", 50)): number(1, 1000, "µg/m³"),
         vol.Required("dry_limit", default=p.get("dry_limit", 7)): number(1, 30, "d"),
         vol.Required("estate_type", default=p.get("estate_type", "home")): choices(
-            ["home", "farm", "vineyard", "smallholding", "reserve", "holiday", "business", "school"],
+            [
+                "home",
+                "farm",
+                "vineyard",
+                "smallholding",
+                "reserve",
+                "holiday",
+                "business",
+                "school",
+                "remote",
+            ],
             translation="estate_type",
         ),
         vol.Required("include_summary", default=p.get("include_summary", False)): bool,
@@ -170,6 +186,9 @@ def valid(place, others):
 def sources(data):
     return vol.Schema(
         {
+            vol.Required("row_limit", default=data.get("row_limit", 150000)): number(
+                1000, 150000, "rows"
+            ),
             vol.Required("annual", default=data.get("annual", False)): bool,
             vol.Required("statistics", default=data.get("statistics", False)): bool,
             vol.Required("forecast", default=data.get("forecast", False)): bool,

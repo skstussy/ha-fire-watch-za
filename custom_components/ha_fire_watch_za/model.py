@@ -221,6 +221,7 @@ def snapshot(
     ring=(),
     indoor=None,
     nearby_items=None,
+    ignore=None,
 ):
     items = nearby_items if nearby_items is not None else list(nearby(p, rows))
     recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
@@ -235,7 +236,9 @@ def snapshot(
     hours = [hours[k] for k in sorted(hours)]
     outlook = hours[:6] if hours and hours[0]["time"] == t - t % 3600 else []
     particles = [h["pm"] for h in outlook if h.get("pm") is not None]
-    valid = [i for i in recent if eligible(p, i) and not muted(mutes, i, t)]
+    valid = [
+        i for i in recent if eligible(p, i) and not muted(mutes, i, t) and not (ignore and ignore(i))
+    ]
     smoke = alignment(p, valid, outlook, t)
     windows, aligned, matching_hours = outlook_windows(p, valid, hours, t)
     changes = {tuple(i[0][:4]) for i in valid if tuple(i[0][:4]) in fresh and t - i[0][0] <= 21600}

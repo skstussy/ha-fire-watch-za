@@ -9,6 +9,7 @@ from .operations import STATION
 from .providers import Client
 from .runtime import Watch
 from .storage import HistoryStore
+from .watchdesk import allowed_places, restrict
 
 
 def _validate_config(config):
@@ -48,6 +49,7 @@ async def async_setup(hass, config):
                     "area",
                     "remove_area",
                     "note",
+                    "desk",
                     "device",
                     "bookmark",
                     "ack",
@@ -79,6 +81,7 @@ async def async_setup(hass, config):
                     "area",
                     "remove_area",
                     "note",
+                    "desk",
                     "device",
                     "bookmark",
                     "ack",
@@ -97,36 +100,41 @@ async def async_setup(hass, config):
                     "Check the selected location, mobile app targets and retry interval.",
                 )
                 return
-        # Location access follows the monitoring device's sensor permission.
+        allowed = None
         if not connection.user.is_admin:
             from homeassistant.auth.permissions.const import POLICY_READ
 
-            if any(
-                p.get(field) and not connection.user.permissions.check_entity(p[field], POLICY_READ)
-                for p in rt.places.values()
-                for field in ("local_pm", "indoor_pm", *STATION, *PARTICLES)
-            ):
-                connection.send_error(msg["id"], "unauthorized", "Household sensor access required")
-                return
-            if not rt.entities or not all(
-                entity.entity_id
-                and connection.user.permissions.check_entity(entity.entity_id, POLICY_READ)
-                for entity in rt.entities
-            ):
+            allowed = allowed_places(
+                rt.places,
+                rt.entities,
+                ("local_pm", "indoor_pm", "purifier", *STATION, *PARTICLES),
+                lambda entity: connection.user.permissions.check_entity(entity, POLICY_READ),
+            )
+            if not allowed or (msg.get("place") and msg["place"] not in allowed):
                 connection.send_error(msg["id"], "unauthorized", "Place access required")
                 return
         if action == "places":
             connection.send_result(
-                msg["id"], {"places": [{"id": k, "name": p["name"]} for k, p in rt.places.items()]}
+                msg["id"],
+                {
+                    "places": [
+                        {"id": k, "name": p["name"]}
+                        for k, p in rt.places.items()
+                        if allowed is None or k in allowed
+                    ]
+                },
             )
             return
         connection.send_result(
             msg["id"],
-            rt.payload(
-                msg.get("revision") if action == "read" else None,
-                msg.get("window"),
-                connection.user.is_admin,
-                msg.get("place"),
+            restrict(
+                rt.payload(
+                    msg.get("revision") if action == "read" else None,
+                    msg.get("window"),
+                    connection.user.is_admin,
+                    msg.get("place"),
+                ),
+                allowed,
             ),
         )
 

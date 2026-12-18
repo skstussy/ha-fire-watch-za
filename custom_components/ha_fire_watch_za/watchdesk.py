@@ -1,0 +1,516 @@
+"""Evidence, cases and preferences. All times are UTC seconds unless labelled SAST."""
+
+from collections import defaultdict
+from datetime import datetime
+from hashlib import sha256
+from math import floor
+
+from .analytics import power
+from .const import DAY, SENSORS
+from .insights import checked_number, profile
+from .intelligence import boundary_distance
+from .model import SAST, outlook_windows, position
+
+SIGNALS = {
+    "earlier": "Exposure window moved earlier",
+    "extended": "Exposure window extended",
+    "corroborated": "Multiple satellites observed nearby heat",
+    "case_created": "Investigation created",
+    "case_updated": "Investigation updated",
+    "pm_split": "Indoor and outdoor PM2.5 diverged",
+    "purifier_drop": "Indoor PM2.5 declined while purifier ran",
+    "source_change": "Recurring source changed",
+    "delivery_failed": "Notification service failed",
+    "test_due": "Device test overdue",
+    "aligned_rise": "Particles rose during wind alignment",
+    "rule_match": "Saved notification rule matched",
+}
+PROFILES = {
+    "home": (25, 60, False),
+    "holiday": (40, 120, False),
+    "farm": (50, 30, True),
+    "vineyard": (30, 30, True),
+    "reserve": (75, 30, True),
+    "business": (20, 60, False),
+    "remote": (100, 60, True),
+}
+CLASSIFICATIONS = ("unknown", "industrial", "agriculture", "other")
+MODES = {"normal": None, "away": (60, False), "holiday": (120, False), "high": (10, True)}
+
+
+class GeoIndex:
+    """One-degree bins, preserving acquisition order and exact distance filtering."""
+
+    def __init__(self, rows):
+        self.rows = rows
+        self.cells = defaultdict(list)
+        for i, r in enumerate(rows):
+            self.cells[floor(r[1]), floor(r[2])].append(i)
+
+    def candidates(self, p):
+        lat = p["location"]["latitude"]
+        lon = p["location"]["longitude"]
+        a, b = p["radius"] / 110, p["radius"] / 88
+        return [
+            self.rows[i]
+            for i in sorted(
+                i
+                for x in range(floor(lat - a), floor(lat + a) + 1)
+                for y in range(floor(lon - b), floor(lon + b) + 1)
+                for i in self.cells.get((x, y), ())
+            )
+        ]
+
+
+def outlook(p, s, live, t):
+    """Compare actual adjacent hours for one observation at a time."""
+    hours = {h["time"]: h for h in s["hours"]}
+    windows, _, _ = outlook_windows(p, live, s["hours"], t)
+    windows.sort(key=lambda w: w["km"])
+    first = t - t % 3600
+    result = []
+    for stamp in range(first, first + 86400, 3600):
+        h = hours.get(stamp, {})
+        level = (
+            "unknown"
+            if (
+                any(k in s["failed"] for k in SENSORS)
+                or h.get("direction") is None
+                or h.get("wind") is None
+                or (p.get("require_pm") and h.get("pm") is None)
+            )
+            else "none"
+        )
+        best = None
+        for w in windows:
+            if not w["start"] <= stamp < w["end"]:
+                continue
+            pair = [
+                profile(hours[u], w["bearing"])
+                for u in (stamp, stamp + 3600 if stamp + 3600 < w["end"] else stamp - 3600)
+            ]
+            conflict = any(
+                speed and speed >= 5 and ok is False for levels in pair for speed, _, ok in levels[1:]
+            ) or (stamp == first and s.get("disagreement"))
+            support = any(all(row[i][2] for row in pair) for i in (1, 2))
+            current = "conflict" if conflict else "supported" if support else "possible"
+            if not best or current == "supported" or (current == "possible" and level == "conflict"):
+                best = w
+                level = current
+            if level == "supported":
+                break
+        result.append(
+            dict(
+                time=stamp,
+                level=level,
+                point=best["point"] if best else None,
+                levels=profile(h, best["bearing"] if best else None),
+                pm=h.get("pm"),
+                pm10=h.get("pm10"),
+            )
+        )
+    return result, windows
+
+
+def revisions(previous, windows, t):
+    changes = set()
+    for old in previous:
+        if old["end"] <= t:
+            continue
+        for new in windows:
+            if old["point"] != new["point"] or max(old["start"], new["start"]) >= min(
+                old["end"], new["end"]
+            ):
+                continue
+            if new["start"] <= old["start"] - 3600:
+                changes.add("earlier")
+            if new["end"] >= old["end"] + 3600:
+                changes.add("extended")
+    return changes
+
+
+def air_history(s, state, t, purifier):
+    history = state.setdefault("air_history", {})
+    for k, r in s["particles"].items():
+        series = [v for v in history.get(k, []) if 0 <= t - v[0] <= 21600]
+        if r["value"] is not None and (not series or r["time"] > series[-1][0]):
+            series.append([r["time"], r["value"]])
+        history[k] = series[-96:]
+        r["means"] = []
+        for seconds in (900, 3600, 21600):
+            values = [v for ts, v in series if ts >= t - seconds]
+            r["means"].append([round(sum(values) / len(values), 1) if values else None, len(values)])
+    a, b = s.get("indoor"), s.get("local")
+    s["pm_gap"] = round(a - b, 1) if a is not None and b is not None else None
+    s["purifier"] = purifier
+    if purifier is not True or a is None:
+        state.pop("purifier_base", None)
+        return None
+    start, value = state.setdefault("purifier_base", [t, a])
+    if t - start > 21600:
+        state["purifier_base"] = [t, a]
+    return 900 <= t - start <= 21600 and value - a >= 5
+
+
+def cell(r):
+    return f"{r[1]:.2f},{r[2]:.2f}"
+
+
+def recurrence(s, items, desk, fresh):
+    changed = False
+    by_cell = {cell(h["point"]): h for h in s["hotspots"]}
+    for key, h in by_cell.items():
+        h.update(
+            classification=desk.get("classes", {}).get(key, "unknown"), weekday=[0] * 7, hours=[0] * 24
+        )
+    for r, _, _ in items:
+        h = by_cell.get(cell(r))
+        if h:
+            when = datetime.fromtimestamp(r[0], SAST)
+            h["weekday"][when.weekday()] += 1
+            h["hours"][when.hour] += 1
+            baseline = h.get("baseline")
+            if (
+                tuple(r[:4]) in fresh
+                and baseline is not None
+                and (power(r) or 0) >= max(10, 2 * baseline)
+            ):
+                changed = True
+            if power(r) is not None and tuple(r[:4]) not in fresh:
+                h["baseline"] = max(baseline or 0, power(r))
+    return changed
+
+
+def corroboration(items, p, fresh):
+    """Two distinct spacecraft, close in space and acquisition time."""
+    radius = p.get("pair_radius", 2)
+    period = p.get("pair_minutes", 90) * 60
+    buckets = defaultdict(list)
+    result = []
+    for row, _, _ in items:
+        x, y = floor(row[1] * 88 / radius), floor(row[2] * 88 / radius)
+        for a in range(x - 1, x + 2):
+            for b in range(y - 1, y + 2):
+                for other in buckets.get((a, b), ()):
+                    if row[5] == other[5] or abs(row[0] - other[0]) > period:
+                        continue
+                    d = position({"latitude": row[1], "longitude": row[2]}, other)[0]
+                    if d <= radius:
+                        result.append(
+                            dict(
+                                left=row[:6],
+                                right=other[:6],
+                                km=round(d, 2),
+                                fresh=any(tuple(r[:4]) in fresh for r in (row, other)),
+                            )
+                        )
+                        if len(result) >= 40:
+                            return result
+        buckets[x, y].append(row)
+    return result
+
+
+def update_cases(desk, state, s, items, t, days, emit):
+    cases = desk.setdefault("cases", {})
+    groups = {g["id"]: g for g in s["groups"]}
+    for ident in list(cases):
+        if cases[ident]["last"] < t - days * DAY:
+            del cases[ident]
+    for ident, g in groups.items():
+        if ident not in cases and len(cases) >= 100:
+            removable = [i for i, c in cases.items() if not c.get("star") and i not in groups]
+            if not removable:
+                continue
+            cases.pop(min(removable, key=lambda i: cases[i]["last"]))
+        old = cases.get(ident, {})
+        if g.get("fresh") and g["last"] > old.get("last", 0):
+            emit("case_updated" if old else "case_created")
+        cases[ident] = dict(
+            old,
+            id=ident,
+            first=g["first"],
+            last=g["last"],
+            anchor=g["anchor"],
+            km=round(min(g["km"], old.get("km", g["km"])), 2),
+            sources=sorted(set(g["sources"] + old.get("sources", []))),
+            peak=max((v for v in (old.get("peak"), g["peak"]) if v is not None), default=None),
+        )
+    for r, _, _ in items:
+        if t - r[0] > DAY:
+            continue
+        ident = state.get("members", {}).get(sha256(str(r[:4]).encode()).hexdigest()[:16])
+        if ident in cases:
+            trail = cases[ident].setdefault("passes", [])
+            if r[:6] not in trail and (len(trail) < 96 or r[0] > trail[0][0]):
+                cases[ident]["passes"] = sorted([*trail, r[:6]])[-96:]
+    for c in cases.values():
+        c["status"] = (
+            "interrupted"
+            if set(SENSORS).intersection(s["failed"])
+            else "quiet"
+            if t - c["last"] > 21600
+            else "repeated"
+            if c["last"] - c["first"] >= 1800
+            else "recent"
+        )
+
+
+def match(rule, distance, supported, pm):
+    return (
+        distance is not None
+        and distance <= rule["km"]
+        and (not rule["support"] or supported)
+        and (not rule["pm"] or (pm is not None and pm >= rule["pm"]))
+    )
+
+
+def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, days, purifier):
+    prev = state.setdefault("signal", {})
+
+    def emit(key):
+        if not initial and t - state["last"].get(key, -DAY) >= p["cooldown"] * 60:
+            events[key] = (
+                SIGNALS[key]
+                + ". "
+                + (
+                    "Exposure unverified."
+                    if key in ("earlier", "extended", "aligned_rise")
+                    else "Fire unconfirmed."
+                    if key in ("corroborated", "case_created", "case_updated", "source_change")
+                    else "Check the dashboard."
+                )
+            )
+            state["last"][key] = t
+
+    def edge(k, on):
+        if on is None:
+            return
+        if on and prev.get(k) is False:
+            emit(k)
+        prev[k] = on
+
+    s["outlook"], windows = outlook(p, s, live, t)
+    if not s["failed"] and s["wind_complete"]:
+        for k in sorted(revisions(prev.get("windows", []), windows[:48], t)):
+            emit(k)
+        prev["windows"] = windows[:48]
+    edge("purifier_drop", air_history(s, state, t, purifier))
+    edge("pm_split", abs(s["pm_gap"]) >= 15 if s["pm_gap"] is not None else None)
+    edge(
+        "aligned_rise",
+        bool(
+            s.get("decision_smoke")
+            and s["decision_smoke"]["start"] <= t
+            and (s["particles"]["local"]["delta"] or 0) >= 10
+        ),
+    )
+    s["pairs"] = corroboration([a for a in live if t - a[0][0] <= 21600], p, fresh)
+    if any(pair["fresh"] for pair in s["pairs"]):
+        emit("corroborated")
+    if recurrence(s, items, desk, fresh):
+        emit("source_change")
+    update_cases(desk, state, s, items, t, days, emit)
+    s["rule_hits"] = []
+    s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
+    for rule in desk.get("rules", []):
+        on = match(rule, s["rule_distance"], s["assessment"] == "supported", s["local"])
+        if on and prev.get(rule["id"]) is False and not initial:
+            s["rule_hits"].append(rule["id"])
+            emit("rule_match")
+        prev[rule["id"]] = on
+    edge("test_due", any(v.get("due", t + 1) <= t for v in desk.get("devices", {}).values()))
+
+
+def effective(p, desk, t):
+    mode = desk.get("mode", {})
+    values = MODES.get(mode.get("name")) if mode.get("until", 0) > t else None
+    return dict(p, cooldown=values[0], low=values[1]) if values else p
+
+
+def excluded(desk, item, t):
+    r = item[0]
+    if r[4] == "high" or (r[3] == "MODIS" and r[4] >= 80):
+        return False
+    return any(
+        a["until"] > t
+        and cell(r) in a["cells"]
+        and (power(r) or 0) <= a["cells"][cell(r)]
+        and not boundary_distance((r[2], r[1]), a["ring"])
+        for a in desk.get("exclusions", [])
+    )
+
+
+def save_rule(item, p, desk):
+    index = checked_number(item["device"], 0, len(p.get("phones", [])) - 1)
+    if type(item["support"]) is not bool or len(desk.get("rules", [])) >= 8:
+        raise ValueError
+    rule = dict(
+        km=checked_number(item["km"], 1, p["radius"]),
+        support=item["support"],
+        pm=checked_number(item["pm"], 0, 500),
+        phone=p["phones"][index],
+        repeat=checked_number(item["repeat"], 0, 55),
+    )
+    rule["id"] = "rule_" + sha256(str(rule).encode()).hexdigest()[:12]
+    if any(r["id"] == rule["id"] for r in desk.get("rules", [])):
+        raise ValueError
+    desk.setdefault("rules", []).append(rule)
+    return rule
+
+
+def configure(item, p, desk, s, t):
+    """Apply one checked admin change. No real phone identifiers cross the socket."""
+    op = item["op"]
+    if op == "case":
+        case = desk["cases"][item["id"]]
+        name = item["name"]
+        if not isinstance(name, str) or len(name) > 64 or type(item["star"]) is not bool:
+            raise ValueError
+        case.update(name=name.strip(), star=item["star"])
+    elif op == "class":
+        point = item["point"]
+        value = item["value"]
+        if value not in CLASSIFICATIONS or not any(h["point"] == point for h in s["hotspots"]):
+            raise ValueError
+        desk.setdefault("classes", {})[cell(point)] = value
+    elif op == "exclude":
+        area = next((a for a in s["areas"] if a["name"] == item["name"]), None)
+        if not area:
+            raise ValueError
+        cells = {
+            cell(h["point"]): h["baseline"] for h in s["hotspots"] if h.get("baseline") is not None
+        }
+        if not cells:
+            raise ValueError
+        desk["exclusions"] = [
+            a for a in desk.get("exclusions", []) if a["name"] != area["name"] and a["until"] > t
+        ]
+        desk["exclusions"].append(
+            dict(
+                name=area["name"],
+                ring=area["ring"],
+                cells=cells,
+                until=t + 3600 * checked_number(item["hours"], 1, 168),
+            )
+        )
+    elif op == "clear_exclusions":
+        desk["exclusions"] = []
+    elif op == "mode":
+        if item["name"] not in MODES:
+            raise ValueError
+        desk["mode"] = dict(name=item["name"], until=t + 3600 * checked_number(item["hours"], 1, 720))
+    elif op == "rule":
+        save_rule(item, p, desk)
+    elif op == "remove_rule":
+        desk["rules"] = [a for a in desk.get("rules", []) if a["id"] != item["id"]]
+    elif op == "test_interval":
+        phone = p["phones"][checked_number(item["device"], 0, len(p["phones"]) - 1)]
+        stats = desk.setdefault("devices", {}).setdefault(phone, {})
+        interval = checked_number(item["days"], 0, 365)
+        stats["interval"] = interval
+        if interval:
+            stats["due"] = t + interval * DAY
+        else:
+            stats.pop("due", None)
+    else:
+        raise ValueError
+
+
+def public_desk(desk, p, admin):
+    result = {k: desk[k] for k in ("mode", "cases") if k in desk}
+    if not admin:
+        return {
+            "mode": desk.get("mode", {}),
+            "cases": {
+                k: {a: b for a, b in v.items() if a not in ("name", "star")}
+                for k, v in desk.get("cases", {}).items()
+            },
+        }
+    phones = p.get("phones", [])
+    return dict(
+        result,
+        devices=[desk.get("devices", {}).get(phone, {}) for phone in phones],
+        exclusions=[dict(name=a["name"], until=a["until"]) for a in desk.get("exclusions", [])],
+        rules=[
+            {k: v for k, v in a.items() if k != "phone"} | {"device": phones.index(a["phone"])}
+            for a in desk.get("rules", [])
+            if a["phone"] in phones
+        ],
+    )
+
+
+def test_state(hass, p):
+    if not p.get("purifier"):
+        return None
+    value = hass.states.get(p["purifier"])
+    return value.state == "on" if value and value.state in ("on", "off") else None
+
+
+def device_event(desk, phone, now, success, testing):
+    data = desk.setdefault("devices", {}).setdefault(phone, {})
+    data["attempt"] = now
+    data["ok"] = success
+    if success:
+        data["accepted"] = now
+    else:
+        data["failed"] = now
+    if testing:
+        data["tests"] = [*data.get("tests", [])[-9:], [now, success]]
+        if success and data.get("interval"):
+            data["due"] = now + data["interval"] * DAY
+
+
+def device_ack(desk, phone, t, start):
+    data = desk.setdefault("devices", {}).setdefault(phone, {})
+    data["ack"] = t
+    data["elapsed"] = [*data.get("elapsed", [])[-19:], max(0, t - start)]
+
+
+def notify_data(namespace, p, buttons):
+    result = {"actions": buttons}
+    if p.get("group_push") and p.get("_case"):
+        tag = f"fwza-{namespace}-{p['id']}-{p['_case']}"
+        result.update(group=tag, tag=tag)
+    return result
+
+
+def allowed_places(places, entities, fields, can_read):
+    allowed = set()
+    for key, p in places.items():
+        ids = [entity.entity_id for entity in entities if entity.place == key]
+        if (
+            ids
+            and all(i and can_read(i) for i in ids)
+            and all(not p.get(k) or can_read(p[k]) for k in fields)
+        ):
+            allowed.add(key)
+    return allowed
+
+
+def restrict(payload, allowed):
+    if allowed is None:
+        return payload
+    for field in (
+        "snap",
+        "archive",
+        "summary",
+        "modes",
+        "delivery",
+        "desks",
+        "last_good",
+        "notes",
+        "rules",
+    ):
+        payload[field] = {k: v for k, v in payload.get(field, {}).items() if k in allowed}
+    payload["places"] = [p for p in payload["places"] if p["id"] in allowed]
+    payload["home"] = payload["places"][0]["location"]
+    payload["audit"] = []
+    payload["journal"] = [
+        e for e in payload["journal"] if e["place"] in allowed and "briefing" not in e["events"]
+    ]
+    payload["notification_error"] = False
+    payload["health"] = {
+        k: {a: b for a, b in v.items() if a not in ("valid_by_place", "etag")}
+        for k, v in payload["health"].items()
+    }
+    return payload
