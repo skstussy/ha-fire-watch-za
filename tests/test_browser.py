@@ -961,3 +961,99 @@ def test_review9_command_centre_11(browser, width):
       return window.customCards.length===27""")
     assert not errors
     p.close()
+
+
+@pytest.mark.parametrize("width,height", [(1536, 864), (390, 844), (320, 568), (740, 360)])
+def test_fullscreen_replay(browser, width, height):
+    """Real fullscreen must fill HA's viewport, including after updates and scrubbing."""
+    page = browser.new_page(viewport={"width": width, "height": height})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+
+    def click(key):
+        page.locator(f'[data-do="{key}"]').first.click()
+
+    click("tab:1")
+    click("span:168")
+    page.get_by_role("button", name="Fullscreen replay", exact=True).click()
+    page.wait_for_function("!!document.fullscreenElement")
+
+    def check():
+        assert page.locator(".map").first.evaluate("""map=>{
+          const r=map.getBoundingClientRect(), root=map.getRootNode();
+          const toolbar=root.querySelector('.timeline'), bounds=toolbar.getBoundingClientRect();
+          return r.width>=innerWidth-4 && r.height>=innerHeight*.52 &&
+              r.bottom<=bounds.top+1 && bounds.bottom>=innerHeight-4 &&
+              toolbar.scrollHeight<=toolbar.clientHeight+1 && toolbar.scrollWidth<=toolbar.clientWidth+1 &&
+              ['#scrub','#speed','.stamp','[data-do=play]','[data-do=live]','.leave-full'].every(s=>{
+                const el=toolbar.querySelector(s), b=el.getBoundingClientRect();
+                return b.width>0 && b.left>=0 && b.right<=innerWidth && b.top>=bounds.top && b.bottom<=innerHeight &&
+                    el.contains(root.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+              });
+        }""")
+
+    check()
+    page.locator("#scrub").press("Home")
+    page.select_option("#speed", "2")
+    click("play")
+    button = page.locator('.timeline [data-do="play"]')
+    button.focus()
+    assert button.get_attribute("aria-label") == "Pause playback"
+    page.wait_for_function("""()=>{const e=document.querySelector('fire-watch-za');
+        return e.end>e.data.now-168*3600}""")
+    check()
+    assert button.evaluate("el=>el===el.getRootNode().activeElement")
+    button.press("Space")
+    assert button.get_attribute("aria-label") == "Play history"
+    paused = page.locator("#scrub").input_value()
+    page.wait_for_timeout(450)
+    assert page.locator("#scrub").input_value() == paused
+    click("next")
+    assert int(page.locator("#scrub").input_value()) > int(paused)
+    check()
+    click("live")
+    page.wait_for_function("!document.fullscreenElement")
+    assert page.locator("nav").is_visible()
+    assert not errors
+    page.close()
+
+
+@pytest.mark.parametrize("kind", ["map", "timeline"])
+def test_fullscreen_standalone(browser, kind):
+    page = browser.new_page(viewport={"width": 1280, "height": 720})
+    page.set_default_timeout(5000)
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    page.evaluate(
+        """kind=>{
+        const card=document.createElement("fire-watch-za-"+kind);
+        card.data=document.querySelector("fire-watch-za").data;
+        document.body.replaceChildren(card);card.setConfig({});
+    }""",
+        kind,
+    )
+    page.locator('[data-do="full"]').first.click()
+    page.wait_for_function("!!document.fullscreenElement")
+    assert page.locator(".map").first.evaluate("""e=>e.clientWidth>=innerWidth-5 &&
+        e.clientHeight>=innerHeight*(e.closest('.past8') ? .6 : .96)""")
+    if kind == "timeline":
+        button = page.locator('.timeline [data-do="play"]')
+        button.click()
+        button.hover()
+        page.mouse.down()
+        stamp = page.locator(".timeline .stamp")
+        # Let a real frame boundary pass while the mouse is held down.
+        page.wait_for_function(
+            """before=>document.fullscreenElement.shadowRoot
+            .querySelector('.stamp').textContent!==before""",
+            arg=stamp.text_content(),
+        )
+        page.mouse.up()
+        assert button.get_attribute("aria-label") == "Play history"
+        page.locator(".leave-full").click()
+    else:
+        page.locator('.map [data-do="full"]').click()
+    page.wait_for_function("!document.fullscreenElement")
+    page.close()

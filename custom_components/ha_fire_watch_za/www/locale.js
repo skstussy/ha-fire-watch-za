@@ -877,6 +877,7 @@ Object.assign(afLabels,{
   "Import layout": "Voer uitleg in",
   "Printable report": "Drukbare verslag",
   "Link or unlink": "Koppel of ontkoppel",
+  "Exit fullscreen": "Verlaat volskerm",
   "Fullscreen replay": "Volskermterugspeel",
   "Pause at events": "Onderbreek by gebeure",
   "Add note": "Voeg nota by",

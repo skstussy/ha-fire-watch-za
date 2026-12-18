@@ -75,9 +75,7 @@ nav{gap:22px}nav .active{box-shadow:inset 0 -12px 20px -20px var(--orange)}
 @container(max-width:590px){nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0 3px;padding:2px 7px 5px}nav button{min-width:0;white-space:normal;padding:5px 0;font-size:10px}.outlook .big{font-size:19px}.passbar{flex-wrap:wrap}.estate .row,.outlook .row{flex-wrap:wrap}}
 :host(:fullscreen){width:100vw;height:100vh;background:#0a131d;overflow:auto;max-width:none}
 :host(:fullscreen) .frame{border-radius:0}
-:host(:fullscreen) .board{grid-template-columns:1fr}
 :host(:fullscreen) .headlines,:host(:fullscreen) header,:host(:fullscreen) nav{display:none}
-:host(:fullscreen) .map{height:calc(100svh - 36px)}
 .frame{--base:#09121b;--panel:#101e2b;--line:#263949}
 .frame.light{--base:#eaf0f4;--panel:#fff;--line:#d3dfe7}
 header{border-top:2px solid var(--orange)}
@@ -215,8 +213,50 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .route7{display:grid;margin:14px 0;border-left:2px dashed var(--orange);padding:14px 18px;background:linear-gradient(90deg,var(--soft),transparent)}
 .evidence7{padding:10px 0;border-top:1px solid #ffffff38;font-size:12px}.week7{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;text-align:center;font-size:11px;gap:5px;margin-bottom:15px}.week7 i{display:block;min-height:2px;background:linear-gradient(var(--orange),var(--warm));border-radius:4px}
 .track7 input{flex:1;min-width:90px;width:70%}.track7{margin-bottom:8px}.panel7 .tile6 strong small{display:block;font-size:11px;font-weight:500;white-space:normal}.panel7{overflow-wrap:anywhere}.panel7 p{margin:7px 0}
-:host(:fullscreen) .content>:not(.board),:host(:fullscreen) .board>.side,:host(:fullscreen) .board .stack>:not(.map),:host(:fullscreen) footer,:host(:fullscreen) .dock7{display:none}
-:host(:fullscreen) .content{padding:0}:host(:fullscreen) .frame .map{height:calc(100dvh - 4px);border-radius:0}
+:host(:fullscreen) .content>:not(.board,.map,.timeline),:host(:fullscreen) .board>.side,:host(:fullscreen) .board .stack>:not(.map,.timeline),:host(:fullscreen) .frame:not(.past8) .timeline,:host(:fullscreen) footer,:host(:fullscreen) .dock7{display:none}
+.timeline .leave-full{display:none}
+:host(:fullscreen) .frame{display:flex;flex-direction:column;height:100dvh;border:0}
+:host(:fullscreen) .frame .content,
+:host(:fullscreen) .frame .board,
+:host(:fullscreen) .frame .board>.stack:not(.side){
+  display:flex;flex-direction:column;align-items:stretch;flex:1;min-height:0;gap:0;padding:0
+}
+:host(:fullscreen) .frame .map{flex:1;min-height:0;height:auto;border-radius:0}
+:host(:fullscreen) .frame.past8 .timeline{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  flex:none;gap:4px 16px;background:var(--panel);border-radius:0;
+  padding:8px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))
+}
+:host(:fullscreen) .frame.past8 .timeline>:not(.transport,.replay-basis,.chart,.ticks){display:none}
+:host(:fullscreen) .timeline .chart{grid-column:1/-1;grid-row:1;margin-top:0;height:36px}
+:host(:fullscreen) .timeline .bars{height:26px}
+:host(:fullscreen) .timeline .ticks{grid-column:1/-1;grid-row:2;margin:0}
+:host(:fullscreen) .timeline .transport{flex-wrap:nowrap;gap:6px}
+:host(:fullscreen) .timeline .stamp{width:auto;order:0;white-space:nowrap}
+:host(:fullscreen) .timeline .leave-full{display:inline-flex}
+:host(:fullscreen) .timeline .transport button{min-width:36px;min-height:36px}
+@container(max-width:800px){
+  :host(:fullscreen) .frame.past8 .timeline{grid-template-columns:minmax(0,1fr)}
+  :host(:fullscreen) .timeline .replay-basis{justify-content:space-between}
+  :host(:fullscreen) .timeline .transport{flex-wrap:wrap;justify-content:space-between}
+}
+@container(max-width:510px){
+  :host(:fullscreen) .timeline .replay-basis .caps{display:none}
+  :host(:fullscreen) .timeline .transport{display:contents;font-size:11px}
+  :host(:fullscreen) .frame.past8 .timeline{grid-template-columns:auto 1fr auto auto;gap:6px 3px}
+  :host(:fullscreen) .timeline .replay-basis{grid-column:1/3;grid-row:1;justify-self:start}
+  :host(:fullscreen) .timeline .transport .stamp{grid-row:1;grid-column:3/5;justify-self:end}
+  :host(:fullscreen) .timeline .chart{grid-row:2}
+  :host(:fullscreen) .timeline .ticks{grid-row:3}
+  :host(:fullscreen) .timeline .transport button{padding:5px;font-size:11px}
+  :host(:fullscreen) .timeline #speed{width:50px;justify-self:center}
+}
+@media(max-height:500px){
+  :host(:fullscreen) .timeline .ticks,:host(:fullscreen) .timeline .replay-basis .caps{display:none}
+  :host(:fullscreen) .timeline .chart{height:23px}
+  :host(:fullscreen) .timeline .bars{height:14px}
+  :host(:fullscreen) .map .zoom{display:flex;bottom:4px}
+}
 :host(:fullscreen) .float7{display:flex;position:absolute;z-index:2;bottom:82px;left:12px;max-width:70%;padding:6px;border:1px solid #ffffff44;border-radius:14px;background:#07101ee8;color:white}
 @container(max-width:680px){
 .frame{overflow:clip}.dock7{display:flex;position:sticky;bottom:0;z-index:4;background:var(--panel);padding:6px 4px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
@@ -248,9 +288,6 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .studio8,.tools8{margin:6px 0}.studio8 input,.tune7 input{min-width:0;max-width:100%}.chron8{max-height:410px;overflow:auto;border-left:1px solid var(--line);list-style:none;padding-left:18px}.chron8 li{padding:7px 0;position:relative}.chron8 li:before{content:'';position:absolute;left:-22px;top:13px;background:var(--orange);border-radius:8px;width:8px;height:8px}
 .frame .board .stack>.panel8{width:100%}.frame .board .side{max-height:1100px;overflow:auto;scrollbar-width:thin}.frame .board .map{box-shadow:inset 0 0 0 1px #ffffff16}
 .frame.layout-wall .status8 h2{font-size:32px}.frame.layout-wall .status8 .tile6 strong{font-size:24px}.layout-wall .tune7{display:none}
-:host(:fullscreen) .frame.past8 .board .stack>.timeline{display:block;position:absolute;bottom:5px;left:4%;right:4%;z-index:3;background:var(--panel);max-height:24dvh;overflow:auto}
-:host(:fullscreen) .frame.past8 .timeline>:not(.toolbar,.chart,.ticks){display:none}
-:host(:fullscreen) .frame.past8 .map{height:75dvh}
 @container(max-width:900px){
 .status8{gap:12px;padding:14px}.status8 .facts8{order:5;flex-basis:100%;justify-content:space-between;gap:3px}.status8 .facts8 .tile6{padding:3px 5px}.facts8 .tile6 strong{font-size:15px}.frame .board .side{max-height:none}
 }

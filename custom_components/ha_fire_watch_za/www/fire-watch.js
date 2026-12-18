@@ -364,7 +364,15 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     if (!el) return;
     el.value = this.end;
     this.root.querySelector(".stamp").textContent = stamp(this.end);
-    this.root.querySelector(".switch-time").innerHTML = this.timeButtons();
+    // Keep the pointer target and keyboard focus intact across frame boundaries.
+    const play = this.root.querySelector('.switch-time [data-do="play"]');
+    if (play && !this.playing) {
+      play.innerHTML = ico("play");
+      play.title = "Play history";
+      play.setAttribute("aria-label", play.title);
+    }
+    const jump = this.root.getElementById("jump");
+    if (jump && this.root.activeElement !== jump) jump.value = date(this.end).slice(0,16);
     this.root.querySelector(".mapstate").innerHTML = this.mapState();
     this.root.querySelector(".legend").style.display = "";
     this.root.querySelector('[data-do="live"]').textContent = "Go live";
@@ -526,6 +534,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       return;
     } else if (a === "more") this.limit += 50;
     else if (a === "live") {
+      if (this.matches(":fullscreen")) document.exitFullscreen().catch(() => {});
       this.stop();
       this.cursor = null;
       this.tab = 0;this.reconstruction=null;this.tracked=null;this.received=false;
@@ -836,9 +845,9 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         bins[Math.min(47, Math.floor((r[col] - min) / (75 * this.span)))]++;
     const max = Math.max(...bins, 1);
     return `<section class="card timeline">${title("Detection playback", "clock", `<div class="switch">${[1,3,6,12,24,48,72,168,336,720,1440,2160].filter(n=>n<=this.retention*24).map((n) => btn("span:" + n, null, n + " hours", this.span === n ? "active" : "", n >= 168 ? n/24+"d" : n + "h")).join("")}</div>`)}
-   ${this.past?this.historyTools()+`<div class="toolbar"><span class="caps">Time basis</span><div class="switch">${btn("basis:0",null,"Satellite time",!this.received?"active":"","Observed")}${btn("basis:1",null,"First local receipt",this.received?"active":"","Received")}</div></div>`:""}<div class="chart"><div class="bars">${bins.map((v, i) => `<i title="${v} observations" style="height:${v ? Math.max(12, (100 * v) / max) : 4}%;opacity:${(i + 1) / 48 > (this.end - min) / (this.span * 3600) ? 0.26 : 1}"></i>`).join("")}</div><input type="range" id="scrub" aria-label="Historical observations in SAST" min="${min}" max="${this.data.now}" step="1" value="${this.end}"></div>
+   ${this.past?this.historyTools()+`<div class="toolbar replay-basis"><span class="caps">Time basis</span><div class="switch">${btn("basis:0",null,"Satellite time",!this.received?"active":"","Observed")}${btn("basis:1",null,"First local receipt",this.received?"active":"","Received")}</div></div>`:""}<div class="chart"><div class="bars">${bins.map((v, i) => `<i title="${v} observations" style="height:${v ? Math.max(12, (100 * v) / max) : 4}%;opacity:${(i + 1) / 48 > (this.end - min) / (this.span * 3600) ? 0.26 : 1}"></i>`).join("")}</div><input type="range" id="scrub" aria-label="Historical observations in SAST" min="${min}" max="${this.data.now}" step="1" value="${this.end}"></div>
    <div class="ticks">${[0, 1, 2, 3, 4].map((n) => `<span>${n === 4 ? "Now" : (this.span > 24 ? day : tm)(min + 900 * n * this.span)}</span>`).join("")}</div>
-   <div class="toolbar"><div class="row switch-time">${this.timeButtons()}</div><select aria-label="Playback speed" id="speed">${[1, 2, 4, 8, 16, 32, 64].map((n) => `<option value="${n}" ${n === this.speed ? "selected" : ""}>${n}×</option>`).join("")}</select><strong class="stamp">${stamp(this.end)}</strong>${btn("live", null, "Return to live", "blue", this.past ? "Go live" : "Live")}</div><div class="passbar">${btn("pass:prev","prev","Previous nearby pass","","Earlier pass")}${btn("pass:next","next","Next nearby pass","","Later pass")}${btn("loop","refresh","Loop playback",this.loop?"accent":"",this.loop?"Loop on":"Loop")}${this.past?btn("download:csv",null,"Export nearby observations to CSV","","CSV")+btn("download:geojson",null,"Export nearby observations to GeoJSON","","GeoJSON"):""}</div></section>`;
+   <div class="toolbar transport"><div class="row switch-time">${this.timeButtons()}</div><select aria-label="Playback speed" id="speed">${[1, 2, 4, 8, 16, 32, 64].map((n) => `<option value="${n}" ${n === this.speed ? "selected" : ""}>${n}×</option>`).join("")}</select><strong class="stamp">${stamp(this.end)}</strong>${btn("live", null, "Return to live", "blue", this.past ? "Go live" : "Live")}${btn("full","close","Exit fullscreen","leave-full")}</div><div class="passbar">${btn("pass:prev","prev","Previous nearby pass","","Earlier pass")}${btn("pass:next","next","Next nearby pass","","Later pass")}${btn("loop","refresh","Loop playback",this.loop?"accent":"",this.loop?"Loop on":"Loop")}${this.past?btn("download:csv",null,"Export nearby observations to CSV","","CSV")+btn("download:geojson",null,"Export nearby observations to GeoJSON","","GeoJSON"):""}</div></section>`;
   }
   mapState() {
     return this.past
