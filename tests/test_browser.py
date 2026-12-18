@@ -551,9 +551,9 @@ def test_worker_and_virtual_scrolling(browser):
     assert page.evaluate("""async()=>{
         const c=document.querySelector("fire-watch-za");
         const r=c.near[0],now=c.data.now;
-        const rows=Array.from({length:150000},(_,i)=>[now-i,...r.slice(1,7),now-150000+i]);
+        const rows=Array.from({length:250000},(_,i)=>[now-i,...r.slice(1,7),now-250000+i]);
         const sorted=await c.order6(rows);
-        if(!sorted||sorted[0][0]!==0||sorted[1][0]!==149999)return false;
+        if(!sorted||sorted[0][0]!==0||sorted[1][0]!==249999)return false;
         c.data.rows=rows.slice(0,3000);c.render();
         const box=c.root.querySelector(".virtual6");box.scrollTop=5400;box.onscroll();
         return box.querySelectorAll("button").length<=12&&box.querySelector('[data-do="select:100"]')!=null

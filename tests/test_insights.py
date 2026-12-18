@@ -304,7 +304,7 @@ async def test_notes_admin_only():
 
 
 def test_native_trigger_count():
-    assert len(set(EVENTS)) == len(EVENTS) == 50
+    assert len(set(EVENTS)) == len(EVENTS) == 60
 
 
 def test_history_geometry_roundtrip_and_partial_window():

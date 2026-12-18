@@ -243,7 +243,7 @@ class Watch:
             d = self.desks[k]
             d["rules"] = [r for r in d.get("rules", []) if r["phone"] in p.get("phones", [])]
             d["devices"] = {a: v for a, v in d.get("devices", {}).items() if a in p.get("phones", [])}
-        self.max_rows = min(self.options.get("row_limit", 150000), 150000 if self.days > 30 else 75000)
+        self.max_rows = min(self.options.get("row_limit", 150000), 250000 if self.days > 30 else 75000)
         self.archive = {
             k: list(restore_frames(data.get("archive", {}).get(k, [])))
             if data.get("points", {}).get(k) == p["location"]
@@ -284,10 +284,22 @@ class Watch:
                 if sensor in ("indoor", "local"):
                     state.get("signal", {}).pop("pm_split", None)
                     state.get("signal", {}).pop("aligned_rise", None)
+                if sensor == "indoor":
+                    state.pop("indoor_run", None)
+                state.get("signal", {}).pop("room_gap", None)
                 if sensor == "local":
                     for rule in self.desks[k].get("rules", []):
                         if rule.get("pm"):
                             state.get("signal", {}).pop(rule["id"], None)
+            for field in ("pm", "direction", "temperature", "wind"):
+                source = "local_pm" if field == "pm" else "station_" + field
+                if old.get(source) != self.places[k].get(source):
+                    state.get("scores", {}).pop(field, None)
+                    state.get("signal", {}).pop("pm_error" if field == "pm" else "wind_error", None)
+                    for forecasts in state.get("issued", {}).values():
+                        forecasts.pop(field, None)
+            if old.get("indoor_limit") != self.places[k].get("indoor_limit"):
+                state.pop("indoor_run", None)
             if any(old.get(f) != self.places[k].get(f) for f in ("purifier", "indoor_pm")):
                 state.pop("purifier_base", None)
                 state.get("signal", {}).pop("purifier_drop", None)
@@ -408,6 +420,11 @@ class Watch:
                     self.summary[key] = {}
                     self.options = dict(self.options, places=list(self.places.values()))
                     self.hass.config_entries.async_update_entry(self.entry, options=self.options)
+                elif item["op"] == "reset_scores":
+                    self.states[key].pop("scores", None)
+                    self.states[key].pop("issued", None)
+                    for event in ("pm_error", "wind_error"):
+                        self.states[key].get("signal", {}).pop(event, None)
                 elif item["op"] == "maintain":
                     self.index = None
                     self.desks[key]["exclusions"] = [
@@ -919,7 +936,7 @@ class Watch:
             ):
                 old_rows = self.rows
                 self.rows, new, limited = await self.hass.async_add_executor_job(
-                    merge, self.rows, incoming, t, days
+                    merge, self.rows, incoming, t, days, self.max_rows
                 )
                 self.truncated = limited or (self.truncated and len(self.rows) >= 75000)
                 if len(self.rows) > self.max_rows:
@@ -1016,17 +1033,47 @@ class Watch:
                         backup = rule.get("backup")
                         if action[5] < p.get("repeat_limit", 1):
                             action[3] = t + (action[7] if len(action) > 7 else p["remind"]) * 60
-                        elif (
-                            backup in p["phones"]
+                        if (
+                            action[5]
+                            == min(
+                                rule.get("escalate", p.get("repeat_limit", 1)), p.get("repeat_limit", 1)
+                            )
+                            and backup in p["phones"]
                             and backup != phone
+                            and (
+                                self.preferences.get(key, {}).get(backup) != "urgent"
+                                or (
+                                    entry
+                                    and any(
+                                        k in URGENT and self.relevant(k, key, entry)
+                                        for k in (action[6] if len(action) > 6 else entry["events"])
+                                    )
+                                )
+                            )
                             and self.preferences.get(key, {}).get(backup, "all") != "off"
                             and delivery_allowed(
                                 p, self.rules.get(key, {}).get(backup, {}), "overdue", t
                             )
                         ):
                             targets.append(backup)
+                        if entry:
+                            entry.setdefault("decisions", []).append(
+                                [
+                                    t,
+                                    p["phones"].index(phone) + 1,
+                                    "escalated" if len(targets) > 1 else "reminder",
+                                ]
+                            )
                         reminders.append((dict(p, phones=targets, _incident=ref), reason))
                         events[key]["overdue"] = reason
+                    elif entry:
+                        entry.setdefault("decisions", []).append(
+                            [
+                                t,
+                                p["phones"].index(phone) + 1 if phone in p.get("phones", []) else 0,
+                                "cancelled",
+                            ]
+                        )
             for key, items in events.items():
                 p = self.places[key]
                 state = self.states[key]
@@ -1064,12 +1111,13 @@ class Watch:
                         status="cooldown" if not items and snap.get("suppressed") else "recorded",
                         evidence=evidence(p, snap),
                         attempts=[],
+                        decisions=[],
                     )
                     self.journal.insert(0, record)
                     if selected or selected_rules:
                         record["status"] = "quiet" if quiet(p, t) else "selected"
                 if state.get("snoozed", 0) > t:
-                    if selected:
+                    if selected or selected_rules:
                         record["status"] = "snooze"
                         self.record(t, key, "response", "Direct push skipped during snooze")
                     continue
@@ -1080,6 +1128,8 @@ class Watch:
                     pending = state.pop("pending", [])
                     snap = self.snap[key]
                     digest = summary_lines(p, snap, state, pending)
+                    if pending and not (digest or selected or selected_rules) and record:
+                        record["status"] = "expired"
                     if digest or selected or selected_rules:
                         record["digest"] = digest
                         grouped = {}
@@ -1088,7 +1138,9 @@ class Watch:
                             if p.get("profile") == "zones_smoke" and mode != "off":
                                 mode = "urgent"
                             rule = self.rules.get(key, {}).get(phone, {})
+                            device = p["phones"].index(phone) + 1
                             if not delivery_allowed(p, rule, "any", t):
+                                record["decisions"].append([t, device, "device_hours"])
                                 continue
                             chosen = {
                                 k: v
@@ -1113,6 +1165,17 @@ class Watch:
                                 and (not r["support"] or p.get("smoke_enabled", True))
                             ]
                             lines = [*chosen.values(), *filtered]
+                            record["decisions"].append(
+                                [
+                                    t,
+                                    device,
+                                    "matched"
+                                    if lines or rule_hits
+                                    else "disabled"
+                                    if mode == "off"
+                                    else "filtered",
+                                ]
+                            )
                             if rule_hits:
                                 lines.append(
                                     items.get(
@@ -1264,6 +1327,7 @@ class Watch:
                 dict(
                     start=rule.get("start", "00:00"),
                     end=rule.get("end", "00:00"),
+                    escalate=rule.get("escalate", p.get("repeat_limit", 1)),
                     backup=phones.index(rule["backup"]) if rule.get("backup") in phones else -1,
                 )
             )

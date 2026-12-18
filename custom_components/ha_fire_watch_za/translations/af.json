@@ -695,6 +695,106 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "shallow": {
+      "name": "Vlak menglaag en ligte wind",
+      "description": "Vlak menglaag en ligte wind.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "veer": {
+      "name": "Voorspelde wind wissel sterk",
+      "description": "Voorspelde wind wissel sterk.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "ventilation": {
+      "name": "Ventilasie-aanwyser het gestyg",
+      "description": "Ventilasie-aanwyser het gestyg.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "later_alignment": {
+      "name": "Windbelyning op dag twee moontlik",
+      "description": "Windbelyning op dag twee moontlik.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pm_error": {
+      "name": "Groot verskil in buitelugdeeltjievoorspelling",
+      "description": "Groot verskil in buitelugdeeltjievoorspelling.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "wind_error": {
+      "name": "Groot verskil in windrigtingvoorspelling",
+      "description": "Groot verskil in windrigtingvoorspelling.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "sustained": {
+      "name": "Volgehoue hoë deeltjievlakke binne",
+      "description": "Volgehoue hoë deeltjievlakke binne.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "clearing": {
+      "name": "Volgehoue daling in deeltjies binne",
+      "description": "Volgehoue daling in deeltjies binne.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "room_gap": {
+      "name": "Kamers se deeltjievlakke verskil",
+      "description": "Kamers se deeltjievlakke verskil.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "unusual_time": {
+      "name": "Herhalende hitte op ’n ongewone uur",
+      "description": "Herhalende hitte op ’n ongewone uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -931,7 +1031,17 @@
           "delivery_failed": "Kennisgewingdiens het misluk",
           "test_due": "Toesteltoets agterstallig",
           "aligned_rise": "Deeltjies het tydens windbelyning gestyg",
-          "rule_match": "Gestoorde kennisgewingreël pas"
+          "rule_match": "Gestoorde kennisgewingreël pas",
+          "shallow": "Vlak menglaag en ligte wind",
+          "veer": "Voorspelde wind wissel sterk",
+          "ventilation": "Ventilasie-aanwyser het gestyg",
+          "later_alignment": "Windbelyning op dag twee moontlik",
+          "pm_error": "Groot verskil in buitelugdeeltjievoorspelling",
+          "wind_error": "Groot verskil in windrigtingvoorspelling",
+          "sustained": "Volgehoue hoë deeltjievlakke binne",
+          "clearing": "Volgehoue daling in deeltjies binne",
+          "room_gap": "Kamers se deeltjievlakke verskil",
+          "unusual_time": "Herhalende hitte op ’n ongewone uur"
         }
       }
     }
@@ -983,7 +1093,17 @@
         "purifier_drop": "PM2.5 binne het tydens lugsuiwering gedaal",
         "source_change": "Herhalende bron verander",
         "test_due": "Toesteltoets agterstallig",
-        "aligned_rise": "Deeltjies het tydens windbelyning gestyg"
+        "aligned_rise": "Deeltjies het tydens windbelyning gestyg",
+        "shallow": "Vlak menglaag en ligte wind",
+        "veer": "Voorspelde wind wissel sterk",
+        "ventilation": "Ventilasie-aanwyser het gestyg",
+        "later_alignment": "Windbelyning op dag twee moontlik",
+        "pm_error": "Groot verskil in buitelugdeeltjievoorspelling",
+        "wind_error": "Groot verskil in windrigtingvoorspelling",
+        "sustained": "Volgehoue hoë deeltjievlakke binne",
+        "clearing": "Volgehoue daling in deeltjies binne",
+        "room_gap": "Kamers se deeltjievlakke verskil",
+        "unusual_time": "Herhalende hitte op ’n ongewone uur"
       }
     },
     "retention": {

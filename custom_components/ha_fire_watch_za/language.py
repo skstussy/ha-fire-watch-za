@@ -1,6 +1,16 @@
 """Afrikaans translations of generated alert text. Preserve measurements and times."""
 
 TERMS = {
+    "Shallow mixing layer and light wind": "Vlak menglaag en ligte wind",
+    "Forecast wind varies sharply": "Voorspelde wind wissel sterk",
+    "Ventilation indicator increased": "Ventilasie-aanwyser het gestyg",
+    "Day two wind alignment possible": "Windbelyning op dag twee moontlik",
+    "Large outdoor particle forecast difference": "Groot verskil in buitelugdeeltjievoorspelling",
+    "Large station direction forecast difference": "Groot verskil in windrigtingvoorspelling",
+    "Sustained indoor particle elevation": "Volgehoue hoë deeltjievlakke binne",
+    "Sustained indoor particle recovery": "Volgehoue daling in deeltjies binne",
+    "Room particle levels differ": "Kamers se deeltjievlakke verskil",
+    "Recurring heat at an unusual hour": "Herhalende hitte op ’n ongewone uur",
     "Earlier · ": "Vroeër · ",
     "Check the dashboard.": "Gaan die paneel na.",
     "Exposure window moved earlier": "Blootstellingstydperk begin vroeër",

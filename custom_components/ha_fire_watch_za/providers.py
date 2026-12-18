@@ -111,7 +111,7 @@ def query(source, places, history=False, minutes=0):
     params.update(
         timeformat="unixtime",
         # Keep a full day visible until the next poll, allowing for hourly rounding.
-        forecast_hours=max(36, math.ceil(minutes / 60) + 25),
+        forecast_hours=max(48, math.ceil(minutes / 60) + 49),
         hourly=",".join(v for k, v in (FIELDS | EXTRA).items() if (k in AIR) == air),
     )
     if not air:

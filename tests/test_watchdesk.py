@@ -22,7 +22,7 @@ def result(wind=10, direction=270, aloft=270, other=None, failed=None):
 @pytest.mark.parametrize("direction", [None, 0, 90, 239.99, 240, 270, 300, 300.01, 359])
 def test_outlook_thresholds(speed, direction):
     res = result(speed, direction)
-    assert len(res) == 24 and res[6]["level"] == "unknown"
+    assert len(res) == 48 and res[6]["level"] == "unknown"
     expected = (
         "unknown"
         if direction is None

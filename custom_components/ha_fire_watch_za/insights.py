@@ -10,6 +10,7 @@ from .model import SAST, clock, quiet
 
 LEVELS = (("wind", "direction"), ("wind80", "dir80"), ("wind180", "dir180"))
 SMOKE = {
+    "later_alignment",
     "earlier",
     "extended",
     "aligned_rise",
@@ -223,7 +224,15 @@ def validate_rule(item, p):
     extra = item.get("backup", -1)
     if type(extra) is not int or not -1 <= extra < len(p.get("phones", [])):
         raise ValueError
-    return {"start": times[0], "end": times[1], "backup": p["phones"][extra] if extra >= 0 else ""}
+    settings = {}
+    if "escalate" in item:
+        settings["escalate"] = checked_number(item["escalate"], 0, p.get("repeat_limit", 1))
+    return {
+        **settings,
+        "start": times[0],
+        "end": times[1],
+        "backup": p["phones"][extra] if extra >= 0 else "",
+    }
 
 
 def checked_number(value, low, high):

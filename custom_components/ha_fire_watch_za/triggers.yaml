@@ -248,3 +248,53 @@ rule_match:
     place:
       selector:
         text:
+shallow:
+  fields:
+    place:
+      selector:
+        text:
+veer:
+  fields:
+    place:
+      selector:
+        text:
+ventilation:
+  fields:
+    place:
+      selector:
+        text:
+later_alignment:
+  fields:
+    place:
+      selector:
+        text:
+pm_error:
+  fields:
+    place:
+      selector:
+        text:
+wind_error:
+  fields:
+    place:
+      selector:
+        text:
+sustained:
+  fields:
+    place:
+      selector:
+        text:
+clearing:
+  fields:
+    place:
+      selector:
+        text:
+room_gap:
+  fields:
+    place:
+      selector:
+        text:
+unusual_time:
+  fields:
+    place:
+      selector:
+        text:

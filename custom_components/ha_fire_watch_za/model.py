@@ -139,7 +139,7 @@ def preview(p, items, mutes):
     return count
 
 
-def merge(rows, incoming, now, days):
+def merge(rows, incoming, now, days, cap=150000):
     def key(r):
         return (*tuple(r[:4]), r[5])
 
@@ -155,7 +155,7 @@ def merge(rows, incoming, now, days):
             new.append(row)
         out[k] = row
     ordered = sorted(out.values(), key=lambda r: r[0], reverse=True)
-    limit = 150000 if days > 30 else 75000
+    limit = min(cap, 250000) if days > 30 else 75000
     return ordered[:limit], new, len(ordered) > limit
 
 
@@ -231,9 +231,10 @@ def snapshot(
         if source in failed:
             continue
         for h in series.get(p["id"], []):
-            if t - t % 3600 <= h["time"] < t - t % 3600 + 24 * 3600:
+            if t - t % 3600 <= h["time"] < t - t % 3600 + 48 * 3600:
                 hours.setdefault(h["time"], {}).update(h)
-    hours = [hours[k] for k in sorted(hours)]
+    extended = [hours[k] for k in sorted(hours)]
+    hours = [h for h in extended if h["time"] < t - t % 3600 + DAY]
     outlook = hours[:6] if hours and hours[0]["time"] == t - t % 3600 else []
     particles = [h["pm"] for h in outlook if h.get("pm") is not None]
     valid = [
@@ -285,6 +286,7 @@ def snapshot(
         distance=round(closest[1], 2) if closest else None,
         bearing=compass(closest[2]) if closest else None,
         hours=hours,
+        _extended=extended,
         smoke=smoke,
         peak=max(particles, default=None),
         possible=True

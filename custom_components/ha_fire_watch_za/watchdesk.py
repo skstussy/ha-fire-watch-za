@@ -5,6 +5,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
+from . import horizon
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -12,6 +13,16 @@ from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position
 
 SIGNALS = {
+    "shallow": "Shallow mixing layer and light wind",
+    "veer": "Forecast wind varies sharply",
+    "ventilation": "Ventilation indicator increased",
+    "later_alignment": "Day two wind alignment possible",
+    "pm_error": "Large outdoor particle forecast difference",
+    "wind_error": "Large station direction forecast difference",
+    "sustained": "Sustained indoor particle elevation",
+    "clearing": "Sustained indoor particle recovery",
+    "room_gap": "Room particle levels differ",
+    "unusual_time": "Recurring heat at an unusual hour",
     "earlier": "Exposure window moved earlier",
     "extended": "Exposure window extended",
     "corroborated": "Multiple satellites observed nearby heat",
@@ -64,12 +75,13 @@ class GeoIndex:
 
 def outlook(p, s, live, t):
     """Compare actual adjacent hours for one observation at a time."""
-    hours = {h["time"]: h for h in s["hours"]}
-    windows, _, _ = outlook_windows(p, live, s["hours"], t)
+    series = s.pop("_extended", s["hours"])
+    hours = {h["time"]: h for h in series}
+    windows, _, _ = outlook_windows(p, live, series, t)
     windows.sort(key=lambda w: w["km"])
     first = t - t % 3600
     result = []
-    for stamp in range(first, first + 86400, 3600):
+    for stamp in range(first, first + 2 * DAY, 3600):
         h = hours.get(stamp, {})
         level = (
             "unknown"
@@ -102,6 +114,8 @@ def outlook(p, s, live, t):
         result.append(
             dict(
                 time=stamp,
+                lead=(stamp - first) // 3600,
+                **horizon.mixing(h, hours.get(stamp - 3600, {})),
                 level=level,
                 point=best["point"] if best else None,
                 levels=profile(h, best["bearing"] if best else None),
@@ -166,6 +180,8 @@ def recurrence(s, items, desk, fresh):
     for r, _, _ in reversed(items):
         h = by_cell.get(cell(r))
         if h:
+            if tuple(r[:4]) in fresh and horizon.unusual(h, r):
+                h["unusual"] = True
             when = datetime.fromtimestamp(r[0], SAST)
             h["weekday"][when.weekday()] += 1
             h["hours"][when.hour] += 1
@@ -297,6 +313,11 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
         prev[k] = on
 
     s["outlook"], windows = outlook(p, s, live, t)
+    windows = [
+        dict(w, end=min(w["end"], t - t % 3600 + DAY))
+        for w in windows
+        if w["start"] <= t - t % 3600 + DAY - 7200
+    ]
     if not s["failed"] and s["wind_complete"]:
         prior = prev.get("windows", [])
         # A window ending at the last available forecast hour was right-censored.
@@ -331,6 +352,13 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
         emit("corroborated")
     if recurrence(s, items, desk, fresh):
         emit("source_change")
+    horizon.assess(p, s, state, t, days, edge, emit)
+    for ident, case in list(desk.get("collections", {}).items()):
+        case["passes"] = [r for r in case["passes"] if r[0] >= t - days * DAY]
+        if not case["passes"]:
+            del desk["collections"][ident]
+        else:
+            case["first"] = case["passes"][0][0]
     update_cases(desk, state, s, items, t, days, emit)
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -394,8 +422,10 @@ def save_rule(item, p, desk):
 def configure(item, p, desk, s, t):
     """Apply one checked admin change. No real phone identifiers cross the socket."""
     op = item["op"]
-    if op == "case":
-        case = desk["cases"][item["id"]]
+    if op in ("merge", "split", "archive", "classify", "discard"):
+        horizon.case_change(desk, item)
+    elif op == "case":
+        case = (desk.get("cases", {}) | desk.get("collections", {}))[item["id"]]
         name = item["name"]
         if not isinstance(name, str) or len(name) > 64 or type(item["star"]) is not bool:
             raise ValueError
@@ -450,12 +480,12 @@ def configure(item, p, desk, s, t):
 
 
 def public_desk(desk, p, admin):
-    result = {k: desk[k] for k in ("mode", "cases") if k in desk}
+    result = {k: desk[k] for k in ("mode", "cases", "collections") if k in desk}
     if not admin:
         return {
             "mode": desk.get("mode", {}),
             "cases": {
-                k: {a: b for a, b in v.items() if a not in ("name", "star")}
+                k: {a: b for a, b in v.items() if a not in ("name", "star", "archived", "category")}
                 for k, v in desk.get("cases", {}).items()
             },
         }

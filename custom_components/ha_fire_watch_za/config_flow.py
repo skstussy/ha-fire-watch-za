@@ -187,7 +187,7 @@ def sources(data):
     return vol.Schema(
         {
             vol.Required("row_limit", default=data.get("row_limit", 150000)): number(
-                1000, 150000, "rows"
+                1000, 250000, "rows"
             ),
             vol.Required("annual", default=data.get("annual", False)): bool,
             vol.Required("statistics", default=data.get("statistics", False)): bool,

@@ -696,6 +696,106 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "shallow": {
+      "name": "Shallow mixing layer and light wind",
+      "description": "Shallow mixing layer and light wind.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "veer": {
+      "name": "Forecast wind varies sharply",
+      "description": "Forecast wind varies sharply.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "ventilation": {
+      "name": "Ventilation indicator increased",
+      "description": "Ventilation indicator increased.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "later_alignment": {
+      "name": "Day two wind alignment possible",
+      "description": "Day two wind alignment possible.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pm_error": {
+      "name": "Large outdoor particle forecast difference",
+      "description": "Large outdoor particle forecast difference.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "wind_error": {
+      "name": "Large station direction forecast difference",
+      "description": "Large station direction forecast difference.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "sustained": {
+      "name": "Sustained indoor particle elevation",
+      "description": "Sustained indoor particle elevation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "clearing": {
+      "name": "Sustained indoor particle recovery",
+      "description": "Sustained indoor particle recovery.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "room_gap": {
+      "name": "Room particle levels differ",
+      "description": "Room particle levels differ.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "unusual_time": {
+      "name": "Recurring heat at an unusual hour",
+      "description": "Recurring heat at an unusual hour.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -932,7 +1032,17 @@
           "delivery_failed": "Notification service failed",
           "test_due": "Device test overdue",
           "aligned_rise": "Particles rose during wind alignment",
-          "rule_match": "Saved notification rule matched"
+          "rule_match": "Saved notification rule matched",
+          "shallow": "Shallow mixing layer and light wind",
+          "veer": "Forecast wind varies sharply",
+          "ventilation": "Ventilation indicator increased",
+          "later_alignment": "Day two wind alignment possible",
+          "pm_error": "Large outdoor particle forecast difference",
+          "wind_error": "Large station direction forecast difference",
+          "sustained": "Sustained indoor particle elevation",
+          "clearing": "Sustained indoor particle recovery",
+          "room_gap": "Room particle levels differ",
+          "unusual_time": "Recurring heat at an unusual hour"
         }
       }
     }
@@ -984,7 +1094,17 @@
         "purifier_drop": "Indoor PM2.5 declined while purifier ran",
         "source_change": "Recurring source changed",
         "test_due": "Device test overdue",
-        "aligned_rise": "Particles rose during wind alignment"
+        "aligned_rise": "Particles rose during wind alignment",
+        "shallow": "Shallow mixing layer and light wind",
+        "veer": "Forecast wind varies sharply",
+        "ventilation": "Ventilation indicator increased",
+        "later_alignment": "Day two wind alignment possible",
+        "pm_error": "Large outdoor particle forecast difference",
+        "wind_error": "Large station direction forecast difference",
+        "sustained": "Sustained indoor particle elevation",
+        "clearing": "Sustained indoor particle recovery",
+        "room_gap": "Room particle levels differ",
+        "unusual_time": "Recurring heat at an unusual hour"
       }
     },
     "retention": {
