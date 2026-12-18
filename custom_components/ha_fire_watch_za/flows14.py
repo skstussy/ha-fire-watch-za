@@ -71,7 +71,7 @@ def check(tree, snapshots, t):
     return v >= tree["value"] if op == "gte" else v <= tree["value"]
 
 
-def backtest(tree, places, states, p, details=False):
+def backtest(tree, places, states, p, details=False, intervals=None):
     tree = validate(tree, places)
     grouped = {}
 
@@ -103,6 +103,8 @@ def backtest(tree, places, states, p, details=False):
             gaps += 1
             before = None
         elif last is not None and v is not None and before is not None:
+            if intervals is not None:
+                intervals[last, t] = v is True and before is False
             usable += t - last
             if details:
                 a = last
@@ -132,13 +134,26 @@ def backtest(tree, places, states, p, details=False):
     )
 
 
+def revisions(desk):
+    # Legacy pairs are numbered once, before the first post-upgrade eviction.
+    return [
+        row if len(row) >= 4 else [*row[:2], i, None]
+        for i, row in enumerate(desk.get("versions15", []), 1)
+    ]
+
+
 def configure(item, p, desk, places):
     if item["op"] == "tree14":
         new = validate(item["tree"], places) if item.get("tree") is not None else None
-        versions = desk.setdefault("versions15", [])
+        versions = revisions(desk)
+        parent = item.get("parent")
+        if parent is not None and not any(row[2] == parent and row[1] == new for row in versions):
+            raise ValueError
         for at, tree in ((None, desk.get("tree14")), (int(time()), new)):
             if tree and (not versions or versions[-1][1] != tree):
-                versions.append([at, tree])
+                versions.append(
+                    [at, tree, versions[-1][2] + 1 if versions else 1, parent if at else None]
+                )
         desk["versions15"] = versions[-8:]
         if new is None:
             desk.pop("tree14", None)
@@ -189,7 +204,7 @@ def configure(item, p, desk, places):
 
 def view(desk, phones):
     return dict(
-        versions15=desk.get("versions15", []),
+        versions15=revisions(desk),
         inspect15=desk.get("inspect15", []),
         tree14=desk.get("tree14"),
         links14=desk.get("links14", {}),
@@ -203,6 +218,27 @@ def view(desk, phones):
             for k, v in desk.get("stages14", {}).items()
         },
     )
+
+
+def wind_case(desk, s, name, t):
+    """Choose an active qualifying pixel, preferring an unpaused case."""
+    ids = {}
+    for cid, c in desk.get("cases", {}).items():
+        for row in c.get("passes", []):
+            ids[tuple(row[:4])] = cid
+    paused = None
+    joint = name == "significant"
+    for r in s.get("joint_windows" if joint else "contributors") or ():
+        if not r.get("point") or (not joint and r.get("level") != "supported"):
+            continue
+        if joint and not r.get("start", 0) <= t < r.get("end", t + 1):
+            continue
+        cid = ids.get(tuple(r["point"][:4]))
+        if cid:
+            if desk["cases"][cid].get("pause14", 0) <= t:
+                return cid
+            paused = paused or cid
+    return paused
 
 
 def step(desk, p, snaps, t, initial, transitions=None):
@@ -247,6 +283,8 @@ def step(desk, p, snaps, t, initial, transitions=None):
         case = ranking[0]["id"] if name == "observe" and ranking else None
         if name == "review":
             case = next(iter(repeat), None)
+        if value and name in ("elevated", "significant"):
+            case = wind_case(desk, s, name, t)
         known_before = name in old
         previous = old.get(name)
         old[name] = value
@@ -272,7 +310,9 @@ def step(desk, p, snaps, t, initial, transitions=None):
         )
         if reason == "matched":
             wait = (cfg or {}).get("cooldown", 60) * 60
-            if quiet(p, t):
+            if desk.get("cases", {}).get(case, {}).get("pause14", 0) > t:
+                reason = "snoozed"
+            elif quiet(p, t):
                 reason = "quiet"
             elif mode == "shadow":
                 shadow = desk.setdefault("shadow14", {})
@@ -297,4 +337,15 @@ def compare15(item, places, states, p, details=True):
     trees = item["trees"]
     if not isinstance(trees, list) or len(trees) not in (1, 2):
         raise ValueError
-    return [backtest(x, places, states, p, details) for x in trees]
+    spans = [{} for _ in trees]
+    rows = [backtest(x, places, states, p, details, spans[i]) for i, x in enumerate(trees)]
+    if len(trees) == 2:
+        common = spans[0].keys() & spans[1].keys()
+        seconds = sum(z - a for a, z in common)
+        for r, values in zip(rows, spans, strict=True):
+            r["paired15"] = dict(
+                minutes=seconds // 60,
+                matches=sum(values[k] for k in common),
+                sufficient=seconds >= DAY and seconds >= 0.9 * max(x.get("span15", 0) for x in rows),
+            )
+    return rows

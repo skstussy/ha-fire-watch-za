@@ -43,11 +43,19 @@ def record_poll(log, t, source, content, usable):
             if not d - 29 <= int(old) <= d:
                 del log[old]
     item = log.setdefault(str(d), {}).setdefault(source, [0, 0, 0, None, None, None])
+    if len(item) == 6:
+        # Old field 5 recorded successful responses, including stale ones.
+        item.extend([None, item[5]])
+        if item[1] != item[2]:
+            item[5] = None
+    item[6] = t
     item[0] += 1
     if content is not None:
         item[1] += 1
         item[2] += int(usable)
-        item[5] = t
+        item[7] = t
+        if usable:
+            item[5] = t
         if source in SENSORS and content:
             row = max(content, key=lambda r: r[0])
             if item[3] is None or row[0] > item[3]:
@@ -72,25 +80,6 @@ def inspect(w, p, t, transitions):
                 if mode == "live" and reason == "cooldown":
                     outcome = reason
             routes.append([device, outcome])
-        if cid is None and stage in ("significant", "elevated"):
-            sources = s.get("joint_windows" if stage == "significant" else "contributors") or []
-            point = next(
-                (
-                    x["point"]
-                    for x in sources
-                    if x.get("point") and (stage == "significant" or x.get("level") == "supported")
-                ),
-                None,
-            )
-            if point:
-                cid = next(
-                    (
-                        k
-                        for k, c in d.get("cases", {}).items()
-                        if any(v[:4] == point[:4] for v in c.get("passes", []))
-                    ),
-                    None,
-                )
         row = dict(
             time=t,
             stage=stage,

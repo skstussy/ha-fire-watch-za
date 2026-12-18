@@ -1307,3 +1307,34 @@ def test_review9_command9(browser, width):
        for(const i of [0,1,3,4,6,7,8,12]){act('tab:'+i);if(document.documentElement.scrollWidth>innerWidth+1)return false}return true""")
     assert not errors
     page.close()
+
+
+def test_review9_patch151(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator(".visit15").first.wait_for()
+    results = page.evaluate("""()=>{const c=document.querySelector('fire-watch-za'), H=3600,t=H*10000;
+    const set=(k,value)=>Object.defineProperty(c,k,{configurable:true,value});
+    const cap=(at,forecast,pm=null)=>Object.assign([at,8,90,20,pm],{22:{capture:{forecast,members:{}}}});
+    set('place',{...c.place,threshold:35});
+    set('snap',{...c.snap,contributors:[{...c.snap.contributors[0],parts:[],at:t,km:1,level:"supported",point:[t-100,1,1,"N20"]}]});
+    set('forecast',[{...c.forecast[0],time:t,levels:[[9,90],[9,90],[9,90]],level:"unknown",pm:35}]);
+    set('frames',[]);set('end',t);c.data.now=t;c.source14="removed";
+    const lost=c.joint12().includes("Selected source unavailable");
+    c.source14=null;
+    const unknown=(c.joint12().match(/· Unknown/g)||[]).length>=3;
+    set("frames",[cap(t-2*H,[[t,20],[t+H,36]]),cap(t-H,[[t,null],[t+H,20],[t+2*H,36]])]);set('past',true);
+    const shift=c.revisions15().includes('shift · Unknown');
+    set("files12",[{id:"other",passes:[[t-100,1,1,"N20"]]}]);c.open15=true;c.selected=[t-100,2,2,"N21"];
+    const drawer=c.mapView().split('drawer15').at(-1);
+    c.observations121=()=>[];set('archived',cap(t-30,[[t+H,1]]));c.data.gaps=[String(Math.floor(t/86400)-1)];set('end',t-t%86400+60);c.archived[0]=c.end-30;
+    const missing=c.comparison15().includes("Capture incomplete");
+    set('end',t);set('frames',[cap(t-60,[[t+H,1]]),cap(t+H+9,[[t+H,45]],23)]);set('archived',c.frames[0]);
+    const now=c.comparison15();
+    const node=document.createElement('div');node.id="result14";c.root.append(node);
+    const stale=c.begin15('result14'),fresh=c.begin15('result14');fresh("fresh");node.innerHTML="";c.show15();stale("old");
+    const stable=node.innerHTML.includes("fresh");c.treeDraft14={op:"gte",place:"x",field:"pm",value:12};c.show15();
+    return {lost,unknown,shift,drawer:drawer.includes("No case")&&!drawer.includes("Case details"),missing,revision:!now.includes(">45")&&now.includes(">23"),stable,invalidated:!node.innerHTML}
+    }""")
+    assert all(results.values()), results
+    page.close()

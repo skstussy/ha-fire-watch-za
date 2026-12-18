@@ -92,7 +92,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
           const src=this.snap.contributors?.find(r=>pin(r.point)===this.source14);
           if(src){
              const current=this.forecast[this.hour6||0],wind=current?.levels?.[this.alt11||0],bearing=polar(this.place.location,src.point)[1];
-             const match=h=>{const [v,d]=h?.levels?.[this.alt11||0]||[];return v==null||v<5||d==null||h.level==="unknown"?null:Math.abs((d-bearing+540)%360-180)<=30};
+             const match=h=>{const [v,d]=h?.levels?.[this.alt11||0]||[];return v==null||v<5||d==null||["unknown","conflict"].includes(h.level)?null:Math.abs((d-bearing+540)%360-180)<=30};
              const selected=this.forecast.slice(0,6);
              const windows=selected.filter((h,j)=>match(h)&&(match(selected[j-1])||match(selected[j+1]))).map(h=>tm(h.time));
              ribbon=`<div class="band14"><strong>${esc(src.point[3])} · ${src.km} km</strong>${this.forecast.slice(0,6).map((h,i)=>button("hourflow14:"+i,tm(h.time),this.hour6===i)).join("")}${[10,80,180].map((v,i)=>button("level14:"+i,v+" m",i===(this.alt11||0))).join("")}${button("clearflow14","Close corridor")}<small>${fmt(wind?.[0]," km/h")} from ${fmt(wind?.[1],"°")} · height agreement ${fmt(current?.agreement,"%")} · ${esc(current?.level||"unknown")} overall. Adjacent aligned hours for this pixel and height · ${windows.join(", ")||"None supported"} SAST.</small><small>Illustrative downwind directions from the selected pixel using property forecast winds. Width indicates uncertainty. No smoke arrival or fire spread predicted. Calm or missing winds leave a gap.</small></div>`}
@@ -125,7 +125,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        }
        if(!flow||!src||!this.layers[src[3]]||this.data.now-src[0]>21600)return;
        const hour=this.forecast[this.hour6||0],level=this.alt11||0,[v,d]=hour?.levels?.[level]||[];
-       if(v==null||d==null||v<5||hour.level==="unknown")return;
+       if(v==null||d==null||v<5||["unknown","conflict"].includes(hour.level))return;
        const x=X(src[2]),y=Y(src[1]),rad=Math.min(85,30+(hour.spread??90)/2)*Math.PI/180;
        const size=Math.max(60,Math.min(w*.7,Math.hypot(X(loc.longitude)-x,Y(loc.latitude)-y)+52));
        const a=size*Math.cos(rad),b=size*Math.sin(rad),col=hour.level==="conflict"?"#fbbf66":["#6adfd3","#bcabff","#ffaf69"][level];
@@ -234,15 +234,16 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
     async tests14(){
        const out=this.root.getElementById("result14");
        if(this.data.demo){out.textContent="Requires retained Home Assistant samples";return}
+       const finish=this.begin15("result14");
        try{
           const rows=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"compare15",place:this.place.id,item:{trees:[this.base14,this.tree14].filter(Boolean)}});
-          out.innerHTML=table(["Draft","Samples","Matches","Quiet","Unknown","Usable min","Gaps","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,r.minutes,r.gaps,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"+this.coverage15(rows)
-       }catch{out.textContent="Check inputs and available places"}
+          finish(table(["Draft","Samples","Matches","Quiet","Unknown","Usable min","Gaps","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,r.minutes,r.gaps,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"+this.coverage15(rows))
+       }catch{finish("Check inputs and available places")}
     }
     async change(el){
        if(el.id?.startsWith("node14_")){
           const [,field,path]=el.id.split("_"),n=this.node14(path);n[field]=field==="value"?el.valueAsNumber:el.value;
-          if(field==="op"||field==="field")this.render();return
+          this.show15();if(field==="op"||field==="field")this.render();return
        }
        if(el.id==="stage14"){this.stage14=el.value;this.render();return}
        if(el.id==="place"){this.source14=null;this.h14=null;this.treeDraft14=null}

@@ -8,9 +8,21 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
  function align(v,d,b){
     return v==null?"Unknown":v<5?"Calm":d==null||b==null?"Unknown":angle(d,b)<=30?"Aligned":"Outside"
  }
+ function forecastState(h,v,d,b){
+    return !h||h.level==="unknown"||b==null?"Unknown":h.level==="conflict"?"Conflict":align(v,d,b)
+ }
+ function shift15(pair,start,limit){
+    if(pair.length!==2)return null;
+    const seq=pair.map(([,s])=>new Map(s.map(r=>[r[0],r[1]]))),hits=[null,null];
+    for(let t=start;;t+=3600){
+       if(seq.some(m=>!Number.isFinite(m.get(t))))return null;
+       seq.forEach((m,i)=>{if(m.get(t)>=limit)hits[i]??=t});
+       if(hits.every(x=>x!=null))return (hits[1]-hits[0])/3600
+    }
+ }
  function coverage(r){
    if(!r.calendar15)return "";
-   return `<p>${r.minutes} usable minutes of ${Math.floor(r.span15/60)} · ${r.daily==null?"Rate withheld · requires 24 usable hours and 90% coverage":"Daily rate uses observed time"}.</p>`+
+   return (r.paired15?`<p>Shared intervals · ${r.paired15.minutes} min · ${r.paired15.matches} matches · ${r.paired15.sufficient?"Coverage sufficient":"Ranking withheld"}</p>`:"")+`<p>${r.minutes} usable minutes of ${Math.floor(r.span15/60)} · ${r.daily==null?"Rate withheld · requires 24 usable hours and 90% coverage":"Daily rate uses observed time"}.</p>`+
     grid(["SAST","Coverage","Usable min","Unknown min","Matches","Quiet"],r.calendar15.map(([d,a,z,m,q])=>[day(d),`<meter min="0" max="${z||1}" value="${a}"></meter>`,Math.floor(a/60),Math.floor((z-a)/60),m,q]))
  }
  const detail=(o)=>Object.entries(o||{}).map(([k,v])=>`<span>${esc(k.replaceAll("_"," "))} <b>${value(Array.isArray(v)?v.join(", ")||"none":v)}</b></span>`).join("");
@@ -75,30 +87,52 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const events=this.events15,versions=this.desk.versions15||[],r=events.find(x=>this.event15===JSON.stringify([x.id,x.time,x.stage]))||events[0];
       const summary=`<div class="tools9">${button("drill15","Run silent drill",true)}<small>Isolated simulation · zero messages and HA events</small></div><div id="drill15"></div>
       <div class="track15">${events.map((x,i)=>button("inspect15:"+i,stamp(x.time)+" · "+x.stage+" · "+x.result,r===x)).join("")}</div>${this.report15(r)}`;
-      const revisions=versions.length?grid(["Saved","Rule","Compare","Restore"],versions.map(([t,rule],i)=>[t?stamp(t):"Before upgrade",`<details><summary>v${i+1}</summary><pre>${esc(JSON.stringify(rule,null,2))}</pre></details>`,button("left15:"+i,"Keep A")+" "+button("right15:"+i,"Load B"),button("restore15:"+i,"Restore to shadow")])):"<p>Save a rule to retain up to eight revisions.</p>";
+      const revisions=versions.length?grid(["Saved","Rule","Compare","Restore"],versions.map(([t,rule,id,parent],i)=>[t?stamp(t):"Before upgrade",`<details><summary>v${id??i+1}${parent?" · from v"+parent:""}</summary><pre>${esc(JSON.stringify(rule,null,2))}</pre></details>`,button("left15:"+i,"Keep A")+" "+button("right15:"+i,"Load B"),button("restore15:"+i,"Restore to shadow")])):"<p>Save a rule to retain up to eight revisions.</p>";
       return panel("Decision inspector","bell",summary)+prior+panel("Saved rule comparison","clock",`<p>Keep A then load B to backtest both against the same history. Restoring replaces the custom rule and clears its live routes.</p>${revisions}`)
+   }
+   scope15(action){
+      return JSON.stringify([this._hass?.user?.id,this.admin,this.place.id,action==="result14"?[this.tree14,this.base14,this.desk.tree14]:null])
+   }
+   begin15(action){
+      this.reports15??=new Map();
+      const scope=this.scope15(action),entry={scope,html:"Checking…"};
+      this.reports15.set(action,entry);this.show15();
+      return (html)=>{
+        if(this.reports15.get(action)!==entry||scope!==this.scope15(action))return;
+        entry.html="<small>Checked · "+stamp(Math.floor(Date.now()/1000))+"</small>"+html;
+        this.show15()
+      }
+   }
+   show15(){
+      for(const [action,entry] of this.reports15||[]){
+         const node=this.root.getElementById(action);
+         if(!this.admin||entry.scope!==this.scope15(action)){
+            this.reports15.delete(action);if(node)node.textContent="";continue
+         }
+         if(node)node.innerHTML=entry.html
+      }
    }
    async run15(action){
       const out=this.root.getElementById(action);
       if(!out)return;
       if(this.data.demo){out.textContent="Requires Home Assistant · demo is read only";return}
-      out.textContent="Checking…";
+      const finish=this.begin15(action);
       try{
         const data=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action,place:this.place.id});
         if(action==="drill15"){
-           out.innerHTML=grid(["Fixture","Transitions","Simulated queue"],data.map(x=>[value(x.name)+(x.lag?" · "+x.lag+" min delay":""),x.rows.map(r=>value(r.stage)+" · "+value(r.result)+" "+r.routes.map(([i,p])=>"#"+i+" "+value(p)).join(", ")).join("<br>"),x.queue]))+"<small>No messages sent. No automation events fired.</small>";
+           finish(grid(["Fixture","Transitions","Simulated queue"],data.map(x=>[value(x.name)+(x.lag?" · "+x.lag+" min delay":""),x.rows.map(r=>value(r.stage)+" · "+value(r.result)+" "+r.routes.map(([i,p])=>"#"+i+" "+value(p)).join(", ")).join("<br>"),x.queue]))+"<small>No messages sent. No automation events fired.</small>");
         }else{
-           out.innerHTML=`<p>${data.bytes==null?"Disk use unavailable":data.bytes.toLocaleString()+" bytes on disk"} · manifest, primary and mirror files</p>`+
+           finish(`<p>${data.bytes==null?"Disk use unavailable":data.bytes.toLocaleString()+" bytes on disk"} · manifest, primary and mirror files</p>`+
            grid(["UTC partition","Primary","Mirror","Next load"],data.parts.map(([d,a,b])=>[day(+d),a?"Verified":"Damaged",b==null?"Absent":b?"Verified":"Damaged",a?"No repair":b?"Restore this day":"Unknown · gap"]))+
-           grid(["Recovery","UTC day","Result"],data.recovered.map(([t,d,v])=>[stamp(t),day(+d),value(v)]))
+           grid(["Recovery","UTC day","Result"],data.recovered.map(([t,d,v])=>[stamp(t),day(+d),value(v)])))
         }
-      }catch{out.textContent="Check failed · verify permissions and connection"}
+      }catch{finish("Check failed · verify permissions and connection")}
    }
    joint12(){
-      const sources=this.snap.contributors||[],src=sources.find(x=>pin(x.point)===this.source14)||sources[0];
+      const sources=this.snap.contributors||[],src=this.source14?sources.find(x=>pin(x.point)===this.source14):sources[0];
       const b=src?polar(this.place.location,src.point)[1]:null,slots=this.forecast,h=slots[this.h14??this.hour6??0];
       const heights=[10,80,180].map((z,j)=>{
-         const [v,d]=h?.levels?.[j]||[],state=align(v,d,b);
+         const [v,d]=h?.levels?.[j]||[],state=forecastState(h,v,d,b);
          return `<div><small>${z} m · from</small><strong>${fmt(d,"°")} ${d==null||v<5?"":`<i style="transform:rotate(${d+180}deg)">↑</i>`}</strong>${fmt(v," km/h")} · ${state}</div>`
       });
       const dirs=(h?.levels||[]).filter(([v,d])=>v>=5&&d!=null).map(row=>row[1]);
@@ -107,12 +141,12 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const columns=Array.from({length:18},(_,i)=>{
          const t=now+(i-9)*3600,f=history.get(t),a=slots.find(x=>x.time===t),obs=t<now;
          const [v,d]=obs?[f?.[1],f?.[2]]:a?.levels?.[0]||[];
-         const state=(obs&&src&&(!f||f[0]<(src.point[7]??src.point[0])))||(!obs&&a?.level==="unknown")?"Unknown":align(v,d,b);
+         const state=obs?(!src||!f||f[0]<(src.point[7]??src.point[0])?"Unknown":align(v,d,b)):forecastState(a,v,d,b);
          const pm=obs?f?.[3]:a?.pm;
-         return `<button class="${obs?"before15":"next15"}" data-do="${obs?"jump15:"+t:"forecast14:"+slots.indexOf(a)}" ${!obs&&!a?"disabled":""}><small>${tm(t)}</small><b class="status15" title="${state}">${({Aligned:"◆",Calm:"≈",Outside:"○",Unknown:"?"})[state]}</b><span style="--pm15:${Math.min(100,(pm||0)*2)}%">${fmt(pm,"",0)}</span><span>${obs?fmt(f?.[4],"",0):"·"}</span><span>${obs?fmt(f?.[5],"",0):"·"}</span></button>`
+         return `<button class="${obs?"before15":"next15"}" data-do="${obs?"jump15:"+t:"forecast14:"+slots.indexOf(a)}" ${!obs&&!a?"disabled":""}><small>${tm(t)}</small><b class="status15" title="${state}">${({Aligned:"◆",Calm:"≈",Outside:"○",Conflict:"!",Unknown:"?"})[state]}</b><span style="--pm15:${Math.min(100,(pm||0)*2)}%">${fmt(pm,"",0)}</span><span>${obs?fmt(f?.[4],"",0):"·"}</span><span>${obs?fmt(f?.[5],"",0):"·"}</span></button>`
       });
-      return panel("Smoke watch · SAST","wind",`<div class="track15">${sources.map((x,j)=>button("source15:"+j,x.point[3]+" · "+tm(x.point[0])+" · "+fmt(polar(this.place.location,x.point)[0]," km",1),src===x)).join("")||"No selected heat source · alignment unknown"}</div>
-      <p>Archived readings and model values → forecast · ◆ aligned &nbsp; ○ outside &nbsp; ≈ calm &nbsp; ? unknown</p>
+      return panel("Smoke watch · SAST","wind",`${this.source14&&!src?"<p>Selected source unavailable · select another observation</p>":""}<div class="track15">${sources.map((x,j)=>button("source15:"+j,x.point[3]+" · "+tm(x.point[0])+" · "+fmt(polar(this.place.location,x.point)[0]," km",1),src===x)).join("")||"No selected heat source · alignment unknown"}</div>
+      <p>Archived readings and model values → forecast · ◆ aligned &nbsp; ○ outside &nbsp; ≈ calm &nbsp; ! conflict &nbsp; ? unknown</p>
       <div class="axis15"><div><small>SAST</small><span>Wind</span><span>Regional</span><span>Outdoor</span><span>Indoor</span></div>${columns.join("")}</div>
       <p>PM2.5 in µg/m³ · gaps shown as — · wind geometry alone cannot verify smoke.</p>
       <h3>${when(h?.time)} · ${disagreement?"▲ Heights disagree":dirs.length<3?"◇ Incomplete or calm":"● Within 60°"}</h3><div class="levels15">${heights.join("")}</div>`)+this.revisions15()+super.joint12()
@@ -123,10 +157,9 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const results=selected.map(f=>[f[0],f[22].capture.forecast]);
       if(!this.past&&this.forecast.length)results.push([this.data.now,this.forecast.map(x=>[x.time,x.pm,x.levels?.[0]?.[0],x.levels?.[0]?.[1]])]);
       const i=Math.min(this.rev15??Math.max(0,results.length-1),results.length-1);
-      const pair=results.slice(Math.max(0,i-1),i+1),times=pair.map(([,seq])=>seq.find(x=>x[0]>=target&&x[1]>=this.place.threshold)?.[0]);
-      const shift=times.length===2&&times.every(Boolean)?(times[1]-times[0])/3600:null;
+      const pair=results.slice(Math.max(0,i-1),i+1),shift=shift15(pair,target,this.place.threshold);
       const samples=new Map(this.frames.map(f=>[hour(f[0]),f]));
-      return panel("Forecast revision playback","clock",`<div class="track15">${results.map(([t],j)=>button("revision15:"+j,stamp(t),j===i)).join("")||"No captures for this hour"}</div><p>First regional threshold shift · ${shift==null?"Unknown":shift+" h"} · compares saved forecasts, no smoke arrival prediction.</p>`+
+      return panel("Forecast revision playback","clock",`<div class="track15">${results.map(([t],j)=>button("revision15:"+j,stamp(t)+(t>target?" · in-hour update":" · prior capture"),j===i)).join("")||"No captures for this hour"}</div><p>First regional threshold shift · ${shift==null?"Unknown":shift+" h"} · compares saved forecasts, no smoke arrival prediction.</p>`+
          grid(["Valid SAST","Earlier PM","Selected PM","Wind from","Later outdoor","Later indoor"],Array.from({length:8},(_,j)=>{
           const t=target+j*3600,seq=pair.map(([,v])=>v.find(x=>x[0]===t)),f=samples.get(t),later=f&&f[0]>pair.at(-1)?.[0];
           return [stamp(t),seq.length>1?fmt(seq[0]?.[1],"",1):"—",fmt(seq.at(-1)?.[1],"",1),fmt(seq.at(-1)?.[3],"°"),later?fmt(f[4],"",1):"—",later?fmt(f[5],"",1):"—"]
@@ -150,12 +183,12 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       return (g?panel("Same observation · different sites","pin",`<div class="track15">${common.map((x,i)=>{const r=x.values().next().value[1];return button("shared15:"+i,r[3]+" · "+stamp(r[0])+" · "+(i+1),g===x)}).join("")}</div>`+
        grid(["Site","Distance","Acquired","Received","Wind · now","Source"],[...g.values()].map(([p,r])=>{
           const s=this.data.snap[p.id]||{},[km,b]=polar(p.location,r);
-          return [button("timeline14:"+p.id,p.name),fmt(km," km",1),when(r[0]),when(r[7]),align(s.wind,s.direction,b),value(r[4])+" · "+(s.failed?.includes(r[3])?"Degraded":value(s.monitor_health))]
+          return [button("timeline14:"+p.id,p.name),fmt(km," km",1),when(r[0]),when(r[7]),s.wind_complete===false||s.wind_now==="unknown"?"Unknown":s.wind_now==="conflict"?"Conflict":align(s.wind,s.direction,b),value(r[4])+" · "+(s.failed?.includes(r[3])?"Degraded":value(s.monitor_health))]
        }))):"")+super.matrix11()
    }
    health5(){
       const calendar=this.data.calendar15||{},days=Object.keys(calendar).sort((a,b)=>b-a),d=days.includes(this.date15)?this.date15:days[0];
-      const times=grid(["Feed","Requests","Succeeded","Usable checks","Newest heat","Received","Validated"],Object.entries(calendar[d]||{}).map(([k,[n,s,v,a,b,c]])=>[esc(k),n,s,v,when(a),when(b),when(c)]));
+      const times=grid(["Feed","Requests","Succeeded","Usable checks","Newest heat","Received","Last usable","Requested","Succeeded at"],Object.entries(calendar[d]||{}).map(([k,[n,s,v,a,b,c,req,ok]])=>[esc(k),n,s,v,when(a),when(b),when(req||s===v?c:null),when(req),when(ok??c)]));
       return super.health5()+panel("Provider delay calendar","clock",`<div class="track15">${days.map(x=>button("date15:"+x,day(+x),x===d)).join("")||"Awaiting checks"}</div>${times}<small>SAST · request success is separate from feed validity. Missing heat timestamps can reflect empty results.</small>`)+
        (this.admin?panel("Archive recovery preview","clock",`<p>Checks both copies against the manifest. No changes are made. Known gaps · ${(this.data.gaps||[]).map(d=>day(+d)).join(", ")||"none"}</p>${button("archive15","Verify archive",true)}<div id="archive15"></div>`):"")
    }
@@ -163,9 +196,9 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const t=this.end,f=this.archived,c=f?.[22]?.capture,r=this.selected15;
       const later=this.observations121(t-21600,t).filter(x=>x[7]>t&&(!this.only9||this.only9.has(pin(x)))&&polar(this.place.location,x)[0]<=this.place.radius);
       const forecast=c?.forecast?.find(x=>x[0]===hour(t)+3600);
-      const updates=this.frames.filter(x=>x[0]>t&&x[0]<=hour(t)+7200),revision=updates.flatMap(x=>x[22]?.capture?.forecast||[]).find(x=>x[0]===hour(t)+3600);
+      const updates=this.frames.filter(x=>x[0]>t&&x[0]<=hour(t)+7200),revision=updates.filter(x=>x[0]<=hour(t)+3600).flatMap(x=>x[22]?.capture?.forecast||[]).find(x=>x[0]===hour(t)+3600);
       const local=updates.find(x=>hour(x[0])===hour(t)+3600&&x[4]!=null);
-      const missing=this.data.truncated||this.data.gaps?.some(d=>+d===Math.floor(t/86400))||!c||c.partial||this.only9&&!c.members?.[this.replayId9]||t-f[0]>3600||f[0]>t;
+      const missing=this.data.truncated||this.data.gaps?.some(d=>+d>=Math.floor((t-21600)/86400)&&+d<=Math.floor(t/86400))||!c||c.partial||this.only9&&!c.members?.[this.replayId9]||t-f[0]>3600||f[0]>t;
       return `<p>${r?"Evaluated "+stamp(r.time)+" · "+value(r.stage)+" · "+value(r.case||"No case"):"Cursor "+stamp(t)} · ${missing?"Capture incomplete · unknown":when(f[0])+" capture"} · ${later.length} later receipts in retained data</p>
       ${r?`<div class="facts15">${detail(r.inputs&&Object.fromEntries(Object.entries(r.inputs).filter(([,v])=>v===null||typeof v!=="object")))}</div>`:""}
       ${grid(["Next hour","Captured regional PM","Later regional revision","Later outdoor PM"],[[stamp(hour(t)+3600),missing?"Unknown":fmt(forecast?.[1],"",1),fmt(revision?.[1],"",1),fmt(local?.[4],"",1)]])}
@@ -178,10 +211,10 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
    }
    mapView(){
       const files=this.files12,point=Array.isArray(this.selected)?this.selected:null;
-      const c=(point&&files.find(x=>x.passes?.some(r=>pin(r)===pin(point))))||files.find(x=>x.id===(this.replayId9||this.caseId9))||files[0],r=point||c?.passes?.find(x=>x[0]<=this.end);
+      const c=point?files.find(x=>x.passes?.some(r=>pin(r)===pin(point))):files.find(x=>x.id===(this.replayId9||this.caseId9))||files[0],r=point||c?.passes?.find(x=>x[0]<=this.end);
       const age=r&&r[0]<=this.end?Math.floor((this.end-r[0])/60)+" min":"Unknown";
       const drawer=`<div class="drawer15">${button("drawer15",this.open15?"Close":"Inspect",this.open15)}${button("jump15:"+this.end,"Timeline")}${button("drawerLive15","Live",this.past)}
-        ${this.open15?`<div>Heat · ${value(c?.id||"No case")} · age ${age} · ${value(r?.[3]||"Unknown")} ${button("case15:"+files.indexOf(c),"Case details")}</div>`:""}</div>`;
+        ${this.open15?`<div>Heat · ${value(c?.id||"No case")} · age ${age} · ${value(r?.[3]||"Unknown")} ${c?button("case15:"+files.indexOf(c),"Case details"):""}</div>`:""}</div>`;
       return super.mapView()+drawer
    }
    viewAction(a,b){
@@ -198,12 +231,12 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
         case "drawer15":this.open15=!this.open15;break;
         case "drill15":case "archive15":this.run15(a);return true;
         case "inspect15":{const x=this.events15[+b];this.event15=JSON.stringify([x.id,x.time,x.stage]);break}
-        case "left15":this.message="Kept A · revision "+(+b+1);this.base14=structuredClone(this.desk.versions15[+b][1]);break;
+        case "left15":this.message="Kept A · revision "+(this.desk.versions15[+b][2]??+b+1);this.base14=structuredClone(this.desk.versions15[+b][1]);break;
         case "right15":this.treeDraft14=structuredClone(this.desk.versions15[+b][1]);this.render();this.tests14();this.root.getElementById("result14")?.scrollIntoView({block:"center"});return true;
         case "restore15":{
           if(this.data.demo)return true;
           const tree=structuredClone(this.desk.versions15[+b][1]);
-          this.treeDraft14=tree;this.read("desk",{op:"tree14",tree});return true
+          this.treeDraft14=tree;this.read("desk",{op:"tree14",tree,parent:this.desk.versions15[+b][2]});return true
         }
         case "jump15":case "replay15":{
           const r=a==="replay15"?(this.events15.find(x=>this.event15===JSON.stringify([x.id,x.time,x.stage]))||this.events15[0]):null;
@@ -223,7 +256,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       this.render();return true
    }
    render(){
-      super.render();
+      super.render();this.show15();
       const frame=this.root.querySelector(".frame");if(!frame||this.mask11)return;
       frame.dataset.size15=this.saved.size15||0;
       const drawer=frame.querySelector(".drawer15"),map=frame.querySelector(".map");

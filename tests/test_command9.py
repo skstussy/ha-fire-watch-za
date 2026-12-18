@@ -128,7 +128,7 @@ def test_calendar_poll():
     report.record_poll(log, NOW + 32 * DAY, "N20", [], True)
     report.record_poll(log, NOW + 32 * DAY, "N20", [ROW], False)
     assert len(log) == 30
-    assert list(log.values())[-1]["N20"] == [3, 2, 1, ROW[0], ROW[7], NOW + 32 * DAY]
+    assert list(log.values())[-1]["N20"] == [3, 2, 1, ROW[0], ROW[7], *[NOW + 32 * DAY] * 3]
 
 
 @pytest.mark.parametrize("bad", ["", ".mirror", None])
