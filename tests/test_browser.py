@@ -1057,3 +1057,16 @@ def test_fullscreen_standalone(browser, kind):
         page.locator('.map [data-do="full"]').click()
     page.wait_for_function("!document.fullscreenElement")
     page.close()
+
+
+def test_no_phone_simulator(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    page.evaluate("""()=>{const card=document.querySelector("fire-watch-za");
+        card.place.targets=0;card.click("tab:3")}""")
+    assert page.locator("#join8").count() == 1
+    assert not page.locator('[data-do="saveRule6"]').count()
+    page.locator('[data-do="simulate7"]').click(timeout=4000)
+    assert page.locator("#simulation7").inner_text()
+    page.close()

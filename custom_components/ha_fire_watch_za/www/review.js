@@ -104,7 +104,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    get diagnostics8(){
      return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
-       forecast_pairs:this.snap.verification_count,version:"1.1.1"}
+       forecast_pairs:this.snap.verification_count,version:"1.1.2"}
    }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
@@ -232,7 +232,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    deliveryEditor(){
      const html=super.deliveryEditor();
-     if(!this.admin||!this.place.targets)return html;
+     if(!this.admin)return html;
      const r=this.copy8||{};
      const num=(k,label,max)=>`<label>${label}<input type="number" id="${k}9" min="0" max="${max}" value="${r[k]||0}"></label>`;
      const join=(k,label)=>`<label>${label}<select id="${k}9"><option value="all">AND</option><option value="any" ${r[k]==="any"?"selected":""}>OR</option></select></label>`;

@@ -190,7 +190,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    deliveryEditor(){
      const policy=this.desk.policy||{},r=this.copy8||{};
      const editor=super.deliveryEditor();
-     if(!this.admin||!this.place.targets)return editor;
+     if(!this.admin)return editor;
      const extra=`<div class="form6">${select("join8","Additional conditions",[["all","AND · all"],["any","OR · any"]],r.join||"all")}
        ${num("inside8","Indoor PM2.5 minimum",r.indoor||0,0,500)}${num("hold8","Sustain minutes",r.hold||0,0,180)}
        ${num("cooldown8","Rule cooldown min",r.cooldown||this.place.cooldown,1,1440)}

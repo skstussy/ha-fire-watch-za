@@ -126,9 +126,9 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
        const s=this.snap,units={direction:"°",temperature:"°C",pm:"µg/m³",humidity:"%",wind:"km/h"};
        return panel("Forecast confidence","clock",`<div class="tilebox9">${datum("Direction pairs",s.direction_pairs??"—")}${datum("Seven day coverage",fmt(s.skill_coverage,"%"))}${datum("Humidity MAE",fmt(s.humidity_mae,"%"))}</div>
        ${table(["Metric","Lead","Pairs","MAE","Bias","Evidence"],(s.skills||[]).map(x=>{
-         const [key,lead]=x.key.split("_");return [esc(key)+" · "+(units[key]||""),esc(lead)+" h",x.n,fmt(x.mae,"",1),fmt(x.bias,"",1),x.n<6?"Sparse":x.n<24?"Limited":"24+ pairs"]
+         const [key,lead]=x.key.split("_");return [esc(key)+" · "+(units[key]||""),fmt(x.lead_minutes," min",1),x.n,fmt(x.mae,"",1),fmt(x.bias,"",1),x.n<6?"Sparse":x.n<24?"Limited":"24+ pairs"]
        }))}
-       <p>Nominal lead · first forecast saved in the issue hour · local minus model · angular errors use the shortest arc. Sample coverage is independent of accuracy. No automatic threshold changes.</p>`)
+       <p>Mean actual lead · first prediction saved 1–2, 6–7 or 12–13 hours before target · local minus model · angular errors use the shortest arc. Sample coverage is independent of accuracy. No automatic threshold changes.</p>`)
     }
     verify9(){return this.skill11()+super.verify9()}
     briefing11(){
@@ -213,7 +213,7 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
        return typeof fn==="string"?this[fn]():super.moduleContent()
     }
     deliveryEditor(){
-       const html=super.deliveryEditor();if(!this.admin||!this.place.targets)return html;
+       const html=super.deliveryEditor();if(!this.admin)return html;
        const r=this.copy8||{},d=this.desk;
        const advanced=`<details class="group10"><summary>Wind sectors and logic</summary>
        <div class="form6">${check("sectorRule","Require wind from sector",r.sector)}

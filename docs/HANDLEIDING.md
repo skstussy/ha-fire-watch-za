@@ -1,8 +1,12 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.1.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.1.2** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.1.2
+
+Toets reëls sonder ’n telefoon. Elke reël behou sy eie afstand. Sterk rookbewyse vereis verhoogde streekdeeltjies in albei ure van die betrokke windvenster. Vergelykings gebruik die werklike tyd tot die teikenuur.
 
 ## Nuut in 1.1.1
 
@@ -10,7 +14,7 @@ Die volskermkaart vul nou die ruimte bo die tydlyn. Die speelknoppie, spoed en t
 
 ## Nuut in 1.1.0
 
-Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 150 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v111).
+Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 150 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v112).
 
 ### Wind, rook en afspeel
 

@@ -154,13 +154,13 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
    }
    deliveryEditor(){
       const n=this.place.targets||0;
-      if(!this.admin||!n)return super.deliveryEditor();
+      if(!this.admin)return super.deliveryEditor();
       const d=this.desk, phones=Array.from({length:n},(_,i)=>[i,"Device "+(i+1)]);
       return `<section class="card pad">${title("Notification rules","bell")}
-      <div class="form6">${number("distance6","Heat within km",1,this.place.radius,Math.min(this.place.radius,15))}${toggle("support6","Require multiple wind levels",true)}${number("particle6","Outdoor PM2.5 minimum · 0 disables",0,500,0)}${select("phone6","Send to",phones,0)}${number("repeat6","Reminder minutes · 0 disables",0,55,0)}</div>
-      <div class="toolbar">${go("preview6","Preview history","clock")}${go("simulate7","Simulate rule")}${go("saveRule6","Save rule","pin","primary")}</div><div id="simulation7" role="status"></div><p id="estimate6" role="status">Only matching transitions send. Standard quiet hours and phone policies apply.</p>
+      <div class="form6">${number("distance6","Heat within km",1,this.place.radius,Math.min(this.place.radius,15))}${toggle("support6","Require multiple wind levels",true)}${number("particle6","Outdoor PM2.5 minimum · 0 disables",0,500,0)}${n?select("phone6","Send to",phones,0):'<input type="hidden" id="phone6" value="0"><p>Simulation only · no phone configured</p>'}${number("repeat6","Reminder minutes · 0 disables",0,55,0)}</div>
+      <div class="toolbar">${go("preview6","Preview history","clock")}${go("simulate7","Simulate rule")}${n?go("saveRule6","Save rule","pin","primary"):""}</div><div id="simulation7" role="status"></div><p id="estimate6" role="status">Only matching transitions send. Standard quiet hours and phone policies apply.</p>
       ${(d.rules||[]).map(r=>`<div class="row divider"><span>${r.km} km · ${r.support?"Supported":"Any wind"} · PM2.5 ≥ ${r.pm} · Device ${r.device+1} · ${r.repeat} min</span>${go("delete6:"+r.id,"Remove","close")}</div>`).join("")}
-      ${title("Device testing","bell")}
+      ${n?title("Device testing","bell"):""}
       ${phones.map(([i,name])=>{const v=d.devices?.[i]||{},e=v.elapsed||[];return form(name,`<div class="tiles6">${tile("Service accepted",stamp(v.accepted))}${tile("Failed",stamp(v.failed))}${tile("Acknowledged",stamp(v.ack))}${tile("Mean response",e.length?fmt(e.reduce((a,b)=>a+b,0)/e.length," s"):"—")}</div><p>Next test · ${stamp(v.due)}</p>${(v.tests||[]).map(([t,on])=>`<small>${stamp(t)} · ${on?"Accepted":"Failed"} </small>`).join("")}<div class="form6">${number("interval6"+i,"Test every days · 0 disables",0,365,v.interval||0)}${go("interval6:"+i,"Save")}${go("test6:"+i,"Send test","bell")}</div>
        <label>Simulate at SAST<input type="time" id="clock6${i}" value="18:00"></label>${go("sim6:"+i,"Simulate reminders")}<p id="simResult6${i}"></p>`)}).join("")}
        <p>Service acceptance does not prove receipt. Check Companion App permission and the registered notify service after an error. Simulations send nothing.</p></section>`+super.deliveryEditor()

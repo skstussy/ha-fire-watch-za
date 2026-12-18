@@ -66,8 +66,16 @@ def grade(p, s, rows):
         return "limited"
     if (
         (s.get("local") or 0) >= p.get("local_threshold", 35)
-        and rows[0]["start"] <= s["outlook"][0]["time"]
-        and (s.get("peak") or 0) >= p.get("threshold", 35)
+        and rows[0]["start"] == s["outlook"][0]["time"]
+        and all(
+            any(
+                h["time"] == rows[0]["start"] + offset
+                and h.get("pm") is not None
+                and h["pm"] >= p.get("threshold", 35)
+                for h in s["hours"][:6]
+            )
+            for offset in (0, HOUR)
+        )
     ):
         return "strong"
     return "moderate"
@@ -234,6 +242,12 @@ def scheduled(rule, t):
     return not rule.get("weekdays") or (day + 3) % 7 in rule["weekdays"]
 
 
+def rule_distance(rule, s):
+    if rule.get("watch_only"):
+        return s.get("watch_supported_km" if rule.get("same") else "watch_distance")
+    return s.get("same_km" if rule.get("same") else "rule_distance")
+
+
 def condition(rule, s):
     """Missing evidence cannot be used as a negative baseline."""
     if rule.get("weekdays") or rule.get("from_hour", 0) != rule.get("to_hour", 0):
@@ -259,7 +273,9 @@ def condition(rule, s):
     same = rule.get("same", False)
     if same and s.get("same_unknown"):
         return None
-    distance = s.get("same_km") if same else s.get("rule_distance")
+    if same and rule.get("watch_only") and "watch_supported_km" not in s:
+        return None
+    distance = rule_distance(rule, s)
     if distance is None and (
         set(SENSORS).intersection(s["failed"]) or (same and not s.get("wind_complete"))
     ):
@@ -375,6 +391,7 @@ FIELDS = (
     "wind",
     "direction",
     "watch_distance",
+    "watch_supported_km",
 )
 
 

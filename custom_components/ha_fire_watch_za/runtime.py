@@ -1421,16 +1421,7 @@ class Watch:
                                     else "filtered",
                                 ]
                             )
-                            if rule_hits:
-                                labels = [r["label"] for r in rule_hits if r.get("label")]
-                                if labels:
-                                    lines.append(" · ".join(labels))
-                                lines.append(
-                                    items.get(
-                                        "rule_match",
-                                        "Saved notification rule still matches. Fire unconfirmed.",
-                                    )
-                                )
+                            lines.extend(desk.rule_message(r, snap) for r in rule_hits)
                             if not lines:
                                 continue
                             if (

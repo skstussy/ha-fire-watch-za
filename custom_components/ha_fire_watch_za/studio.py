@@ -167,6 +167,7 @@ def lifecycle(desk, s, state, t, edge, emit):
     s["review_links"] = []
     s["split_candidates"] = []
     s["watch_distance"] = None
+    s["watch_supported_km"] = None
     s["pending_reviews"] = 0
     if top:
         leader = top[0]
@@ -189,6 +190,11 @@ def lifecycle(desk, s, state, t, edge, emit):
             s["watch_distance"] = (
                 min(s["watch_distance"], x["km"]) if s["watch_distance"] is not None else x["km"]
             )
+            if x.get("supported_km") is not None:
+                s["watch_supported_km"] = min(
+                    x["supported_km"],
+                    s["watch_supported_km"] if s["watch_supported_km"] is not None else float("inf"),
+                )
             received = x.get("last_received") or max(v["received"] for v in x["passes"])
             s["pending_reviews"] += int(c.get("ack_until", 0) < received)
     for x in top:

@@ -504,6 +504,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
+    messages = []
     for rule in desk.get("rules", []):
         if rule.get("disabled"):
             prev.pop(rule["id"], None)
@@ -512,10 +513,25 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
         status = assessment.transition({"cooldown": p["cooldown"], **rule}, s, prev, t, initial)
         if status == "matched":
             s["rule_hits"].append(rule["id"])
-            events["rule_match"] = (
-                f"Saved notification rule matched. Heat {s['same_km' if rule.get('same') else 'rule_distance']:.1f} km. Fire unconfirmed."
-            )
+            messages.append(rule_message(rule, s))
+    if messages:
+        events["rule_match"] = "\n".join(messages)
     edge("test_due", any(v.get("due", t + 1) <= t for v in desk.get("devices", {}).values()))
+
+
+def rule_message(rule, s):
+    label = rule.get("label") or "Saved notification rule"
+    source = "Followed investigation" if rule.get("watch_only") else "Heat"
+    wind = (
+        " · same observation wind support"
+        if rule.get("same")
+        else " · multi-level wind required"
+        if rule["support"]
+        else ""
+    )
+    return (
+        f"{label} matched. {source} {assessment.rule_distance(rule, s):.1f} km{wind}. Fire unconfirmed."
+    )
 
 
 def effective(p, desk, t):
@@ -537,15 +553,15 @@ def excluded(desk, item, t):
     )
 
 
-def save_rule(item, p, desk):
-    index = checked_number(item["device"], 0, len(p.get("phones", [])) - 1)
+def save_rule(item, p, desk, *, preview=False):
+    index = None if preview else checked_number(item["device"], 0, len(p.get("phones", [])) - 1)
     if type(item["support"]) is not bool or len(desk.get("rules", [])) >= 8:
         raise ValueError
     rule = dict(
         km=checked_number(item["km"], 1, p["radius"]),
         support=item["support"],
         pm=checked_number(item["pm"], 0, 500),
-        phone=p["phones"][index],
+        phone=None if preview else p["phones"][index],
         repeat=checked_number(item["repeat"], 0, 55),
     )
     if any(k in item for k in ("join", "hold", "same", "cooldown", "indoor")):
@@ -583,8 +599,8 @@ def save_rule(item, p, desk):
         )
     if rule.get("negate") and not (rule.get("speed") or rule.get("regional")):
         raise ValueError
-    recipients = item.get("also", [])
-    if type(recipients) is not list or len(recipients) > len(p["phones"]):
+    recipients = [] if preview else item.get("also", [])
+    if type(recipients) is not list or len(recipients) > len(p.get("phones", [])):
         raise ValueError
     extra = sorted(
         {p["phones"][checked_number(n, 0, len(p["phones"]) - 1)] for n in recipients} - {rule["phone"]}
@@ -882,7 +898,7 @@ def restrict(payload, allowed):
 
 def simulate(p, item, state):
     """Admin-only dry run using retained evaluation points. Do not touch live cooldowns."""
-    r = {"cooldown": p["cooldown"], **save_rule(item, p, {})}
+    r = {"cooldown": p["cooldown"], **save_rule(item, p, {}, preview=True)}
     prev = {}
     hits = []
     unknown = 0

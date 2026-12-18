@@ -171,7 +171,7 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
    }
    deliveryEditor(){
      const html=super.deliveryEditor();
-     if(!this.admin||!this.place.targets)return html;
+     if(!this.admin)return html;
      const r=this.copy8||{};
      const check=(key,i,name)=>`<label><input type="checkbox" name="${key}10" value="${i}" ${r[key]?.includes(i)?"checked":""}>${name}</label>`;
      const extra=`<fieldset class="group10"><legend>Rule and recipients</legend>

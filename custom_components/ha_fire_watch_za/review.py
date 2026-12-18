@@ -94,6 +94,16 @@ def rank(p, s, state, live, t, fresh):
             dict(
                 id=key,
                 point=nearest[0][:4],
+                supported_km=min(
+                    (
+                        km
+                        for r, km, _ in items
+                        if aligned.get(tuple(r[:4]), {}).get("level") == "supported"
+                    ),
+                    default=None,
+                )
+                if support
+                else None,
                 km=round(nearest[1], 2),
                 score=sum(reasons.values()),
                 reasons=reasons,

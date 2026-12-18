@@ -148,20 +148,27 @@ def skill(s, state, t):
     scores = state.setdefault("skill11", {})
     station = s.get("station", {})
     for h in s["hours"]:
-        lead = (h["time"] - current) // 3600
+        seconds = h["time"] - t
+        lead = seconds // 3600
         if lead not in (1, 6, 12):
             continue
         for metric in ("humidity", "temperature", "wind", "direction", "pm"):
             if h.get(metric) is not None:
-                queue.setdefault(str(h["time"]), {}).setdefault(f"{metric}_{lead}", h[metric])
+                queue.setdefault(str(h["time"]), {}).setdefault(
+                    f"{metric}_{lead}", [h[metric], seconds]
+                )
     for target, row in list(queue.items()):
         at = int(target)
-        if at < current - 3600 or at > current + 43200:
+        if at < current - 3600 or at > current + 46800:
             del queue[target]
             continue
         if at > current:
             continue
-        for key, pred in list(row.items()):
+        for key, pair in list(row.items()):
+            if not isinstance(pair, list):  # Nominal lead from older versions.
+                del row[key]
+                continue
+            pred, seconds = pair
             name = key.split("_")[0]
             reading = [s.get("local_time"), s.get("local")] if name == "pm" else station.get(name)
             if (
@@ -174,16 +181,17 @@ def skill(s, state, t):
             error = change(pred, reading[1]) if name == "direction" else reading[1] - pred
             samples = scores.setdefault(key, [])
             if not samples or at > samples[-1][0]:
-                samples.append([at, round(error, 2)])
+                samples.append([at, round(error, 2), seconds])
             del row[key]
     s["skills"] = []
     for key, series in scores.items():
-        series[:] = [x for x in series if 0 <= t - x[0] <= 7 * 86400][-168:]
+        series[:] = [x for x in series if len(x) == 3 and 0 <= t - x[0] <= 7 * 86400][-168:]
         if series:
             s["skills"].append(
                 dict(
                     key=key,
                     n=len(series),
+                    lead_minutes=round(mean(x[2] for x in series) / 60, 1),
                     mae=round(mean(abs(x[1]) for x in series), 1),
                     bias=None if key.startswith("direction") else round(mean(x[1] for x in series), 1),
                 )
