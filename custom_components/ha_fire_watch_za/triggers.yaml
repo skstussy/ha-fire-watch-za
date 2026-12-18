@@ -373,3 +373,103 @@ storage_watch:
     place:
       selector:
         text:
+rank_up:
+  fields:
+    place:
+      selector:
+        text:
+priority_rank:
+  fields:
+    place:
+      selector:
+        text:
+cross_pass:
+  fields:
+    place:
+      selector:
+        text:
+near_rank:
+  fields:
+    place:
+      selector:
+        text:
+persistent_pattern:
+  fields:
+    place:
+      selector:
+        text:
+case_escalation:
+  fields:
+    place:
+      selector:
+        text:
+new_pass:
+  fields:
+    place:
+      selector:
+        text:
+pixel_rise:
+  fields:
+    place:
+      selector:
+        text:
+span_change:
+  fields:
+    place:
+      selector:
+        text:
+conflict_now:
+  fields:
+    place:
+      selector:
+        text:
+coincide_soon:
+  fields:
+    place:
+      selector:
+        text:
+coincide_now:
+  fields:
+    place:
+      selector:
+        text:
+long_window:
+  fields:
+    place:
+      selector:
+        text:
+turn_watch:
+  fields:
+    place:
+      selector:
+        text:
+paired_rise:
+  fields:
+    place:
+      selector:
+        text:
+indoor_still:
+  fields:
+    place:
+      selector:
+        text:
+ratio_watch:
+  fields:
+    place:
+      selector:
+        text:
+delay_watch:
+  fields:
+    place:
+      selector:
+        text:
+history_watch:
+  fields:
+    place:
+      selector:
+        text:
+limit_watch:
+  fields:
+    place:
+      selector:
+        text:

@@ -165,3 +165,19 @@ These checks used public metadata only. No new experimental provider is enabled.
 ### Processing benchmark
 
 The seeded 500,000-row spatial test in `tools/benchmark.py` found 4,786 identical matches in identical order for twelve 25 km locations. One development Windows run measured 915.1 ms for a full scan, 110.4 ms to build the index and 92.0 ms for indexed queries. The offline browser tests separately sort 500,000 timestamp pairs. These are synthetic processing checks. They do not establish continuous recording capacity on a Home Assistant appliance. Existing retention and storage defaults remain unchanged.
+
+
+## Municipal reference layer and provider review for v0.9.0
+
+The offline municipal explorer uses [geoBoundaries gbOpen ZAF ADM3](https://www.geoboundaries.org/api/current/gbOpen/ZAF/ADM3/), boundary ID ZAF-ADM3-15628383. The 213 features represent **2020**. Source credit goes to OCHA ROSEA and the South African Municipal Demarcation Board, via [HDX](https://data.humdata.org/dataset/south-africa-admin-level-1-boundaries) and geoBoundaries. These polygons remain subject to [CC BY 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/). No endorsement is implied. The code licence does not replace these terms.
+
+To reproduce, download the [simplified snapshot](https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ZAF/ADM3/geoBoundaries-ZAF-ADM3_simplified.geojson) and run `python tools/municipal.py path-to-file.geojson`. The generator checks the source digest, simplifies rings with 0.004 degree tolerance, rounds to four decimals, removes degenerate rings and exports outlines and names. Border assignments can be approximate, omitted or ambiguous. Local seasonal counts use loaded satellite pixels. They cannot establish legal jurisdiction or a municipal fire count.
+
+- [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/content/active_fire/) remains the acquisition source. The timing table measures detection intervals at this property. Sampling, clouds and heat occurrence all influence intervals. They cannot predict an orbit or guarantee the next observation. No additional orbit requests are made.
+- Existing [Open-Meteo terms](https://open-meteo.com/en/terms) apply to the free non-commercial service. The [air-quality forecast](https://open-meteo.com/en/docs/air-quality-api) uses CAMS. Verification compares forecasts against a household sensor and does not identify particle sources.
+- The [AFIS interface](https://www.afis.co.za/afisapi/) still requires login. [LSA-509](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) stays disabled. [SAWS](https://alertingauthority.wmo.int/authorities.php?recId=152) remains the warning authority. [GWIS](https://gwis.jrc.ec.europa.eu/about-gwis/data-license) remains optional map context. No municipal notices, incident statuses or resolution updates are generated from this map.
+- Notification replacement uses [Home Assistant Companion grouping and tags](https://companion.home-assistant.io/docs/notifications/notifications-basic/). Actual presentation depends on device and app settings.
+
+### One million synthetic rows
+
+The local benchmark in `tools/benchmark.py` compared twelve locations with 25 km radii. Both paths returned the same 9,596 matches in the same order. A Windows run measured 1,920 ms for a full scan, 220 ms to build the index and 185 ms for indexed queries. This exercises search only. Retention limits are unchanged.

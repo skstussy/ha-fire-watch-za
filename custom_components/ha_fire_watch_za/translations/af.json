@@ -945,6 +945,206 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "rank_up": {
+      "name": "Eiendomtelling het gestyg",
+      "description": "Eiendomtelling het gestyg.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "priority_rank": {
+      "name": "Prioriteitswaarneming vir hersiening",
+      "description": "Prioriteitswaarneming vir hersiening.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "cross_pass": {
+      "name": "Verskeie instrumente binne twee uur",
+      "description": "Verskeie instrumente binne twee uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "near_rank": {
+      "name": "Relevante hitte binne vyf kilometer",
+      "description": "Relevante hitte binne vyf kilometer.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "persistent_pattern": {
+      "name": "Herhalende aktiwiteit oor twee weke",
+      "description": "Herhalende aktiwiteit oor twee weke.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "case_escalation": {
+      "name": "Nuwe bewyse vir ’n ondersoek",
+      "description": "Nuwe bewyse vir ’n ondersoek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "new_pass": {
+      "name": "Bykomende waarneming vir ’n ondersoek",
+      "description": "Bykomende waarneming vir ’n ondersoek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pixel_rise": {
+      "name": "Meer beeldpunte op ’n vergelykbare baan",
+      "description": "Meer beeldpunte op ’n vergelykbare baan.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "span_change": {
+      "name": "Waargenome afstand tussen beeldpunte het toegeneem",
+      "description": "Waargenome afstand tussen beeldpunte het toegeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "conflict_now": {
+      "name": "Huidige winde verskil",
+      "description": "Huidige winde verskil.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "coincide_soon": {
+      "name": "Wind en verhoogde deeltjies oorvleuel binne ’n uur",
+      "description": "Wind en verhoogde deeltjies oorvleuel binne ’n uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "coincide_now": {
+      "name": "Wind en verhoogde deeltjies oorvleuel nou",
+      "description": "Wind en verhoogde deeltjies oorvleuel nou.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "long_window": {
+      "name": "Wind en deeltjies oorvleuel vir drie uur",
+      "description": "Wind en deeltjies oorvleuel vir drie uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "turn_watch": {
+      "name": "Windverandering van minstens sestig grade",
+      "description": "Windverandering van minstens sestig grade.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "paired_rise": {
+      "name": "Binnestyging volg op buitestyging",
+      "description": "Binnestyging volg op buitestyging.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_still": {
+      "name": "Binnedeeltjies bly hoog terwyl buitevlakke laer is",
+      "description": "Binnedeeltjies bly hoog terwyl buitevlakke laer is.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "ratio_watch": {
+      "name": "Hoë binnedeeltjies minstens dubbel die buitelesing",
+      "description": "Hoë binnedeeltjies minstens dubbel die buitelesing.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "delay_watch": {
+      "name": "Jongste beeldpuntvertraging bereik twee uur",
+      "description": "Jongste beeldpuntvertraging bereik twee uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "history_watch": {
+      "name": "Uurlikse dekking onder negentig persent",
+      "description": "Uurlikse dekking onder negentig persent.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "limit_watch": {
+      "name": "Waarnemingsberging bereik vyf-en-negentig persent",
+      "description": "Waarnemingsberging bereik vyf-en-negentig persent.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -1074,6 +1274,51 @@
       },
       "monitor_health": {
         "name": "Moniteringstatus"
+      },
+      "relevance": {
+        "name": "Eiendomsprioriteit"
+      },
+      "relevant_count": {
+        "name": "Relevante ondersoeke"
+      },
+      "relevant_km": {
+        "name": "Naaste relevante waarneming"
+      },
+      "pixel_change": {
+        "name": "Vergelykbare beeldpuntneiging"
+      },
+      "instrument_count": {
+        "name": "Instrumente vir hoofondersoek"
+      },
+      "latest_delay": {
+        "name": "Jongste waarnemingsvertraging"
+      },
+      "wind_now": {
+        "name": "Huidige windbewyse"
+      },
+      "coincidence_at": {
+        "name": "Volgende wind- en deeltjieoorvleueling"
+      },
+      "coincidence_length": {
+        "name": "Oorvleuelingsduur"
+      },
+      "turn_max": {
+        "name": "Grootste uurlikse winddraai"
+      },
+      "air_ratio": {
+        "name": "Verhouding van binne- tot buitestof"
+      },
+      "air_recovery": {
+        "name": "Duur van laaste binnestyging"
+      },
+      "verification_count": {
+        "name": "Geverifieerde voorspellingspare"
+      },
+      "history_percent": {
+        "name": "Uurlikse moniteringsdekking"
+      },
+      "growth_rate": {
+        "name": "Waarnemingsgroei per dag"
       }
     },
     "binary_sensor": {
@@ -1239,7 +1484,27 @@
           "return_night": "Nagwaarneming by ’n herhalende hittebron",
           "delayed_pass": "Satellietwaarneming meer as drie uur laat",
           "coverage_drop": "Minder as die helfte van die windvooruitsig beskikbaar",
-          "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik"
+          "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik",
+          "rank_up": "Eiendomtelling het gestyg",
+          "priority_rank": "Prioriteitswaarneming vir hersiening",
+          "cross_pass": "Verskeie instrumente binne twee uur",
+          "near_rank": "Relevante hitte binne vyf kilometer",
+          "persistent_pattern": "Herhalende aktiwiteit oor twee weke",
+          "case_escalation": "Nuwe bewyse vir ’n ondersoek",
+          "new_pass": "Bykomende waarneming vir ’n ondersoek",
+          "pixel_rise": "Meer beeldpunte op ’n vergelykbare baan",
+          "span_change": "Waargenome afstand tussen beeldpunte het toegeneem",
+          "conflict_now": "Huidige winde verskil",
+          "coincide_soon": "Wind en verhoogde deeltjies oorvleuel binne ’n uur",
+          "coincide_now": "Wind en verhoogde deeltjies oorvleuel nou",
+          "long_window": "Wind en deeltjies oorvleuel vir drie uur",
+          "turn_watch": "Windverandering van minstens sestig grade",
+          "paired_rise": "Binnestyging volg op buitestyging",
+          "indoor_still": "Binnedeeltjies bly hoog terwyl buitevlakke laer is",
+          "ratio_watch": "Hoë binnedeeltjies minstens dubbel die buitelesing",
+          "delay_watch": "Jongste beeldpuntvertraging bereik twee uur",
+          "history_watch": "Uurlikse dekking onder negentig persent",
+          "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent"
         }
       }
     }
@@ -1316,7 +1581,27 @@
         "return_night": "Nagwaarneming by ’n herhalende hittebron",
         "delayed_pass": "Satellietwaarneming meer as drie uur laat",
         "coverage_drop": "Minder as die helfte van die windvooruitsig beskikbaar",
-        "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik"
+        "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik",
+        "rank_up": "Eiendomtelling het gestyg",
+        "priority_rank": "Prioriteitswaarneming vir hersiening",
+        "cross_pass": "Verskeie instrumente binne twee uur",
+        "near_rank": "Relevante hitte binne vyf kilometer",
+        "persistent_pattern": "Herhalende aktiwiteit oor twee weke",
+        "case_escalation": "Nuwe bewyse vir ’n ondersoek",
+        "new_pass": "Bykomende waarneming vir ’n ondersoek",
+        "pixel_rise": "Meer beeldpunte op ’n vergelykbare baan",
+        "span_change": "Waargenome afstand tussen beeldpunte het toegeneem",
+        "conflict_now": "Huidige winde verskil",
+        "coincide_soon": "Wind en verhoogde deeltjies oorvleuel binne ’n uur",
+        "coincide_now": "Wind en verhoogde deeltjies oorvleuel nou",
+        "long_window": "Wind en deeltjies oorvleuel vir drie uur",
+        "turn_watch": "Windverandering van minstens sestig grade",
+        "paired_rise": "Binnestyging volg op buitestyging",
+        "indoor_still": "Binnedeeltjies bly hoog terwyl buitevlakke laer is",
+        "ratio_watch": "Hoë binnedeeltjies minstens dubbel die buitelesing",
+        "delay_watch": "Jongste beeldpuntvertraging bereik twee uur",
+        "history_watch": "Uurlikse dekking onder negentig persent",
+        "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent"
       }
     },
     "retention": {

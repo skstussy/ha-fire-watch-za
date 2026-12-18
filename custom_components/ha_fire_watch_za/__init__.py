@@ -38,6 +38,7 @@ async def async_setup(hass, config):
             "type": DOMAIN + "/dashboard",
             vol.Optional("action", default="read"): vol.In(
                 [
+                    "simulate",
                     "read",
                     "places",
                     "mute",
@@ -59,6 +60,7 @@ async def async_setup(hass, config):
             ),
             vol.Optional("place"): str,
             vol.Optional("item"): dict,
+            vol.Optional("prefix"): vol.All(int, vol.Range(min=0, max=250000)),
             vol.Optional("window"): vol.All(int, vol.Range(min=24, max=2160)),
             vol.Optional("boundary"): list,
             vol.Optional("row"): vol.All(vol.Coerce(int), vol.Range(min=0)),
@@ -77,6 +79,14 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action == "simulate":
+                    from .watchdesk import simulate
+
+                    key = msg["place"]
+                    connection.send_result(
+                        msg["id"], simulate(rt.places[key], msg["item"], rt.states[key])
+                    )
+                    return
                 if action in (
                     "area",
                     "remove_area",
@@ -133,6 +143,7 @@ async def async_setup(hass, config):
                     msg.get("window"),
                     connection.user.is_admin,
                     msg.get("place"),
+                    msg.get("prefix") if action == "read" else None,
                 ),
                 allowed,
             ),

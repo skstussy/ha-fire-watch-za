@@ -6,7 +6,25 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 
 from .const import DOMAIN, NAME, VERSION
 
+REVIEW = {
+    "relevance": ("Property review priority", None, "flag-outline"),
+    "relevant_count": ("Relevant investigations", None, "radar"),
+    "relevant_km": ("Nearest relevant observation", "km", "map-marker-distance"),
+    "pixel_change": ("Comparable pixel trend", None, "chart-line"),
+    "instrument_count": ("Instruments on leading investigation", None, "satellite"),
+    "latest_delay": ("Latest observation lag", "min", "clock-outline"),
+    "wind_now": ("Current wind evidence", None, "weather-windy"),
+    "coincidence_at": ("Next wind and particle overlap", None, "clock-outline"),
+    "coincidence_length": ("Overlap duration", "min", "timer-outline"),
+    "turn_max": ("Maximum hourly wind turn", "°", "compass"),
+    "air_ratio": ("Indoor to outdoor particle ratio", None, "home"),
+    "air_recovery": ("Last indoor elevation duration", "min", "timer-outline"),
+    "verification_count": ("Verified forecast pairs", None, "chart-line"),
+    "history_percent": ("Hourly monitoring coverage", "%", "calendar-clock"),
+    "growth_rate": ("Observation growth per day", "MB/d", "database"),
+}
 METRICS = {
+    **REVIEW,
     "support_grade": ("Smoke evidence", None, "weather-hazy"),
     "source_count": ("Aligned observations", None, "radar"),
     "next_match": ("Next supported alignment", None, "clock-outline"),
@@ -62,6 +80,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
             rt.options["forecast"]
             or key
             in (
+                "relevant_count",
+                "latest_delay",
+                "instrument_count",
+                "history_percent",
+                "growth_rate",
+                "relevant_km",
+                "pixel_change",
+                "relevance",
                 "case_total",
                 "notify_health",
                 "monitor_health",
@@ -104,7 +130,9 @@ class Metric(SensorEntity):
             "sw_version": VERSION,
         }
         self._attr_translation_key = key
-        if key in ("checked", "next_window", "next_match"):
+        if key in REVIEW:
+            self._attr_entity_registry_enabled_default = False
+        if key in ("checked", "next_window", "next_match", "coincidence_at"):
             self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
         self._attr_native_unit_of_measurement = unit
@@ -121,6 +149,8 @@ class Metric(SensorEntity):
         from datetime import UTC, datetime
 
         s = self.rt.snap.get(self.place, {})
+        if self.key == "coincidence_at":
+            return datetime.fromtimestamp(s[self.key], UTC) if s.get(self.key) else None
         if self.key == "next_match":
             return datetime.fromtimestamp(s["next_match"], UTC) if s.get("next_match") else None
         if self.key in ("next_window", "duration", "checked"):

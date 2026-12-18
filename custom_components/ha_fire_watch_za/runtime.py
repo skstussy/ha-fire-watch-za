@@ -294,6 +294,7 @@ class Watch:
                 for flag in {"indoor": ["indoor_rise"], "pm10_out": ["coarse"]}.get(sensor, []):
                     state.get("insight", {}).pop(flag, None)
                 if sensor in ("indoor", "local"):
+                    state.pop("samples9", None)
                     state.get("signal", {}).pop("pm_split", None)
                     state.get("signal", {}).pop("aligned_rise", None)
                 if sensor == "indoor":
@@ -309,6 +310,9 @@ class Watch:
             for field in ("pm", "direction", "temperature", "wind"):
                 source = "local_pm" if field == "pm" else "station_" + field
                 if old.get(source) != self.places[k].get(source):
+                    if field == "pm":
+                        state.pop("predictions", None)
+                        state.pop("verification", None)
                     state.get("scores", {}).pop(field, None)
                     state.get("signal", {}).pop("pm_error" if field == "pm" else "wind_error", None)
                     for forecasts in state.get("issued", {}).values():
@@ -439,6 +443,8 @@ class Watch:
                     self.options = dict(self.options, places=list(self.places.values()))
                     self.hass.config_entries.async_update_entry(self.entry, options=self.options)
                 elif item["op"] == "reset_scores":
+                    self.states[key].pop("predictions", None)
+                    self.states[key].pop("verification", None)
                     self.states[key].pop("scores", None)
                     self.states[key].pop("issued", None)
                     for event in ("pm_error", "wind_error"):
@@ -882,6 +888,24 @@ class Watch:
                     wind=snap.get("wind"),
                     pm=snap.get("pm"),
                 )
+            recent_hours = {
+                f[0] // 3600
+                for f in self.archive[key][-24:]
+                if len(f) >= 15
+                and not f[14]
+                and str(f[0] // DAY) not in self.gaps
+                and t // 3600 - 24 < f[0] // 3600 <= t // 3600
+            }
+            if not set(SENSORS).intersection(failed) and str(t // DAY) not in self.gaps:
+                recent_hours.add(t // 3600)
+            snap["history_percent"] = (
+                round(len(recent_hours) * 100 / 24, 1) if self.history and not self.truncated else None
+            )
+            sizes = getattr(self.store, "index", {})
+            full_days = [v[1] for k, v in sizes.items() if t // DAY - 7 <= int(k) < t // DAY and v[1]]
+            snap["growth_rate"] = (
+                round(sum(full_days) / len(full_days) / 1e6, 4) if len(full_days) >= 2 else None
+            )
             desk.evaluate_desk(
                 p,
                 settings,
@@ -898,6 +922,7 @@ class Watch:
             )
             # Send the live decision basis consistently across all dashboard views.
             snap["smoke"] = snap.get("decision_smoke")
+            assessment.sample(self.states[key], snap, t, self.history, self.days)
             history = self.archive[key]
             if (not history or t // 3600 > history[-1][0] // 3600) and self.history:
                 history.append(
@@ -924,6 +949,13 @@ class Watch:
                         snap["outlook"][0]["height"],
                         snap.get("pm10"),
                         snap["same_unknown"],
+                        dict(
+                            priority=snap["relevance"],
+                            current=snap["wind_now"],
+                            case=snap["ranked"][0]["id"] if snap["ranked"] else None,
+                            overlap=snap["coincidence_at"],
+                            hours=[[h["time"], h["level"], h["pm"]] for h in snap["outlook"][:6]],
+                        ),
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
@@ -1165,6 +1197,26 @@ class Watch:
                     ),
                     None,
                 )
+                if "case_escalation" in items and snap["escalations"]:
+                    update = snap["escalations"][0]
+                    case = update["id"]
+                    items["case_escalation"] += " · " + ", ".join(update["why"]) + ". Fire unconfirmed."
+                    if "case_escalation" in selected:
+                        selected["case_escalation"] = items["case_escalation"]
+                elif (
+                    not case
+                    and snap["ranked"]
+                    and set(items)
+                    & {
+                        "rank_up",
+                        "new_pass",
+                        "priority_rank",
+                        "pixel_rise",
+                        "cross_pass",
+                        "span_change",
+                    }
+                ):
+                    case = snap["ranked"][0]["id"]
                 policy = self.desks[key].get("policy", {})
                 bundled = False
                 if policy.get("bundle") and "detection" in selected and case:
@@ -1192,6 +1244,7 @@ class Watch:
                         time=t,
                         events=items,
                         case=case,
+                        escalation=snap["escalations"] if "case_escalation" in items else [],
                         status="cooldown" if not items and snap.get("suppressed") else "recorded",
                         evidence=evidence(p, snap),
                         attempts=[],
@@ -1343,6 +1396,13 @@ class Watch:
                                             "pass_seen",
                                             "repeat",
                                             "multilevel",
+                                            "case_escalation",
+                                            "rank_up",
+                                            "new_pass",
+                                            "priority_rank",
+                                            "pixel_rise",
+                                            "cross_pass",
+                                            "span_change",
                                             "case_created",
                                             "case_updated",
                                             "corroborated",
@@ -1503,7 +1563,7 @@ class Watch:
             result[k] = list(compact_frames(a for a in v if a[0] >= t - hours * 3600))
         return result
 
-    def payload(self, revision=None, window=None, admin=False, place=None):
+    def payload(self, revision=None, window=None, admin=False, place=None, prefix=None):
         t = int(time())
         hours = min(window or self.days * 24, self.days * 24)
         stop = bisect_right(self.rows, -(t - hours * 3600), key=lambda r: -r[0])
@@ -1518,6 +1578,9 @@ class Watch:
             desks={
                 k: desk.public_desk(self.desks.get(k, {}), p, admin) for k, p in self.places.items()
             },
+            tail=self.rows[prefix:stop]
+            if prefix is not None and revision == self.revision and 0 <= prefix < stop
+            else None,
             rows=self.rows[:stop] if revision != self.revision and not delta else None,
             delta=delta,
             size=stop,

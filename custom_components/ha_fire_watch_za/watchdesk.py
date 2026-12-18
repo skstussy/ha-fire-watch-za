@@ -5,14 +5,34 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, horizon
+from . import assessment, horizon, review
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
 from .intelligence import boundary_distance
-from .model import SAST, clock, outlook_windows, position
+from .model import SAST, clock, outlook_windows, position, quiet
 
 SIGNALS = {
+    "rank_up": "Property review score increased",
+    "priority_rank": "Priority observation for review",
+    "cross_pass": "Multiple instruments within two hours",
+    "near_rank": "Relevant heat within five kilometres",
+    "persistent_pattern": "Recurring activity across two weeks",
+    "case_escalation": "New evidence for an investigation",
+    "new_pass": "Additional pass on an investigation",
+    "pixel_rise": "More pixels on a comparable pass",
+    "span_change": "Observed pixel span increased",
+    "conflict_now": "Current winds disagree",
+    "coincide_soon": "Wind and elevated particles overlap within an hour",
+    "coincide_now": "Wind and elevated particles overlap now",
+    "long_window": "Wind and particles overlap for three hours",
+    "turn_watch": "Wind change of at least sixty degrees",
+    "paired_rise": "Indoor rise followed an outdoor rise",
+    "indoor_still": "Indoor particles remain elevated while outdoor levels are lower",
+    "ratio_watch": "Elevated indoor particles at least twice the outdoor reading",
+    "delay_watch": "Latest pixel delay reached two hours",
+    "history_watch": "Hourly monitoring coverage below ninety percent",
+    "limit_watch": "Observation storage reached ninety-five percent",
     "strong_support": "Wind and local particles support possible exposure",
     "conflicting_levels": "Conflicting wind evidence",
     "several_sources": "Several heat observations align with forecast wind",
@@ -395,6 +415,8 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     if any(tuple(r[:4]) in fresh and r[7] - r[0] > 10800 for r, _, _ in live if len(r) > 7):
         emit("delayed_pass")
     edge("storage_watch", s.get("storage_load", 0) >= 0.90)
+    review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
+    s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
     for rule in desk.get("rules", []):
@@ -402,18 +424,12 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
             prev.pop(rule["id"], None)
             prev.pop("timer_" + rule["id"], None)
             continue
-        on = assessment.duration(rule, assessment.condition(rule, s), prev, t)
-        if on is None:
-            continue
-        if on and prev.get(rule["id"]) is False and not initial:
-            stamp = prev.get("sent_" + rule["id"], -DAY)
-            if t - stamp >= rule.get("cooldown", p["cooldown"]) * 60:
-                s["rule_hits"].append(rule["id"])
-                prev["sent_" + rule["id"]] = t
-                events["rule_match"] = (
-                    f"Saved notification rule matched. Heat {s['same_km' if rule.get('same') else 'rule_distance']:.1f} km. Fire unconfirmed."
-                )
-        prev[rule["id"]] = on
+        status = assessment.transition({"cooldown": p["cooldown"], **rule}, s, prev, t, initial)
+        if status == "matched":
+            s["rule_hits"].append(rule["id"])
+            events["rule_match"] = (
+                f"Saved notification rule matched. Heat {s['same_km' if rule.get('same') else 'rule_distance']:.1f} km. Fire unconfirmed."
+            )
     edge("test_due", any(v.get("due", t + 1) <= t for v in desk.get("devices", {}).values()))
 
 
@@ -459,6 +475,18 @@ def save_rule(item, p, desk):
         )
         if rule["same"] and not rule["support"]:
             raise ValueError
+    if any(
+        k in item for k in ("from_hour", "to_hour", "speed", "regional", "outer_join", "weather_join")
+    ):
+        for k, maximum in {"from_hour": 23, "to_hour": 23, "speed": 250, "regional": 500}.items():
+            rule[k] = checked_number(item.get(k, 0), 0, maximum)
+        for k in ("outer_join", "weather_join"):
+            if item.get(k, "all") not in ("any", "all"):
+                raise ValueError
+            rule[k] = item.get(k, "all")
+        if not (rule["speed"] or rule["regional"] or rule["from_hour"] != rule["to_hour"]):
+            for k in ("from_hour", "to_hour", "speed", "regional", "outer_join", "weather_join"):
+                rule.pop(k)
     rule["id"] = "rule_" + sha256(str(rule).encode()).hexdigest()[:12]
     if any(r["id"] == rule["id"] for r in desk.get("rules", [])):
         raise ValueError
@@ -637,3 +665,25 @@ def restrict(payload, allowed):
         for k, v in payload["health"].items()
     }
     return payload
+
+
+def simulate(p, item, state):
+    """Admin-only dry run using retained evaluation points. Do not touch live cooldowns."""
+    r = {"cooldown": p["cooldown"], **save_rule(item, p, {})}
+    prev = {}
+    hits = []
+    unknown = 0
+    last = None
+    for t, *values in state.get("samples9", []):
+        if last is not None and t - last > 600:
+            prev = {}
+        last = t
+        s = dict(zip(assessment.FIELDS, values, strict=True), evaluated=t)
+        status = assessment.transition(r, s, prev, t)
+        if status == "unknown":
+            unknown += 1
+        if status in ("matched", "cooldown"):
+            hits.append([t, "quiet" if status == "matched" and quiet(p, t) else status])
+    return dict(
+        samples=len(state.get("samples9", [])), unknown=unknown, hits=hits[-32:], total=len(hits)
+    )

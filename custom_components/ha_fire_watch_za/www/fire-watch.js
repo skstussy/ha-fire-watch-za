@@ -1,3 +1,4 @@
+import { reviewDesk } from "./review.js";
 import { commandCentre } from "./command.js";
 import { horizon } from "./horizon.js";
 import { consoleViews } from "./desk.js";
@@ -232,11 +233,15 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       if(action==="boundary") cmd.boundary=row;
       else if(typeof row==="object"&&row)cmd.item=row;
       else if (row != null) cmd.row = row;
+      else if(action==="read"&&this.data?.window>0&&this.data.window<windowHours&&!this.repairing6){
+        cmd.prefix=this.data.rows.length;cmd.revision=this.data.revision
+      }
       else if (action === "read" && this.data && (!this.data.window||this.data.window===Math.min(this.retention*24,windowHours))) cmd.revision = this.data.revision;
       if (action === "mute") cmd.revision = context.revision;
       const d = await shareRead(this._hass,cmd);
+      if(d.tail&&this.data?.revision===d.revision&&cmd.prefix===this.data.rows.length)d.rows=this.data.rows.concat(d.tail);
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
-      if (!d.rows) d.rows = d.size==null?this.data.rows:this.data.rows.slice(0,d.size);
+      if (!d.rows) d.rows = d.size==null||d.size===this.data.rows.length?this.data.rows:this.data.rows.slice(0,d.size);
       if(d.rows.length<d.size){
         if(this.repairing6)throw Error("Incomplete response");
         this.repairing6=true;this.again=true;d.window=-1
@@ -1241,7 +1246,8 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   }
 }
 
-class FireWatch extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
+class CommandBase extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
+class FireWatch extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

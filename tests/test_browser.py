@@ -18,7 +18,10 @@ def build():
 @pytest.fixture(scope="module")
 def browser():
     with sync_playwright() as engine:
-        b = engine.chromium.launch(channel="msedge" if os.name == "nt" else None)
+        name = os.getenv("FWZA_BROWSER", "chromium")
+        b = getattr(engine, name).launch(
+            channel="msedge" if name == "chromium" and os.name == "nt" else None
+        )
         yield b
         b.close()
 
@@ -789,3 +792,58 @@ def test_receipt_overlay_province_gaps_and_simulation(browser):
       c.simulate8();return c.root.getElementById("simulation7").innerText.includes("1 transitions")
     }""")
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1280])
+def test_review9_workspace_and_split(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 900})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(build().as_uri())
+    p.locator(".brief9").wait_for(timeout=8000)
+
+    def js(expr):
+        return p.evaluate(
+            "()=>{const c=document.querySelector('fire-watch-za'),q=id=>c.root.getElementById(id),act=a=>c.click(a);"
+            + expr
+            + "}"
+        )
+
+    assert js("return c.ranked9.length && c.root.querySelector('.map').getBoundingClientRect().top<870")
+    assert js(
+        "return [...c.root.querySelectorAll('.side>.review9')].every(x=>x.scrollHeight<=x.clientHeight+2)"
+    )
+    assert js("""act('work9');q('workspace9').value='Work <b>1</b>';act('band9');q('workspace9').value='West <img>';act('store9');
+        const x=c.map.x;
+        act('band9');act('load9:0');
+        return c.band9&&c.map.x===x&&!c.root.querySelector('.review9 img')""")
+    assert js("""act('rank9:0');act('review9');act('wind9');act('pan9:e');
+        const input=q("split9");input.value=73;input.dispatchEvent(new Event("input"));
+        return c.only9.size>0&&c.past&&c.split9===73&&q('swipe9').width>0&&c.comparisonMaps[0].x===c.comparisonMaps[1].x""")
+    assert js("""act('all9');act('tab:10');
+        const el=q('municipality9'),i=[...el.options].findIndex(o=>o.textContent.includes('Cape Town'));
+        if(i<0||el.options.length!==214)return false;
+        act('muni9:'+el.options[i].value);return c.tab===0&&c.muni9>=0""")
+    assert js("""act('tab:3');q('regional9').value=30;q('speed9').value=20;
+        q("outer_join9").value="any";const rule=c.rule8();
+        return rule.regional===30&&rule.speed===20&&rule.outer_join==="any"&&document.documentElement.scrollWidth<=innerWidth+2""")
+    assert not errors
+    p.close()
+
+
+def test_review9_private_download(browser):
+    p = browser.new_page()
+    p.goto(build().as_uri())
+    p.evaluate(
+        """()=>{const c=document.querySelector("fire-watch-za");c.click("tab:1");c.saveLocal({annotations8:[{t:c.end,text:"sensitive note"}]})}"""
+    )
+    with p.expect_download() as out:
+        p.evaluate("""()=>document.querySelector("fire-watch-za").click("redact9")""")
+    html = out.value.path().read_text("utf8")
+    assert "Redacted replay" in html
+    assert all(
+        k not in html for k in ("sensitive note", "latitude", "longitude", "mobile_app", "https://")
+    )
+    p.set_content(html)
+    assert "Wind km/h" in p.locator("pre").inner_text()
+    p.close()

@@ -39,6 +39,7 @@ def aligned_sources(s, windows, t):
                     point=w["point"], km=w["km"], bearing=w["bearing"], level=quality, start=a, slots=[]
                 ),
             )
+            entry.setdefault("profile", []).append([a, quality])
             if a == first and quality == "conflict":
                 entry["current_conflict"] = True
             if rank[quality] < rank[entry["level"]]:
@@ -123,6 +124,8 @@ def revisions(state, s, live, windows, t, emit):
 def assess(p, s, state, live, windows, t, edge, emit):
     rows = aligned_sources(s, windows, t)
     s["aligned_sources"] = rows[:32]
+    s["wind_now_conflict"] = any(x.get("current_conflict") for x in rows)
+    s["_ranks9"] = rows
     quality = state.setdefault("quality", {})
     if not s["failed"] and s["wind_complete"]:
         current = {str(x["point"]): [x["level"], x["start"]] for x in rows[:32]}
@@ -221,6 +224,12 @@ def assess(p, s, state, live, windows, t, edge, emit):
 
 def condition(rule, s):
     """Missing evidence cannot be used as a negative baseline."""
+    if rule.get("from_hour", 0) != rule.get("to_hour", 0):
+        if s.get("evaluated") is None:
+            return None
+        h = (s["evaluated"] // 3600 + 2) % 24
+        if (h - rule["from_hour"]) % 24 >= (rule["to_hour"] - rule["from_hour"]) % 24:
+            return False
     same = rule.get("same", False)
     if same and s.get("same_unknown"):
         return None
@@ -237,9 +246,22 @@ def condition(rule, s):
     for field, limit in (("local", rule["pm"]), ("indoor", rule.get("indoor", 0))):
         if limit:
             checks.append(None if s.get(field) is None else s[field] >= limit)
-    if not checks:
-        return True
-    if rule.get("join") == "any":
+    weather = []
+    for k, limit in (("pm", rule.get("regional", 0)), ("wind", rule.get("speed", 0))):
+        if limit:
+            weather.append(None if s.get(k) is None else s[k] >= limit)
+    if weather:
+        secondary = combine(weather, rule.get("weather_join"))
+        return (
+            secondary
+            if not checks
+            else combine([combine(checks, rule.get("join")), secondary], rule.get("outer_join"))
+        )
+    return combine(checks, rule.get("join")) if checks else True
+
+
+def combine(checks, join):
+    if join == "any":
         return True if True in checks else None if None in checks else False
     return False if False in checks else None if None in checks else True
 
@@ -290,3 +312,45 @@ def baselines(state, summary, t, complete, limit, gaps=()):
                 )
             )
     return result
+
+
+def transition(rule, s, prev, t, initial=False):
+    """One state machine for replay and live evaluations."""
+    key = rule["id"]
+    on = duration(rule, condition(rule, s), prev, t)
+    if on is None:
+        return "unknown"
+    before = prev.get(key)
+    prev[key] = on
+    if not on or before is not False or initial:
+        return None
+    if t - prev.get("sent_" + key, -86400) < rule["cooldown"] * 60:
+        return "cooldown"
+    prev["sent_" + key] = t
+    return "matched"
+
+
+FIELDS = (
+    "rule_distance",
+    "same_km",
+    "same_unknown",
+    "failed",
+    "wind_complete",
+    "assessment",
+    "local",
+    "indoor",
+    "pm",
+    "wind",
+)
+
+
+def sample(state, s, t, history, days):
+    if not history:
+        state.pop("samples9", None)
+        return
+    samples = state.setdefault("samples9", [])
+    row = [t, *(s.get(k) for k in FIELDS)]
+    if samples and samples[-1][0] == t:
+        samples.pop()
+    samples.append(row)
+    state["samples9"] = [x for x in samples[-900:] if 0 <= t - x[0] <= min(2, days) * 86400]

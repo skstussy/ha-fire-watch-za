@@ -946,6 +946,206 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "rank_up": {
+      "name": "Property review score increased",
+      "description": "Property review score increased.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "priority_rank": {
+      "name": "Priority observation for review",
+      "description": "Priority observation for review.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "cross_pass": {
+      "name": "Multiple instruments within two hours",
+      "description": "Multiple instruments within two hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "near_rank": {
+      "name": "Relevant heat within five kilometres",
+      "description": "Relevant heat within five kilometres.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "persistent_pattern": {
+      "name": "Recurring activity across two weeks",
+      "description": "Recurring activity across two weeks.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "case_escalation": {
+      "name": "New evidence for an investigation",
+      "description": "New evidence for an investigation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "new_pass": {
+      "name": "Additional pass on an investigation",
+      "description": "Additional pass on an investigation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pixel_rise": {
+      "name": "More pixels on a comparable pass",
+      "description": "More pixels on a comparable pass.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "span_change": {
+      "name": "Observed pixel span increased",
+      "description": "Observed pixel span increased.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "conflict_now": {
+      "name": "Current winds disagree",
+      "description": "Current winds disagree.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "coincide_soon": {
+      "name": "Wind and elevated particles overlap within an hour",
+      "description": "Wind and elevated particles overlap within an hour.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "coincide_now": {
+      "name": "Wind and elevated particles overlap now",
+      "description": "Wind and elevated particles overlap now.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "long_window": {
+      "name": "Wind and particles overlap for three hours",
+      "description": "Wind and particles overlap for three hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "turn_watch": {
+      "name": "Wind change of at least sixty degrees",
+      "description": "Wind change of at least sixty degrees.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "paired_rise": {
+      "name": "Indoor rise followed an outdoor rise",
+      "description": "Indoor rise followed an outdoor rise.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_still": {
+      "name": "Indoor particles remain elevated while outdoor levels are lower",
+      "description": "Indoor particles remain elevated while outdoor levels are lower.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "ratio_watch": {
+      "name": "Elevated indoor particles at least twice the outdoor reading",
+      "description": "Elevated indoor particles at least twice the outdoor reading.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "delay_watch": {
+      "name": "Latest pixel delay reached two hours",
+      "description": "Latest pixel delay reached two hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "history_watch": {
+      "name": "Hourly monitoring coverage below ninety percent",
+      "description": "Hourly monitoring coverage below ninety percent.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "limit_watch": {
+      "name": "Observation storage reached ninety-five percent",
+      "description": "Observation storage reached ninety-five percent.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -1075,6 +1275,51 @@
       },
       "monitor_health": {
         "name": "Monitoring health"
+      },
+      "relevance": {
+        "name": "Property review priority"
+      },
+      "relevant_count": {
+        "name": "Relevant investigations"
+      },
+      "relevant_km": {
+        "name": "Nearest relevant observation"
+      },
+      "pixel_change": {
+        "name": "Comparable pixel trend"
+      },
+      "instrument_count": {
+        "name": "Instruments on leading investigation"
+      },
+      "latest_delay": {
+        "name": "Latest observation lag"
+      },
+      "wind_now": {
+        "name": "Current wind evidence"
+      },
+      "coincidence_at": {
+        "name": "Next wind and particle overlap"
+      },
+      "coincidence_length": {
+        "name": "Overlap duration"
+      },
+      "turn_max": {
+        "name": "Maximum hourly wind turn"
+      },
+      "air_ratio": {
+        "name": "Indoor to outdoor particle ratio"
+      },
+      "air_recovery": {
+        "name": "Last indoor elevation duration"
+      },
+      "verification_count": {
+        "name": "Verified forecast pairs"
+      },
+      "history_percent": {
+        "name": "Hourly monitoring coverage"
+      },
+      "growth_rate": {
+        "name": "Observation growth per day"
       }
     },
     "binary_sensor": {
@@ -1240,7 +1485,27 @@
           "return_night": "Night observation at a recurring heat source",
           "delayed_pass": "Satellite observation arrived over three hours late",
           "coverage_drop": "Less than half of the wind outlook available",
-          "storage_watch": "History reached ninety percent of capacity"
+          "storage_watch": "History reached ninety percent of capacity",
+          "rank_up": "Property review score increased",
+          "priority_rank": "Priority observation for review",
+          "cross_pass": "Multiple instruments within two hours",
+          "near_rank": "Relevant heat within five kilometres",
+          "persistent_pattern": "Recurring activity across two weeks",
+          "case_escalation": "New evidence for an investigation",
+          "new_pass": "Additional pass on an investigation",
+          "pixel_rise": "More pixels on a comparable pass",
+          "span_change": "Observed pixel span increased",
+          "conflict_now": "Current winds disagree",
+          "coincide_soon": "Wind and elevated particles overlap within an hour",
+          "coincide_now": "Wind and elevated particles overlap now",
+          "long_window": "Wind and particles overlap for three hours",
+          "turn_watch": "Wind change of at least sixty degrees",
+          "paired_rise": "Indoor rise followed an outdoor rise",
+          "indoor_still": "Indoor particles remain elevated while outdoor levels are lower",
+          "ratio_watch": "Elevated indoor particles at least twice the outdoor reading",
+          "delay_watch": "Latest pixel delay reached two hours",
+          "history_watch": "Hourly monitoring coverage below ninety percent",
+          "limit_watch": "Observation storage reached ninety-five percent"
         }
       }
     }
@@ -1317,7 +1582,27 @@
         "return_night": "Night observation at a recurring heat source",
         "delayed_pass": "Satellite observation arrived over three hours late",
         "coverage_drop": "Less than half of the wind outlook available",
-        "storage_watch": "History reached ninety percent of capacity"
+        "storage_watch": "History reached ninety percent of capacity",
+        "rank_up": "Property review score increased",
+        "priority_rank": "Priority observation for review",
+        "cross_pass": "Multiple instruments within two hours",
+        "near_rank": "Relevant heat within five kilometres",
+        "persistent_pattern": "Recurring activity across two weeks",
+        "case_escalation": "New evidence for an investigation",
+        "new_pass": "Additional pass on an investigation",
+        "pixel_rise": "More pixels on a comparable pass",
+        "span_change": "Observed pixel span increased",
+        "conflict_now": "Current winds disagree",
+        "coincide_soon": "Wind and elevated particles overlap within an hour",
+        "coincide_now": "Wind and elevated particles overlap now",
+        "long_window": "Wind and particles overlap for three hours",
+        "turn_watch": "Wind change of at least sixty degrees",
+        "paired_rise": "Indoor rise followed an outdoor rise",
+        "indoor_still": "Indoor particles remain elevated while outdoor levels are lower",
+        "ratio_watch": "Elevated indoor particles at least twice the outdoor reading",
+        "delay_watch": "Latest pixel delay reached two hours",
+        "history_watch": "Hourly monitoring coverage below ninety percent",
+        "limit_watch": "Observation storage reached ninety-five percent"
       }
     },
     "retention": {

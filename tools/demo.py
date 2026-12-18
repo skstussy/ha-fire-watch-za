@@ -184,6 +184,7 @@ def sample():
     series = past + series + future
     places[0].update(inner=5, outer=15, brief=True, brief_at="07:00", remind=20)
     area = [[18.70, -33.88], [18.71, -33.85], [18.76, -33.86], [18.75, -33.9]]
+    states = {p["id"]: {} for p in places}
     snap = {
         p["id"]: snapshot(
             p,
@@ -192,6 +193,7 @@ def sample():
             set(),
             t,
             [],
+            state=states[p["id"]],
             ring=area if p["id"] == "home" else [],
         )[0]
         for p in places
@@ -229,7 +231,7 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
-    from custom_components.ha_fire_watch_za import assessment, watchdesk
+    from custom_components.ha_fire_watch_za import assessment, review, watchdesk
     from custom_components.ha_fire_watch_za.insights import vertical
     from custom_components.ha_fire_watch_za.model import nearby
 
@@ -241,7 +243,7 @@ def sample():
         s.setdefault("failed", [])
         s["outlook"], windows = watchdesk.outlook(p, s, items, t)
         s["pairs"] = watchdesk.corroboration(items[:12], p, set())
-        watchdesk.update_cases(d, {}, s, items, t, 30, lambda k: None)
+        watchdesk.update_cases(d, states[p["id"]], s, items, t, 30, lambda k: None)
         s["verification"] = dict(
             pm=dict(count=18, mae=3.6, latest=[t - 1800, 2, 20, 22, t - 23400]),
             direction=dict(count=22, mae=12, latest=[t - 1800, 8, 264, 272, t - 23400]),
@@ -252,6 +254,19 @@ def sample():
         s["pm_gap"] = -13
         s["monitor_health"] = "current"
         assessment.assess(p, s, {}, items, windows, t, lambda *_: None, lambda *_: None)
+        review.evaluate(
+            p, s, states[p["id"]], items, items, set(), t, 30, lambda *_: None, lambda *_: None
+        )
+        s.update(
+            history_percent=96,
+            growth_rate=0.19,
+            verification_count=43,
+            calibration=[
+                dict(key="+1 h", n=16, mae=2.2, bias=0.4),
+                dict(key="+6 h", n=15, mae=3.6, bias=-1.5),
+                dict(key="+12 h", n=12, mae=4.1, bias=-1.9),
+            ],
+        )
         if windows:
             first = windows[0]
             s["changes"] = [
@@ -325,6 +340,8 @@ def sample():
                     1,
                     950,
                     26,
+                    False,
+                    dict(priority="elevated" if i % 5 == 0 else "review"),
                 ]
                 for i in range(165, -1, -1)
             ]
@@ -371,6 +388,8 @@ def build():
             "desk.js",
             "horizon.js",
             "command.js",
+            "municipal.js",
+            "review.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()
