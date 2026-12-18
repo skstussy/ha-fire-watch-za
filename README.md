@@ -6,15 +6,21 @@
 
 Monitor satellite heat detections, compare observations across all nine provinces and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
-**v1.2.1 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
+**v1.3.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
 
-[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.2.1/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
+[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.3.0/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
 
-![Fire Watch ZA with fictional heat detections near Cape Town](docs/briefing.png)
+![Fire Watch ZA with fictional heat detections near Cape Town](docs/command7.png)
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-## Fire Watch ZA v1.2.1
+## Fire Watch ZA v1.3.0
+
+**Command Centre 7** puts a six-hour wind and PM2.5 outlook on Monitor. Pick an hour to examine wind at three heights, inspect potential sources or compare a saved forecast with a local reading. History links observation and receipt times and shows what was known at capture. Export a private investigation report or compare two alert drafts without sending a message.
+
+[Explore the 20 changes and their limits](docs/MANUAL.md#using-v130). Existing settings carry over. No new cloud service, API key or polling is required.
+
+### Fixed in v1.2.1
 
 [Seven reliability fixes](docs/MANUAL.md#using-v121) cover full-set smoke and escalation checks, partial forecasts, quiet hours, bookmark ranges, indexed playback and weekday controls.
 
@@ -128,7 +134,7 @@ Sensor changes reset the affected particle history. New satellite pairs take pri
 - **Six compact cards** bring the total to 13. Build a small wall dashboard or use the full command centre. Choose reduced motion, alternative colours and named map presets.
 - **50 automation triggers**, location-aware access, geographic indexing, configurable storage limits, seven property profiles and printable household plans are included.
 
-[Read the v1.2.1 manual](docs/MANUAL.md#using-v120) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.2.1/SHA256SUMS.txt)
+[Read the v1.3.0 manual](docs/MANUAL.md#using-v120) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.3.0/SHA256SUMS.txt)
 
 ![Recurring heat and multi-satellite investigations using fictional observations](docs/activity.png)
 
@@ -203,7 +209,7 @@ All screenshots and the offline preview use fictional conditions. The preview di
 
 ## Install
 
-1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v1.2.1 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.2.1/ha-fire-watch-za-1.2.1.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
+1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v1.3.0 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.3.0/ha-fire-watch-za-1.3.0.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Fire Watch ZA**.
 3. Choose a pin, radius and optional alert settings. Enable Open-Meteo to use the weather, regional PM2.5 and smoke features.
 4. Refresh the frontend. Edit the dashboard and add the **Fire Watch ZA** card. Try a full-width section. Use the visual editor to choose the default location, layers, appearance and playback range.

@@ -3,6 +3,7 @@
 import itertools
 import math
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
 
 from .analytics import groups, power, trend
 from .const import DAY, SENSORS
@@ -34,6 +35,7 @@ def compass(degrees):
     return COMPASS[round(degrees / 22.5) % 16]
 
 
+@lru_cache(maxsize=2048)
 def clock(t):
     return datetime.fromtimestamp(t, SAST).strftime("%H:%M")
 

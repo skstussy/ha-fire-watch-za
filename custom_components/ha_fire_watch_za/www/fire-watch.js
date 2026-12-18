@@ -1,3 +1,4 @@
+import { missionDesk } from "./mission.js";
 import { observatoryDesk } from "./observatory.js";
 import { studioDesk } from "./studio.js";
 import { reviewDesk } from "./review.js";
@@ -415,6 +416,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       }catch{ this.drawing=null;this.message="Choose a single closed GeoJSON Polygon with 3–64 vertices"; }
       this.render();return;
     }
+    if(["date0","date1","place"].includes(el.id))this.pairMode13=null;
     if(["date0","date1"].includes(el.id)){this[el.id]=el.value;this.render();return}
     if (el.id === "place") {
       this.drawing=null;this.zoneEdit=null;this.idPlace = el.value;this.openId=null;this.reconstruction=null;this.tracked=null;this.reportId=null;this.restoreView();if(!this.data.demo)this.read();
@@ -780,6 +782,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       });
       const points=[];
       for(const r of this.data.rows){
+        if(this.scope13?.[i]&&!this.scope13[i].has(r.slice(0,4).join()))continue;
         if(!this.layers[r[3]]||!date(r[col]).startsWith(selected)||polar(loc,r)[0]>this.place.radius)continue;
         const bin=bins[+tm(r[col]).slice(0,2)];
         bin.count++;if(r[8]!=null)bin.peakMW=Math.max(bin.peakMW??0,r[8]);
@@ -1260,7 +1263,8 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
 class CommandBase extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
 class ReviewBase extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class StudioBase extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
-class FireWatch extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class ObservationBase extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class FireWatch extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

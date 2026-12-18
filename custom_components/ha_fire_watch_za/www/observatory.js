@@ -121,7 +121,7 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
        if(this.data.demo){out.textContent="Requires Home Assistant · no messages sent";return}
        try{
           const result=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"simulate",place:this.place.id,item:{...r,exercise}});
-          out.innerHTML=`<p>${exercise?"Fictional":"Retained"} · ${result.samples} samples · ${result.total} transitions · ${result.unknown} unknown · No messages sent.</p>`+table(["SAST","Change"],(result.timeline||[]).map(([t,x])=>[stamp(t),esc(x)]))
+          out.innerHTML=`<p>${exercise?"Fictional":"Retained"} · ${result.samples} samples · ${result.total} transitions · ${result.unknown} unknown · No messages sent.</p>`+table(["SAST","Change"],(result.timeline||[]).map(([t,x])=>[stamp(t),esc(x)]))+(this.explain13?this.explain13(result.details||[]):"")
        }catch{out.textContent="Simulation unavailable · check permissions and draft"}
     }
     status12(){

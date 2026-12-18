@@ -2062,6 +2062,42 @@
       },
       "held_reviews": {
         "name": "Volgehoue prioriteitsoorsigte"
+      },
+      "window_left": {
+        "name": "Oorblywende ondersteunde oorvleueling"
+      },
+      "source_range": {
+        "name": "Naaste windondersteunde waarneming"
+      },
+      "wind_agreement": {
+        "name": "Ooreenstemming tussen windvlakke"
+      },
+      "wind_spread": {
+        "name": "Spreiding van bruikbare windrigtings"
+      },
+      "reversal_time": {
+        "name": "Volgende windomkering"
+      },
+      "paired_ratio": {
+        "name": "Gepaarde binne- tot buitelug PM2.5"
+      },
+      "recovery_minutes": {
+        "name": "Mediaan hersteltyd vir vertrekke"
+      },
+      "activity_delta": {
+        "name": "Verandering in vergelykbare termiese piekkrag"
+      },
+      "evidence_count": {
+        "name": "Instrumente in voorste geval"
+      },
+      "oldest_gap": {
+        "name": "Oudste waarnemingsgaping"
+      },
+      "verification_coverage": {
+        "name": "Dekking van deeltjievoorspellings"
+      },
+      "processing_ms": {
+        "name": "Evalueringstyd vir eiendom"
       }
     },
     "binary_sensor": {

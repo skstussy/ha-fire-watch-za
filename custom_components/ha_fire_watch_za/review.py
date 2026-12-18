@@ -215,6 +215,7 @@ def calibration(s, state, t, days):
                 f"{h['time']}/{lead}", [h["pm"], None if d is None else int((d + 45) % 360 // 90)]
             )
     history = state.setdefault("verification", [])
+    old_size = len(history)
     if s["local"] is not None and s.get("local_time") and 0 <= t - s["local_time"] <= 1800:
         target = s["local_time"] // HOUR * HOUR
         for lead in (1, 6, 12):
@@ -225,6 +226,13 @@ def calibration(s, state, t, days):
     state["predictions"] = {
         k: v for k, v in pending.items() if hour - HOUR <= int(k.split("/")[0]) <= hour + 12 * HOUR
     }
+    if (
+        old_size == len(history)
+        and "calibration13" in state
+        and (not history or (history[0][0] >= t - min(days, 90) * DAY and history[-1][0] <= t))
+    ):
+        s.update(verification_count=len(history), calibration=state["calibration13"])
+        return
     state["verification"] = history = [x for x in history if 0 <= t - x[0] <= min(days, 90) * DAY][
         -6480:
     ]
@@ -237,7 +245,7 @@ def calibration(s, state, t, days):
         ):
             groups[group].append(e)
     s["verification_count"] = len(history)
-    s["calibration"] = [
+    state["calibration13"] = s["calibration"] = [
         dict(key=k, n=len(v), mae=round(sum(map(abs, v)) / len(v), 2), bias=round(sum(v) / len(v), 2))
         for k, v in sorted(groups.items())
     ]

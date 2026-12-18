@@ -1142,3 +1142,53 @@ def test_review9_patch121(browser, width):
         """els=>els.every(e=>e.offsetHeight<60&&e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth)"""
     )
     page.close()
+
+
+@pytest.mark.parametrize("width,height", [(360, 780), (844, 390), (1536, 864)])
+def test_review9_mission13(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.set_default_timeout(7000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator(".pulse13").wait_for()
+
+    def act(action):
+        page.locator(f'[data-do="{action}"]').first.click()
+        assert page.locator(".frame").evaluate("el=>el.scrollWidth<=el.clientWidth+1"), action
+
+    assert page.locator(".strip13 button").count() == 6
+    act("oled13")
+    act("wall13")
+    assert page.locator(".frame.wall13.oled13").count()
+    act("wall13")
+    act("layers11")
+    for opt in ("Confidence", "Density", "Spread", "Declutter"):
+        act("layer13:" + opt)
+    act("hour13:2")
+    assert page.locator(".hours13 button").count() == 24
+    act("slot13:4")
+    act("path13:1")
+    act("tab:7")
+    assert page.locator("#private13").is_checked() is False
+    with page.expect_download() as download:
+        page.locator('[data-do^="print13:"]').first.click()
+    html = download.value.path().read_text("utf8")
+    assert "Location withheld" in html and "<script" not in html and "<svg" in html
+    act("tab:1")
+    act("pair13")
+    assert page.evaluate(
+        """()=>{const c=document.querySelector('fire-watch-za');return c.linked7&&c.col8(0)===0&&c.col8(1)===7&&c.date0===c.date1}"""
+    )
+    act("forecast13")
+    assert "Local PM2.5" in page.locator("#pair13").inner_text()
+    act("days13")
+    assert page.evaluate(
+        """()=>{const c=document.querySelector("fire-watch-za");return c.date0!==c.date1&&!c.scope13}"""
+    )
+    act("tab:3")
+    before = page.locator("#join8").input_value()
+    act("join13:join8")
+    assert page.locator("#join8").input_value() != before
+    assert not errors
+    page.close()

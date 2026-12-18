@@ -6,7 +6,7 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import assessment, studio
+from . import assessment, mission, studio
 from . import watchdesk as desk
 from .analytics import measurement, power
 from .const import DAY, DOMAIN, SENSORS
@@ -24,7 +24,7 @@ from .insights import (
 from .intelligence import boundary_distance, validate_boundary
 from .language import translate
 from .model import decisions, merge, nearby, position, quiet, snapshot
-from .operations import aggregate, assess, capture, evidence, repeated_cells, zone_input, zone_results
+from .operations import aggregate, assess, capture, evidence, zone_input, zone_results
 from .providers import place_health, set_expiry, unavailable
 
 URGENT = {
@@ -246,6 +246,7 @@ class Watch:
         self.days = int(self.options.get("days", 7)) if self.history else 1
         self.rows = data.get("rows", [])
         self.imports = data.get("imports", [])
+        self.cache13 = {}
         self.index = None
         self.desks = {
             k: data.get("desks", {}).get(k, {})
@@ -763,7 +764,7 @@ class Watch:
         results = {}
         hits = []
         events = {}
-        if len(self.rows) >= 5000 and (not self.index or self.index.rows is not self.rows):
+        if len(self.rows) >= 1000 and (not self.index or self.index.rows is not self.rows):
             self.index = desk.GeoIndex(self.rows)
         for key, configured in self.places.items():
             settings = self.desks.setdefault(key, {})
@@ -771,14 +772,32 @@ class Watch:
             self.mutes[key] = [m for m in self.mutes[key] if m[2] > t]
             health = {k: place_health(h, key) for k, h in self.health.items()}
             failed = {k for k, h in health.items() if unavailable(h, t)}
-            items = list(
-                nearby(
-                    p,
-                    self.index.candidates(p)
-                    if self.index and self.index.rows is self.rows
-                    else self.rows,
-                )
+            begin13 = monotonic()
+            # Rows are immutable between merge revisions. Reuse exact distances
+            # only with identical row generation, coordinates and radius.
+            cache_key = (
+                id(self.rows),
+                len(self.rows),
+                p["location"]["latitude"],
+                p["location"]["longitude"],
+                p["radius"],
             )
+            cached = self.cache13.get(key)
+            if cached and cached[0] is self.rows and cached[1] == cache_key:
+                items = cached[2]
+            else:
+                items = list(
+                    nearby(
+                        p,
+                        self.index.candidates(p)
+                        if self.index and self.index.rows is self.rows
+                        else self.rows,
+                    )
+                )
+                if len(items) <= 5000:
+                    self.cache13[key] = (self.rows, cache_key, items, {})
+                else:
+                    self.cache13.pop(key, None)
             snap, valid = snapshot(
                 p,
                 self.rows,
@@ -794,7 +813,9 @@ class Watch:
                 nearby_items=items,
                 ignore=lambda item, d=settings: desk.excluded(d, item, t),
             )
-            snap["hotspots"] = repeated_cells(items)
+            generation = self.cache13.get(key)
+            patterns = generation[3] if generation else {}
+            snap["_change13"] = desk.patterns(snap, items, settings, fresh, t, patterns)
             snap["integrity_gap"] = bool(self.gaps)
             if self.first12 is None:
                 self.first12 = t
@@ -991,6 +1012,7 @@ class Watch:
                         snap.get("pm10"),
                         snap["same_unknown"],
                         dict(
+                            capture=mission.archive(settings, snap, t),
                             levels=snap["outlook"][0]["levels"],
                             weather=[snap.get(k) for k in ("temperature", "humidity", "gust", "rain")],
                             groups=[
@@ -1007,6 +1029,7 @@ class Watch:
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
             snap["calendar"] = studio.calendar(self.archive[key], p, t)
+            snap["processing_ms"] = round(1000 * (monotonic() - begin13), 2)
             results[key] = snap
             snap.pop("_schedule", None)
             snap.pop("_repeats", None)

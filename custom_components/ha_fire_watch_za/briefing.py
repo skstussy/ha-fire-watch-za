@@ -152,6 +152,9 @@ def evaluate(p, desk, s, state, t, edge, emit, initial, *, sources=None, records
     )
     # One escalation per qualifying episode. Missing evidence, acknowledgement,
     # a gap in sampling or loss of support breaks the continuous hold.
+    clocks = state["held_clocks13"] = {
+        k: v for k, v in state.get("held_clocks13", {}).items() if k in cases and 0 <= t - v <= DAY
+    }
     pending = state.get("sustained12", {})
     active = {}
     due = []
@@ -173,8 +176,10 @@ def evaluate(p, desk, s, state, t, edge, emit, initial, *, sources=None, records
         since = t if initial or not 0 <= t - old.get("seen", t) <= 600 else old.get("since", t)
         sent = old.get("sent", False)
         if not sent and t - since >= 900 and not initial:
-            due.append(cid)
-            sent = True
+            if t - clocks.get(cid, -DAY) >= (c.get("delay") or p.get("cooldown", 60)) * 60:
+                due.append(cid)
+                clocks[cid] = t
+                sent = True
         active[cid] = dict(since=since, seen=t, sent=sent)
     state["sustained12"] = active
     s["held_reviews"] = (

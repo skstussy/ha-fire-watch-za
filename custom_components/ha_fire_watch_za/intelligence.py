@@ -138,8 +138,13 @@ def conditions(p, series, t):
         )
 
     def rainfall(n):
-        slots = [by_time.get(hour - i * 3600, {}).get("rain") for i in range(n)]
-        return round(sum(slots), 1) if None not in slots else None
+        slots = []
+        for i in range(n):
+            value = by_time.get(hour - i * 3600, {}).get("rain")
+            if value is None:
+                return None
+            slots.append(value)
+        return round(sum(slots), 1)
 
     dry = None
     for n in range(1, 31):

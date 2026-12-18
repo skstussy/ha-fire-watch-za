@@ -401,7 +401,7 @@ export class Atlas {
     }
     card.paint8?.({ctx,X,Y,circle,line,label,w,h,flow});
     const groups = new Map(),
-      size = 36;
+      size = card.saved?.overlay13?.Declutter ? (this.z < 8 ? 64 : 44) : 36;
     for (const row of card.visible) {
       const x = X(row[2]),
         y = Y(row[1]);

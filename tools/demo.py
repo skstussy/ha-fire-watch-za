@@ -234,6 +234,7 @@ def sample():
     from custom_components.ha_fire_watch_za import (
         assessment,
         briefing,
+        mission,
         observatory,
         review,
         studio,
@@ -330,6 +331,7 @@ def sample():
         observatory.evaluate(p, d, s, states[p["id"]], t, items, lambda *_: None, lambda *_: None)
         s["evaluated"] = t
         briefing.evaluate(p, d, s, states[p["id"]], t, lambda *_: None, lambda *_: None, True)
+        mission.evaluate(p, d, s, states[p["id"]], t, 30, s["aligned_sources"], s["ranked"])
     return dict(
         demo=True,
         desks=desks,
@@ -431,6 +433,7 @@ def build():
             "review.js",
             "studio.js",
             "observatory.js",
+            "mission.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

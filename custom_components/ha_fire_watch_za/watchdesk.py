@@ -6,12 +6,13 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, briefing, horizon, observatory, review, studio
+from . import assessment, briefing, horizon, mission, observatory, review, studio
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
 from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position, quiet
+from .operations import repeated_cells
 
 SIGNALS = {
     "joint_start": "Supported wind and elevated forecast PM2.5 coincide, exposure unverified",
@@ -280,6 +281,31 @@ def cell(r):
     return f"{r[1]:.2f},{r[2]:.2f}"
 
 
+def patterns(s, items, desk, fresh, t, cache):
+    # This cache belongs to a single location and immutable spatial query.
+    # Never reuse a transient anomaly or carry a count across a week boundary.
+    if not fresh and cache.get("start", t + 1) <= t < cache.get("until", 0):
+        s["hotspots"] = [
+            dict(h, classification=desk.get("classes", {}).get(cell(h["point"]), "unknown"))
+            for h in cache["values"]
+        ]
+        return False
+    s["hotspots"] = repeated_cells(items)
+    changed = recurrence(s, items, desk, fresh, t)
+    if not fresh:
+        boundary = min(
+            (
+                r[0] + offset
+                for r, _, _ in items
+                for offset in (0, 7 * DAY, 14 * DAY)
+                if r[0] + offset > t
+            ),
+            default=t + DAY,
+        )
+        cache.update(start=t, until=boundary, values=[dict(h) for h in s["hotspots"]])
+    return changed
+
+
 def recurrence(s, items, desk, fresh, now=None):
     changed = False
     by_cell = {cell(h["point"]): h for h in s["hotspots"]}
@@ -429,7 +455,8 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
 
     def emit(key):
         if not initial and (
-            key == "case_escalation" or t - state["last"].get(key, -DAY) >= p["cooldown"] * 60
+            key in ("case_escalation", "review_held")
+            or t - state["last"].get(key, -DAY) >= p["cooldown"] * 60
         ):
             events[key] = (
                 SIGNALS[key]
@@ -490,7 +517,10 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     s["pairs"] = corroboration([a for a in live if t - a[0][0] <= 21600], p, fresh)
     if any(pair["fresh"] for pair in s["pairs"]):
         emit("corroborated")
-    if recurrence(s, items, desk, fresh, t):
+    change = s.pop("_change13", None)
+    if change is None:
+        change = recurrence(s, items, desk, fresh, t)
+    if change:
         emit("source_change")
     horizon.assess(p, s, state, t, days, edge, emit)
     for ident, case in list(desk.get("collections", {}).items()):
@@ -511,6 +541,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     studio.evaluate(p, desk, s, state, t, edge, emit)
     observatory.evaluate(p, desk, s, state, t, live, edge, emit)
     briefing.evaluate(p, desk, s, state, t, edge, emit, initial, sources=sources, records=records)
+    mission.evaluate(p, desk, s, state, t, days, sources, records)
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -521,6 +552,17 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
             prev.pop("timer_" + rule["id"], None)
             continue
         status = assessment.transition({"cooldown": p["cooldown"], **rule}, s, prev, t, initial)
+        if status is not None:
+            trace = desk.setdefault("trace13", [])
+            detail = mission.explain(rule, s, t, p, status)
+            if (
+                not trace
+                or status != "unknown"
+                or trace[-1]["result"] != status
+                or trace[-1]["id"] != rule["id"]
+            ):
+                trace.append(dict(detail, id=rule["id"], label=rule.get("label", "Rule")))
+                del trace[:-48]
         if status == "matched":
             s["rule_hits"].append(rule["id"])
             messages.append(rule_message(rule, s))
@@ -806,6 +848,7 @@ def public_desk(desk, p, admin):
     phones = p.get("phones", [])
     return dict(
         result,
+        trace13=desk.get("trace13", []),
         log11=desk.get("log11", []),
         room_names=desk.get("room_names", []),
         library=desk.get("classes", {}),
@@ -945,6 +988,7 @@ def simulate(p, item, state):
                     rule_distance=None, watch_distance=None, watch_supported_km=None, same_km=None
                 )
             samples.append([start + i * 300, *[readings[k] for k in assessment.FIELDS]])
+    details = []
     timeline = []
     for t, *values in samples:
         if last is not None and t - last > 600:
@@ -971,6 +1015,7 @@ def simulate(p, item, state):
             reason = "quiet"
         if not timeline or timeline[-1][1] != reason:
             timeline.append([t, reason])
+            details.append(mission.explain(r, s, t, p, reason))
         if status == "unknown":
             unknown += 1
         if status in ("matched", "cooldown"):
@@ -979,6 +1024,7 @@ def simulate(p, item, state):
         breakdown=dict(breakdown),
         samples=len(samples),
         timeline=timeline[-32:],
+        details=details[-32:],
         unknown=unknown,
         hits=hits[-32:],
         total=len(hits),

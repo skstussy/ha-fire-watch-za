@@ -2063,6 +2063,42 @@
       },
       "held_reviews": {
         "name": "Sustained priority reviews"
+      },
+      "window_left": {
+        "name": "Supported overlap remaining"
+      },
+      "source_range": {
+        "name": "Nearest wind-supported observation"
+      },
+      "wind_agreement": {
+        "name": "Wind level agreement"
+      },
+      "wind_spread": {
+        "name": "Usable wind direction spread"
+      },
+      "reversal_time": {
+        "name": "Next surface reversal"
+      },
+      "paired_ratio": {
+        "name": "Paired indoor to outdoor PM2.5"
+      },
+      "recovery_minutes": {
+        "name": "Completed room recovery median"
+      },
+      "activity_delta": {
+        "name": "Comparable peak thermal power change"
+      },
+      "evidence_count": {
+        "name": "Leading case instrument agreement"
+      },
+      "oldest_gap": {
+        "name": "Oldest observation gap"
+      },
+      "verification_coverage": {
+        "name": "Particle forecast pairing coverage"
+      },
+      "processing_ms": {
+        "name": "Property evaluation time"
       }
     },
     "binary_sensor": {

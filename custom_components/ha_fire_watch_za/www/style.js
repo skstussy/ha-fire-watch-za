@@ -437,4 +437,28 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .frame .group10 .weekdays121{display:flex;flex-wrap:wrap;gap:6px}
 .frame .group10 .weekdays121 label{min-width:max-content;width:auto;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;overflow-wrap:normal;gap:7px;padding:7px 10px;min-height:42px}
 .frame .weekdays121 input[type=checkbox]{width:16px;min-width:16px;height:16px;margin:0;flex:none}
+.frame.cc13{--glow13:#71dacb}
+.cc13 .summit13{isolation:isolate;min-height:133px;background:#101f31;box-shadow:inset 0 1px #ffffff18,0 8px 36px #0001;border:1px solid #4d505c;padding:20px 24px}
+.cc13 .summit13 .ridge13{width:79%;height:100%;right:-1px;top:0;opacity:1;mask-image:linear-gradient(90deg,transparent 0%,#000 48%,#000 78%,#0007)}
+.cc13 .summit13 small{letter-spacing:.11em;color:#bce8e6}.cc13 .summit13 h2{font-size:clamp(22px,2.65cqw,36px);font-weight:650;letter-spacing:-.04em}
+.cc13 .summit13 .tools9{align-self:end;padding:5px;border-radius:14px;background:#0b182acc;gap:6px}
+.cc13 .summit13.mini12{min-height:0;padding:8px 16px}.cc13 .mini12 h2{font-size:19px}
+.pulse13{order:-4;display:flex;flex-wrap:wrap;gap:12px 24px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:11px 16px;align-items:center;min-width:0}
+.pulse13>div>small{display:block;color:var(--dim);font-size:10px;letter-spacing:.115em;font-weight:650;margin-bottom:5px}
+.pulse13 b{font-size:15px}.strip13{display:flex;flex:1;gap:4px;min-width:min(100%,350px)}
+.frame .strip13 button{display:grid;justify-items:center;flex:1;min-width:0;gap:2px;padding:5px;background:#58869c12;border:1px solid transparent;color:var(--ink);font-variant-numeric:tabular-nums}
+.frame .strip13 button:hover,.frame .hours13 button:hover,.frame .hours13 button[aria-pressed=true]{border-color:var(--orange)}
+.frame .strip13 button.warm13{background:#f991331c;box-shadow:inset 0 -2px var(--orange)}
+.strip13 b{font-size:18px;line-height:1.2;color:var(--blue)}.strip13 span{font-size:12px}.strip13 small{font-size:10px}
+.hours13{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px}
+.frame .hours13 button{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;height:96px;padding:5px 0;min-width:0;font-size:12px}
+.hours13 button span{width:36%;border-radius:3px;margin-top:auto}.hours13 button small{font-size:10px}
+.mission13{min-width:0;overflow-wrap:anywhere}.lead13{display:flex;align-items:center;gap:16px}.trend13{width:140px;max-width:100%;flex:none;min-width:75px}
+.diagram13{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}.diagram13>div{border:1px solid var(--line);padding:9px;border-radius:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.diagram13 span{border-left:2px solid #60bcae;padding:4px 7px;color:var(--text)}
+.frame.oled13{--panel:#080b10;--bg:#000;--line:#2b353f;--dim:#b3bfcc;--text:#e8f0f4;--ink:#e8f0f4;--blue:#84d9fe;--orange:#ffac61;background:#000;color:#e8f0f4}
+.frame.oled13 .card,.frame.oled13 .metric11{background:#05080d;color:#edf6ff}
+.frame.wall13 .board .map{height:clamp(420px,63svh,1100px)}.frame.wall13 .brief11,.frame.wall13 .tune7{display:none}.wall13 .pulse13 b{font-size:19px}
+@container(max-width:1060px){.hours13{grid-template-columns:repeat(12,minmax(0,1fr))}.pulse13{gap:10px}.cc13 .summit13 .ridge13{right:-10%}}
+@container(max-width:720px){.hours13{grid-template-columns:repeat(6,minmax(0,1fr))}.frame.cc13 .summit13{padding:14px;gap:7px}.cc13 .summit13 .ridge13{opacity:.48;width:100%;right:-9%}.cc13 .summit13 h2{font-size:23px}.cc13 .summit13 small{letter-spacing:.06em;font-size:10px}.cc13 .summit13 button,.cc13 .pulse13 button,.cc13 .mission13 button{min-height:44px}.pulse13{padding:10px;gap:8px;justify-content:space-between}.strip13{order:3;flex-basis:100%}.pulse13>div:nth-child(3){display:none}.lead13{flex-wrap:wrap}.frame .strip13 button{padding:3px 0}.cc13 .tools9{flex-wrap:wrap}.cc13 .pulse13 .tools9{gap:4px}.cc13 .pulse13 b{font-size:13px}.cc13 .summit13 .tools9{background:none;padding:0}.frame .strip13 small{font-size:9px}.cc13 .banner12.mini12+.pulse13{display:none}}
+@media(prefers-reduced-motion:reduce){.cc13 *{transition:none!important;animation:none!important}}
 `;

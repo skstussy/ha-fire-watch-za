@@ -1,8 +1,20 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.2.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.3.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.3.0
+
+Herbegin Home Assistant ná die opdatering en herlaai die paneel. Hou die lys toestelle en gebeure leeg vir stil toetse. Geen nuwe sleutel is nodig nie.
+
+- Kies een van die volgende ses uur om wind op drie hoogtes, moontlike bronne en PM2.5 te vergelyk. Die gekleurde waaiers wys onsekerheid oor windrigting. Hulle voorspel nie brandgrense nie.
+- Vergelyk vorige voorspellings met plaaslike buitemetings. Ontbrekende lesings bly onbekend. Veranderinge per vertrek bewys nie dat ’n lugsuiweraar die oorsaak was nie.
+- Hersien die tydlyn van ’n geval en laai ’n drukbare verslag af. Name en private notas word by verstek weggelaat. Gaan die verslag na voordat jy dit deel.
+- Vergelyk die tyd van waarneming en ontvangs of twee satellietverbygange. Vorige groeperings kan eers ná hierdie opdatering vasgelê word.
+- Toets twee reëls sonder om boodskappe te stuur. Administrateurs kan die laaste besluite nagaan. Twaalf bykomende sensors is opsioneel.
+
+[Sien die volledige Engelse handleiding](MANUAL.md#using-v130).
 
 ## Nuut in 1.2.1
 

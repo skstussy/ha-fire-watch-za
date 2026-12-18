@@ -7,6 +7,18 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 REVIEW = {
+    "window_left": ("Supported overlap remaining", "min", "timer-outline"),
+    "source_range": ("Nearest wind-supported observation", "km", "radar"),
+    "wind_agreement": ("Wind level agreement", "%", "weather-windy"),
+    "wind_spread": ("Usable wind direction spread", "°", "compass"),
+    "reversal_time": ("Next surface reversal", None, "clock-outline"),
+    "paired_ratio": ("Paired indoor to outdoor PM2.5", None, "home"),
+    "recovery_minutes": ("Completed room recovery median", "min", "air-filter"),
+    "activity_delta": ("Comparable peak thermal power change", "MW", "fire"),
+    "evidence_count": ("Leading case instrument agreement", None, "satellite-variant"),
+    "oldest_gap": ("Oldest observation gap", "min", "clock-alert"),
+    "verification_coverage": ("Particle forecast pairing coverage", "%", "chart-line"),
+    "processing_ms": ("Property evaluation time", "ms", "timer-outline"),
     "joint_pixels": ("Pixels with overlapping wind and PM2.5", None, "weather-windy"),
     "joint_minutes": ("Minutes until first overlap", "min", "clock-outline"),
     "room_difference": ("Highest indoor minus outdoor PM2.5", "µg/m³", "home"),
@@ -186,7 +198,7 @@ class Metric(SensorEntity):
         self._attr_translation_key = key
         if key in REVIEW:
             self._attr_entity_registry_enabled_default = False
-        if key in ("checked", "next_window", "next_match", "coincidence_at"):
+        if key in ("checked", "next_window", "next_match", "coincidence_at", "reversal_time"):
             self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
         self._attr_native_unit_of_measurement = unit
@@ -203,7 +215,7 @@ class Metric(SensorEntity):
         from datetime import UTC, datetime
 
         s = self.rt.snap.get(self.place, {})
-        if self.key == "coincidence_at":
+        if self.key in ("coincidence_at", "reversal_time"):
             return datetime.fromtimestamp(s[self.key], UTC) if s.get(self.key) else None
         if self.key == "next_match":
             return datetime.fromtimestamp(s["next_match"], UTC) if s.get("next_match") else None
