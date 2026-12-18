@@ -434,4 +434,7 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .split12,.rail12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rail12{grid-template-columns:repeat(6,minmax(0,1fr))}
 .rail12 button{display:grid;padding:9px 0;gap:4px;justify-content:center;min-width:0;font-variant-numeric:tabular-nums}.rail12 span{color:var(--blue);font-size:19px;line-height:1.25}.rail12 .lit12{border-color:var(--orange);box-shadow:inset 0 3px var(--orange)}
 @container(max-width:660px){.frame .banner12{padding:13px}.banner12 svg{right:0;width:64%;opacity:.35}.banner12 button,.rail12 button{min-height:44px}.frame .rail12{grid-template-columns:repeat(3,minmax(0,1fr))}.split12 small{overflow-wrap:anywhere}}
+.frame .group10 .weekdays121{display:flex;flex-wrap:wrap;gap:6px}
+.frame .group10 .weekdays121 label{min-width:max-content;width:auto;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;overflow-wrap:normal;gap:7px;padding:7px 10px;min-height:42px}
+.frame .weekdays121 input[type=checkbox]{width:16px;min-width:16px;height:16px;margin:0;flex:none}
 `;

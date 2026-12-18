@@ -50,7 +50,7 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
        return panel("Wind and PM2.5 · six hours","wind",`<div class="rail12">${hours.map((h,i)=>`<button data-do="wind11:${i}" class="${rs?.some(r=>r.start<=h.time&&h.time<r.end)?"lit12":""}"><small>${tm(h.time)}</small><b>${fmt(h.pm,"",1)}</b>${[0,1,2].map(j=>{const [v,d]=h.levels?.[j]||[];return v>=5&&d!=null?`<span title="${[10,80,180][j]} m from ${d}° · ${v} km/h" style="transform:rotate(${d+180}deg)">↑</span>`:"<span>–</span>"}).join("")}</button>`).join("")}</div>
        <p>Forecast µg/m³ · flow at 10, 80 and 180 m · calm or missing winds dashed. Highlighted pairs need the same supported pixel and both hours ≥ ${s.review_limit} µg/m³.</p>
        ${rs==null?"Unknown · check coverage, wind conflicts and particles":rs.length?table(["SAST","Source","Range","Peak","Band"],rs.slice(0,12).map((r,i)=>[tm(r.start)+"–"+tm(r.end),go("source12:"+i,r.point[3]+" ↗"),fmt(r.km," km",1),fmt(r.peak,"",1),r.width==null?"—":"±"+fmt(r.width,"°")])):"No qualifying pair among the reviewed pixels."}
-       <p>Earliest first, then longest and nearest. Up to 32 aligned pixels reviewed. Bands show directional uncertainty only. Source and exposure unverified.</p>`)
+       <p>Earliest first, then longest and nearest. All eligible aligned pixels evaluated. ${s.joint_partial?"Partial forecast · missing hours excluded.":""} Bands show directional uncertainty only. Source and exposure unverified.</p>`)
     }
     air12(){
        const s=this.snap,delta=s.room_difference,limit=this.saved.delta12??10;
@@ -70,10 +70,22 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
        ${seq.length?table(["Observed","Platform","High / total","Peak MW","Last receipt"],seq.slice().reverse().map(x=>[go("pass12:"+files.indexOf(c)+"-"+x.at,stamp(x.at)),esc(x.platform)+" · "+esc(x.sensor),x.high+" / "+x.pixels,fmt(x.peak,"",1),stamp(x.received)])):"No pass summaries yet"}
        <small>Latest 64 retained pass summaries · high confidence counts · NASA FIRMS · ${c.partial||c.sequence_partial?"partial history":"coverage may vary"}. Satellite imagery can predate the observation.</small>`)
     }
+    observations121(from,to){
+       const rows=this.data.rows;
+       if(this.index121?.rows!==rows || this.index121.size!==rows.length){
+          const order=this.data.sorted?.[0];
+          this.index121={rows,size:rows.length,order:order?.length===rows.length?order:rows.map((_,i)=>i).sort((a,b)=>rows[b][0]-rows[a][0])}
+       }
+       const {order}=this.index121;
+       const after=t=>{let a=0,b=order.length;while(a<b){const m=(a+b)>>>1;if(rows[order[m]][0]>t)a=m+1;else b=m}return a};
+       const out=[],stop=after(from);
+       for(let i=after(to);i<stop;i++)out.push(rows[order[i]]);
+       return out
+    }
     compare12(){
        const f=this.archived,wx=f?.[22]?.weather||[],to=this.end,from=to-this.period;
        let observed=0,known=0,late=0;
-       for(const r of this.data.rows){
+       for(const r of this.observations121(from,to)){
           if(r[0]>to||r[0]<=from||!this.layers[r[3]]||this.only9&&!this.only9.has(keyOf(r))||polar(this.place.location,r)[0]>this.place.radius)continue;
           observed++;if(r[7]<=to)known++;else if(r[7]>to)late++
        }
@@ -169,14 +181,14 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
          }
          case "mark12":{
            const name=q("name").value.trim().slice(0,48);
-           if(name)this.saveLocal({marks12:[{name,note:q("memo").value.slice(0,240),t:this.end,received:!!this.received,cid:this.only9?this.replayId9:null},...marks].slice(0,32)});
+           if(name)this.saveLocal({marks12:[{name,note:q("memo").value.slice(0,240),t:this.end,span:this.span,received:!!this.received,cid:this.only9?this.replayId9:null},...marks].slice(0,32)});
            else this.message="Enter a bookmark name";break
          }
          case "forget12":this.saveLocal({marks12:marks.filter((_,i)=>i!==+b)});break;
          case "recall12":{
            const m=marks[+b],c=this.desk.cases?.[m.cid];this.stop();
            if(m.cid&&!c){this.message="Case no longer available";break}
-           this.only9=c?new Set(c.passes.map(keyOf)):null;this.replayId9=m.cid;this.span=this.retention*24;this.received=m.received;this.cursor=m.t;this.message=m.note||m.name;break
+           this.only9=c?new Set(c.passes.map(keyOf)):null;this.replayId9=m.cid;this.span=Math.min(this.retention*24,Math.max(Number(m.span)||this.span,Math.ceil((this.data.now-m.t)/3600)));this.ensureHistory();this.received=m.received;this.cursor=m.t;this.message=m.note||m.name;break
          }
          case "export12":save("fire-watch-private.txt",["Fire Watch ZA · Private · SAST",this.data.demo?"Sample":"NASA FIRMS / Open-Meteo / CAMS", "Heat and exposure unconfirmed",...marks.map(m=>stamp(m.t)+" · "+m.name+" · "+(m.received?"Receipt":"Observed")+" · "+(m.cid||"Local")+" · "+m.note)].join("\n"),"text/plain");return true;
          case "try12":this.run12(b||"");return true;

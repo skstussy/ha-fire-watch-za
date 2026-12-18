@@ -177,7 +177,7 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
      const extra=`<fieldset class="group10"><legend>Rule and recipients</legend>
        <label>Rule name <input id="label10" maxlength="40" value="${esc(r.label||"")}"></label>
        <p>Active days · Empty means every day. Overnight windows start on the selected day.</p>
-       <div class="tools9">${days.map((d,i)=>check("weekdays",i,d)).join("")}</div>
+       <div class="tools9 weekdays121">${days.map((d,i)=>check("weekdays",i,d)).join("")}</div>
        <p>Additional devices · Primary device receives one copy</p>
        <div class="tools9">${Array.from({length:this.place.targets},(_,i)=>check("also",i,"Device "+(i+1))).join("")}</div></fieldset>`;
      return html.replace('<details class="nested9"',extra+'<details class="nested9"')

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 
-from . import review
+from . import assessment, review
 from .const import DAY, SENSORS
 
 HOUR = 3600
@@ -60,27 +60,27 @@ def chronicle(case, items, cutoff):
             )
 
 
-def windows(s):
+def windows(s, sources=None, *, grade=None):
     """Every linked hour must be supported by the very same pixel."""
     if (
-        s["support_grade"] in ("insufficient", "conflicting")
+        (grade or s["support_grade"]) in ("insufficient", "conflicting")
         or not s["wind_complete"]
         or set(SENSORS).intersection(s["failed"])
     ):
         return None
     hours = {h["time"]: h for h in s["outlook"][:6]}
-    if len(hours) < 6 or any(h.get("pm") is None for h in hours.values()):
-        return None
+    incomplete = len(hours) < 6 or any(h.get("pm") is None for h in hours.values())
     result = []
     paths = {tuple(c["point"]): dict((p[0], p[2]) for p in c["path"]) for c in s["corridors"]}
-    for source in s["aligned_sources"]:
+    for source in s["aligned_sources"] if sources is None else sources:
         point = source["point"]
         spreads = paths.get(tuple(point), {})
         run = None
         for start, level in sorted(source.get("profile", [])):
             end = start + HOUR
             if level != "supported" or not all(
-                a in hours and hours[a]["pm"] >= s["review_limit"] for a in (start, end)
+                a in hours and hours[a].get("pm") is not None and hours[a]["pm"] >= s["review_limit"]
+                for a in (start, end)
             ):
                 continue
             if not run or run["end"] != end:
@@ -98,12 +98,27 @@ def windows(s):
             run["peak"] = max(run["peak"], hours[start]["pm"], hours[end]["pm"])
             if start in spreads:
                 run["width"] = max(run["width"] or 0, spreads[start])
+    if not result and incomplete:
+        return None
     return sorted(result, key=lambda r: (r["start"], -r["end"], r["km"], -r["point"][0]))
 
 
-def evaluate(p, desk, s, state, t, edge, emit, initial):
-    intervals = windows(s)
-    s["joint_windows"] = intervals
+def evaluate(p, desk, s, state, t, edge, emit, initial, *, sources=None, records=None):
+    # Evaluate all candidates. Only window details sent to the card are bounded.
+    grade = s["support_grade"]
+    if (
+        p.get("require_pm")
+        and grade == "insufficient"
+        and any(h.get("pm") is None for h in s["outlook"][:6])
+    ):
+        # Preserve wind, conflict and local requirements. Each candidate must
+        # independently supply both particulate readings in windows().
+        grade = assessment.grade(
+            {**p, "require_pm": False}, s, sources if sources is not None else s["aligned_sources"]
+        )
+    intervals = windows(s, sources, grade=grade)
+    s["joint_partial"] = any(h.get("pm") is None for h in s["outlook"][:6])
+    s["joint_windows"] = intervals[:32] if intervals is not None else None
     s["joint_pixels"] = len({tuple(i["point"]) for i in intervals}) if intervals is not None else None
     s["joint_minutes"] = max(0, (intervals[0]["start"] - t) // 60) if intervals else None
     edge(
@@ -140,7 +155,7 @@ def evaluate(p, desk, s, state, t, edge, emit, initial):
     pending = state.get("sustained12", {})
     active = {}
     due = []
-    for item in s["ranked"]:
+    for item in s["ranked"] if records is None else records:
         cid = item["id"]
         c = cases.get(cid, {})
         if (

@@ -505,10 +505,12 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     if any(tuple(r[:4]) in fresh and r[7] - r[0] > 10800 for r, _, _ in live if len(r) > 7):
         emit("delayed_pass")
     edge("storage_watch", s.get("storage_load", 0) >= 0.90)
+    sources = s["_ranks9"]
     review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
+    records = s["_all_ranked"]
     studio.evaluate(p, desk, s, state, t, edge, emit)
     observatory.evaluate(p, desk, s, state, t, live, edge, emit)
-    briefing.evaluate(p, desk, s, state, t, edge, emit, initial)
+    briefing.evaluate(p, desk, s, state, t, edge, emit, initial, sources=sources, records=records)
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -965,6 +967,8 @@ def simulate(p, item, state):
             if assessment.condition(r, s) is False
             else "hold or unchanged"
         )
+        if status == "matched" and quiet(p, t):
+            reason = "quiet"
         if not timeline or timeline[-1][1] != reason:
             timeline.append([t, reason])
         if status == "unknown":

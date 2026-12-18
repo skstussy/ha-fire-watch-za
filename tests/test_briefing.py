@@ -45,6 +45,8 @@ def test_contiguous_same_pixel_and_real_hours():
     s["aligned_sources"][0]["profile"][0][1] = "conflict"
     assert b.windows(s)[0]["start"] == NOW + 10800
     s["outlook"][3]["pm"] = None
+    assert b.windows(s)[0]["start"] == NOW + 14400
+    s["outlook"][5]["pm"] = None
     assert b.windows(s) is None
 
 
@@ -144,3 +146,61 @@ def test_relative_module_urls_change_on_upgrade():
             assert (www / path).exists()
             found.add(path)
     assert {"./observatory.js", "./views.js", "./style.js", "./municipal.js"} <= found
+
+
+def test_full_sources_and_cases_despite_ui_limits():
+    s = evidence()
+    src = s["aligned_sources"][0]
+    sources = [
+        dict(
+            src,
+            point=[NOW, -30, 25 + i / 1000, "N20"],
+            profile=[[NOW if i < 32 else NOW + 7200, "supported"]],
+        )
+        for i in range(33)
+    ]
+    s["aligned_sources"] = sources[:32]
+    for h in s["outlook"][:2]:
+        h["pm"] = 10
+    records = [dict(id=str(i), supported_km=1, score=8, last_received=NOW) for i in range(21)]
+    s["ranked"] = records[:20]
+    desk = dict(cases={"20": dict(star=True, last=NOW)})
+    state = {}
+    events = []
+    for dt in [0, 300, 600, 900, 1200]:
+        b.evaluate(
+            P,
+            desk,
+            s,
+            state,
+            NOW + dt,
+            lambda *_: None,
+            events.append,
+            False,
+            sources=sources,
+            records=records,
+        )
+    assert events == ["review_held"]
+    assert s["joint_pixels"] == 1
+    assert s["joint_windows"][0]["point"] == sources[-1]["point"]
+
+
+@pytest.mark.parametrize("require_pm", [True, False])
+def test_later_missing_forecast_does_not_erase_qualified_pair(require_pm):
+    s = evidence()
+    s["outlook"][-1]["pm"] = None
+    s["hours"] = s["outlook"]
+    s["support_grade"] = "insufficient" if require_pm else "moderate"
+    s["aligned_sources"][0].update(start=NOW, level="supported")
+    b.evaluate(P | {"require_pm": require_pm}, {}, s, {}, NOW, lambda *_: None, lambda *_: None, False)
+    assert s["joint_windows"][0]["end"] == NOW + 5 * 3600 and s["joint_partial"]
+
+
+def test_silent_timeline_explains_quiet_hours():
+    res = d.simulate(
+        P | dict(start="06:00", end="08:00"),
+        dict(km=10, pm=0, support=False, repeat=0, exercise="rising"),
+        {},
+    )
+    assert res["hits"][0] in res["timeline"]
+    assert res["hits"][0][1] == "quiet"

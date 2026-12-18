@@ -1112,3 +1112,33 @@ def test_review9_briefing12(browser, width):
     assert "System readiness" in page.locator(".frame").inner_text()
     assert not errors
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 1536])
+def test_review9_patch121(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 825})
+    page.set_default_timeout(6000)
+    page.goto(build().as_uri())
+    page.locator(".banner12").wait_for()
+    page.evaluate(
+        """()=>{const c=document.querySelector("fire-watch-za");c.click("tab:1");c.click("span:3")}"""
+    )
+    page.locator("#name12").fill("Short review")
+    page.locator('[data-do="mark12"]').click()
+    page.evaluate("""()=>document.querySelector("fire-watch-za").click("span:24")""")
+    page.locator('[data-do="recall12:0"]').click()
+    assert page.evaluate("""()=>document.querySelector("fire-watch-za").span""") == 3
+    assert page.evaluate("""()=>{
+        const c=document.querySelector("fire-watch-za"), src=c.data.rows, copy=c.data;
+        let count=0;const rows=new Proxy(Array.from({length:250000},(_,i)=>[250000-i]),{get(t,k){if(!isNaN(k))count++;return t[k]}});
+        c.data={...copy,rows,sorted:null};c.observations121(10,20);count=0;
+        const values=c.observations121(200,204).map(r=>r[0]);c.data=copy;
+        return values.join()==="204,203,202,201"&&count<60
+    }""")
+    page.evaluate("""()=>document.querySelector("fire-watch-za").click("tab:3")""")
+    days = page.locator(".weekdays121 label")
+    assert days.count() == 7
+    assert days.evaluate_all(
+        """els=>els.every(e=>e.offsetHeight<60&&e.scrollWidth<=e.clientWidth+1&&e.getBoundingClientRect().right<=innerWidth)"""
+    )
+    page.close()
