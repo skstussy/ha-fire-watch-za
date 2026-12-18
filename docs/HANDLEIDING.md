@@ -6,6 +6,10 @@ Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook
 
 ## Nuut in 0.6.1
 
+’n Nuwe deeltjiesensor begin met ’n nuwe verwysingspunt. Die paneel gee nuwe satellietpare voorkeur. Herinnerings behou die toepaslike bewyse. Stilmaak op die kaart behou ander boodskappe en reëls word ná stiltetyd weer nagegaan.
+
+## Nuut in 0.6.0
+
 Maak eers ’n rugsteun. Werk deur HACS by, herbegin Home Assistant en herlaai die paneel op elke toestel. Bestaande plekke en geskiedenis bly behoue. Nuwe opsies vereis geen betaalde diens nie.
 
 ### Wind en luggehalte

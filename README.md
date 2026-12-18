@@ -14,7 +14,11 @@ Monitor satellite heat detections, compare observations across all nine province
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-## New in v0.6.1
+## Reliability patch v0.6.1
+
+Sensor changes reset the affected particle history. New satellite pairs take priority in the 40-pair display. Closer and repeated heat reminders retain their evidence. Map mutes preserve unrelated schedules and pending alerts. Saved rules are rechecked at the end of location quiet hours.
+
+## New in v0.6.0
 
 - **Command Centre 2.0** brings a 24-hour wind strip, interactive compass and height selection together. See which hours agree at 10, 80 and 180 m and where data is missing.
 - **Investigation register** tracks group history, closest observations, peak pixel FRP and nearby sightings from multiple spacecraft. Bookmark a case or replay it.
@@ -24,7 +28,7 @@ Monitor satellite heat detections, compare observations across all nine province
 - **Six compact cards** bring the total to 13. Build a small wall dashboard or use the full command centre. Choose reduced motion, alternative colours and named map presets.
 - **50 automation triggers**, location-aware access, geographic indexing, configurable storage limits, seven property profiles and printable household plans are included.
 
-[Read the v0.6.1 manual](docs/MANUAL.md#using-v060) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.6.1/SHA256SUMS.txt)
+[Read the v0.6.1 manual](docs/MANUAL.md#using-v061) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.6.1/SHA256SUMS.txt)
 
 ![Recurring heat and multi-satellite investigations using fictional observations](docs/activity.png)
 
