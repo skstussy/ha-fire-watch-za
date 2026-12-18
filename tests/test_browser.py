@@ -985,7 +985,8 @@ def test_fullscreen_replay(browser, width, height):
         assert page.locator(".map").first.evaluate("""map=>{
           const r=map.getBoundingClientRect(), root=map.getRootNode();
           const toolbar=root.querySelector('.timeline'), bounds=toolbar.getBoundingClientRect();
-          return r.width>=innerWidth-4 && r.height>=innerHeight*.52 &&
+          return !root.querySelector("nav")?.offsetHeight && !root.querySelector(".drawer15")?.offsetHeight &&
+              r.width>=innerWidth-4 && r.height>=innerHeight*.52 &&
               r.bottom<=bounds.top+1 && bounds.bottom>=innerHeight-4 &&
               toolbar.scrollHeight<=toolbar.clientHeight+1 && toolbar.scrollWidth<=toolbar.clientWidth+1 &&
               ['#scrub','#speed','.stamp','[data-do=play]','[data-do=live]','.leave-full'].every(s=>{
