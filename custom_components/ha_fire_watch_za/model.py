@@ -325,10 +325,22 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
             f"{len(changes)} new heat observation(s). Nearest {d:.1f} km {compass(b)} at {clock(r[0])} SAST · {r[3]}. Fire unconfirmed."
         )
         if state.get("nearest") is not None and d + 0.1 < state["nearest"]:
+            snap.setdefault("trigger_points", {})["closer"] = [r[:4]]
             events["closer"] = f"New satellite heat at {d:.1f} km {compass(b)}. Fire unconfirmed."
         old_repeats = set(state.get("repeats", []))
         repeat = [km for ident, km, live in snap["_repeats"] if live and ident not in old_repeats]
         if repeat:
+            from hashlib import sha256
+
+            repeated = {
+                ident for ident, _, live in snap["_repeats"] if live and ident not in old_repeats
+            }
+            snap.setdefault("trigger_points", {})["repeat"] = [
+                row[:4]
+                for row, _, _ in changes
+                if state.get("members", {}).get(sha256(str(row[:4]).encode()).hexdigest()[:16])
+                in repeated
+            ]
             events["repeat"] = f"Repeated satellite heat near {repeat[0]:.1f} km. Fire unconfirmed."
     state["repeats"] = [g[0] for g in snap["_repeats"]]
     if snap["property_hit"]:

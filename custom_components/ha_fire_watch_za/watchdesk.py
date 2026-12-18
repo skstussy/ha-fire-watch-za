@@ -187,7 +187,9 @@ def corroboration(items, p, fresh):
     period = p.get("pair_minutes", 90) * 60
     buckets = defaultdict(list)
     result = []
-    for row, _, _ in items:
+    # Prioritise new evidence, including delayed publications. Once the
+    # visible list fills, keep searching until the decision is known.
+    for row, _, _ in sorted(items, key=lambda i: tuple(i[0][:4]) not in fresh):
         x, y = floor(row[1] * 88 / radius), floor(row[2] * 88 / radius)
         for a in range(x - 1, x + 2):
             for b in range(y - 1, y + 2):
@@ -196,6 +198,10 @@ def corroboration(items, p, fresh):
                         continue
                     d = position({"latitude": row[1], "longitude": row[2]}, other)[0]
                     if d <= radius:
+                        if len(result) == 40:
+                            if tuple(row[:4]) not in fresh and tuple(other[:4]) not in fresh:
+                                continue
+                            result.pop()
                         result.append(
                             dict(
                                 left=row[:6],
@@ -204,7 +210,7 @@ def corroboration(items, p, fresh):
                                 fresh=any(tuple(r[:4]) in fresh for r in (row, other)),
                             )
                         )
-                        if len(result) >= 40:
+                        if len(result) >= 40 and (not fresh or any(pair["fresh"] for pair in result)):
                             return result
         buckets[x, y].append(row)
     return result

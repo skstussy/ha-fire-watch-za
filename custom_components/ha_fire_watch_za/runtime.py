@@ -267,6 +267,30 @@ class Watch:
         }
         for k, state in self.states.items():
             old = data.get("config", {}).get(k, {})
+            for field, sensor in (
+                ("indoor_pm", "indoor"),
+                ("local_pm", "local"),
+                ("room2", "room2"),
+                ("room3", "room3"),
+                ("pm10_in", "pm10_in"),
+                ("pm10_out", "pm10_out"),
+            ):
+                if old.get(field) == self.places[k].get(field):
+                    continue
+                for block in ("air_history", "air_samples"):
+                    state.get(block, {}).pop(sensor, None)
+                for flag in {"indoor": ["indoor_rise"], "pm10_out": ["coarse"]}.get(sensor, []):
+                    state.get("insight", {}).pop(flag, None)
+                if sensor in ("indoor", "local"):
+                    state.get("signal", {}).pop("pm_split", None)
+                    state.get("signal", {}).pop("aligned_rise", None)
+                if sensor == "local":
+                    for rule in self.desks[k].get("rules", []):
+                        if rule.get("pm"):
+                            state.get("signal", {}).pop(rule["id"], None)
+            if any(old.get(f) != self.places[k].get(f) for f in ("purifier", "indoor_pm")):
+                state.pop("purifier_base", None)
+                state.get("signal", {}).pop("purifier_drop", None)
             for field, keys in {
                 "local_pm": ["samples", "local_high", "rising"],
                 "indoor_pm": ["indoor_samples", "indoor"],
@@ -658,11 +682,9 @@ class Watch:
                     raise ValueError
                 r = self.rows[index]
                 self.mutes[place] = [*self.mutes[place][-19:], [r[1], r[2], t + DAY]]
-            self.states[place] = {
-                k: v
-                for k, v in self.states[place].items()
-                if k in ("snoozed", "brief_day", "members", "tracks", "last")
-            }
+            # A map mute only changes spatial evidence. Keep unrelated baselines,
+            # rule state, briefing schedules and pending summaries intact.
+            self.states[place].pop("planned", None)
             await self.save()
         await self.tick()
 
@@ -1012,7 +1034,10 @@ class Watch:
                 snap = self.snap[key]
                 pending = state.get("pending", [])
                 selected_rules = [
-                    r for r in self.desks[key].get("rules", []) if r["id"] in snap["rule_hits"]
+                    r
+                    for r in self.desks[key].get("rules", [])
+                    if r["id"] in snap["rule_hits"]
+                    or (r["id"] in pending and self.relevant(r["id"], key))
                 ]
                 point = snap.get("point") or (
                     (snap.get("decision_smoke") or {}).get("row") if set(items) & SMOKE else None
@@ -1049,13 +1074,13 @@ class Watch:
                         self.record(t, key, "response", "Direct push skipped during snooze")
                     continue
                 if quiet(p, t):
-                    if selected:
-                        state["pending"] = sorted(set(selected) | set(state.get("pending", [])))
+                    if selected or selected_rules:
+                        state["pending"] = sorted(set(selected) | set(pending) | set(snap["rule_hits"]))
                 else:
                     pending = state.pop("pending", [])
                     snap = self.snap[key]
                     digest = summary_lines(p, snap, state, pending)
-                    if digest or selected or (selected_rules and "rule_match" in items):
+                    if digest or selected or selected_rules:
                         record["digest"] = digest
                         grouped = {}
                         for phone in p.get("phones", []):
@@ -1085,12 +1110,16 @@ class Watch:
                                 for r in selected_rules
                                 if mode == "all"
                                 and r["phone"] == phone
-                                and "rule_match" in items
                                 and (not r["support"] or p.get("smoke_enabled", True))
                             ]
                             lines = [*chosen.values(), *filtered]
                             if rule_hits:
-                                lines.append(items["rule_match"])
+                                lines.append(
+                                    items.get(
+                                        "rule_match",
+                                        "Saved notification rule still matches. Fire unconfirmed.",
+                                    )
+                                )
                             if not lines:
                                 continue
                             remind = bool(
