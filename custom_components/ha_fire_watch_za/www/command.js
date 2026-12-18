@@ -342,7 +342,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
      clearInterval(this.rotation);
      if(!this.config.rotate||!this.isConnected||this.config.widget)return;
      this.rotation=setInterval(()=>{
-       if(this.layout!=="wall"||!this.data||document.hidden||this.drawing||this.past||this.tab===11||this.root.activeElement?.matches("input,textarea,select"))return;
+       if(this.mask11||this.layout!=="wall"||!this.data||document.hidden||this.drawing||this.past||this.tab===11||this.root.activeElement?.matches("input,textarea,select"))return;
        const current=this.data.now;
        const e=this.data.journal?.find(x=>x.time>Math.max(this.focused8||0,current-1200)&&["detection","smoke","closer","strong_support"].some(k=>k in x.events));
        if(e&&this.config.focus8&&this.data.places.some(p=>p.id===e.place)){
@@ -390,7 +390,8 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
      if(a==="saveRule6"&&q("join8")){
        const rule=this.rule8();
        if(!this.valid8()||rule.same&&!rule.support){q("estimate6").textContent="Check rule values and wind support";return true}
-       this.copy8=null;return send("rule",rule)
+       const places=[this.place.id,...Array.from(this.root.querySelectorAll("input[name=dest11]:checked"),el=>el.value)];
+       this.copy8=null;return places.length===1?send("rule",rule):send("distribute",{...rule,places})
      }
      if(!a.endsWith("8"))return super.viewAction(a,b);
      const layout=()=>cleanLayout({sections:this.layout7,sizes:this.saved.sizes,scheme:this.scheme7});
@@ -407,7 +408,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
        case "layout8":this.saveLocal(cleanLayout(this.saved.layouts8[+b]));this.tune7=true;break;
        case "copy8":this.copy8={...this.desk.rules[+b]};break;
        case "enable8":{const r=this.desk.rules[+b];return send("rule_enabled",{id:r.id,enabled:!!r.disabled})}
-       case "policy8":return send("policy",{bundle:q("bundle8").checked,recheck:q("recheck8").checked});
+       case "policy8":return send("policy",{bundle:q("bundle8").checked,cross:!!q("cross11")?.checked,recheck:q("recheck8").checked});
        case "diagnostics8":download("watch-health.json",this.diagnostics8);return true;
        case "linkCase8":{
          const k=this.case8.id,v=q("related8").value,links=this.saved.links8||{},prev=links[k]||[];

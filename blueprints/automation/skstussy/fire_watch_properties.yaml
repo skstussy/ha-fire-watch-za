@@ -1,5 +1,5 @@
 blueprint:
-  name: Fire Watch ZA Â· Priority groups across places
+  name: Fire Watch ZA · Priority groups across places
   description: Select Priority groups for several properties. Only run the chosen actions if the value stays above 1 for one minute. Use your own notification schedule. Review observations with local authorities.
   domain: automation
   source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_properties.yaml

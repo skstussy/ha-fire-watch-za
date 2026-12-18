@@ -1,3 +1,4 @@
+import { observatoryDesk } from "./observatory.js";
 import { studioDesk } from "./studio.js";
 import { reviewDesk } from "./review.js";
 import { commandCentre } from "./command.js";
@@ -1249,7 +1250,8 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
 
 class CommandBase extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
 class ReviewBase extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
-class FireWatch extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class StudioBase extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class FireWatch extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1290,7 +1292,7 @@ class Editor extends HTMLElement {
     this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
-    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"]])}
+    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"],["influence","Smoke influence"],["investigation","Investigation timeline"],["matrix","Property matrix"],["rooms","Room air quality"],["confidence","Forecast confidence"],["briefing","Fire Watch briefing"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>
@@ -1323,7 +1325,7 @@ if (!customElements.get("fire-watch-za")) {
   customElements.define("fire-watch-za", FireWatch);
   customElements.define("fire-watch-za-editor", Editor);
   window.customCards = window.customCards || [];
-  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history","corridor","accuracy","comparison","evidence","outlook48","sources","maintenance"]){
+  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history","corridor","accuracy","comparison","evidence","outlook48","sources","maintenance","influence","investigation","matrix","rooms","confidence","briefing"]){
     const type="fire-watch-za-"+widget;
     class MiniView extends FireWatch {
       static getStubConfig(){return {widget,theme:"auto",range:24}}

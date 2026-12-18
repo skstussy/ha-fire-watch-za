@@ -78,18 +78,6 @@ def evolution(s, desk, live, t, edge):
     )
     s["anomaly_count"] = sum(bool(x.get("unusual")) for x in s["hotspots"]) if ok else None
     s["review_gap"] = len(s["split_candidates"]) if ok else None
-    s["watch_distance"] = (
-        min(
-            (
-                c["km"]
-                for c in desk.get("cases", {}).values()
-                if c.get("star") and not c.get("archived") and t - c["last"] <= 21600 and "km" in c
-            ),
-            default=None,
-        )
-        if ok
-        else None
-    )
     for k in ("heat_delta", "pass_high", "lead_power", "power_ratio"):
         s[k] = None
     for r in s["ranked"]:

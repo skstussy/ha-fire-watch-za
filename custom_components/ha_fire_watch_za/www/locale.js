@@ -1,5 +1,21 @@
 // Apply translations to text nodes only. Names, numbers and URLs stay intact.
 const afLabels={
+ "ELEVATED CASES":"VERHOOGDE GEVALLE","Forecast change":"Voorspellingsverandering","Surface reversal":"Windomkering by oppervlak","Leading case":"Voorste ondersoek","No ranked case":"Geen ondersoek in ranglys nie",
+ "Smoke Intelligence":"Rookontleding","Supported pixels":"Ondersteunde pixels","Conflicting pixels":"Botsende pixels","Along route":"Langs roete","Wind evidence":"Windbewyse","Inspect on map":"Bekyk op kaart",
+ "Map settings":"Kaartinstellings","Map focus":"Kaartfokus","Exit focus":"Verlaat fokus","Snapshot":"Momentopname","Opacity":"Ondeursigtigheid","Animate":"Animeer","Review width":"Paneelwydte",
+ "Viewing sector":"Kyksektor","Haptic feedback":"Tasbare terugvoer","Low bandwidth":"Lae bandwydte","Privacy display":"Privaatheidskerm","Restore dashboard":"Herstel paneel","Monitoring view hidden":"Moniteringsaansig versteek",
+ "Property matrix":"Eiendomsmatriks","Shared leading pixels":"Gedeelde voorste pixels","Room air quality":"Luggehalte per vertrek","Room names":"Kamername","Save names":"Stoor name",
+ "Reporting":"Beskikbaar","Above limit":"Bo perk","Rises":"Stygings","Active / open":"Aktief / oop","Inactive / closed":"Onaktief / toe","Equipment":"Toerusting",
+ "Forecast confidence":"Voorspellingsvertroue","Direction pairs":"Rigtingpare","Seven day coverage":"Sewedaagse dekking","Humidity MAE":"Gemiddelde humiditeitsfout","Sparse":"Min data","Limited":"Beperk",
+ "Fire Watch briefing":"Fire Watch-oorsig","Priority groups":"Prioriteitsgroepe","Next change":"Volgende verandering","Print or save report":"Druk of stoor verslag",
+ "Investigation timeline":"Ondersoektydlyn","Export evidence":"Voer bewyse uit","Change history":"Veranderingsgeskiedenis","Household verification record":"Huishoudelike bevestigingsrekord","Source reference":"Bronverwysing","Save record":"Stoor rekord",
+ "Private observations only":"Slegs private waarnemings","never an official incident status":"nooit ’n amptelike insidentstatus nie",
+ "Next frame":"Volgende raam","Previous frame":"Vorige raam","Exit cinema":"Verlaat teater","Cinema":"Teater","Regional watchlist":"Streekdophoulys","Watch area":"Volg gebied","Remove area":"Verwyder gebied",
+ "Request and storage budget":"Versoek- en bergingsbegroting","Provider checks":"Bronkontroles","Rule comparison":"Reëlvergelyking","Saved versions":"Gestoorde weergawes","Recipient acknowledgements":"Ontvangserkennings",
+ "Wind sectors and logic":"Windsektore en logika","Require wind from sector":"Vereis wind uit sektor","NOT weather group":"NIE weergroep nie","Require all enabled readings":"Vereis alle gekose lesings","Followed case in radius":"Gevolgde ondersoek binne radius",
+ "Forecast direction at the property. Other saved places provide independent checks along the route. No verified plume, smoke arrival or exposure.":"Voorspelde windrigting by die eiendom. Ander plekke gee afsonderlike lesings langs die roete. Geen rookpluim, aankomstyd of blootstelling is bevestig nie.",
+ "Expand investigation":"Vergroot ondersoek","Dock investigation":"Verklein ondersoek","Recurring heat by season":"Herhalende hitte per seisoen","Apply labels":"Pas etikette toe",
+
  "Investigation controls":"Ondersoekkontroles","Review controls":"Hersieningskontroles","Follow case":"Volg ondersoek","Unfollow":"Hou op volg",
  "Acknowledge pass":"Erken oorvlug","Cooldown min":"Wagtyd in minute","No acknowledgement":"Geen erkenning","Related heat":"Verwante hitte",
  "awaiting review":"wag op hersiening","under review":"word hersien","multiple instruments":"verskeie instrumente","observation gap":"waarnemingsgaping",

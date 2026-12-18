@@ -104,7 +104,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    get diagnostics8(){
      return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
-       forecast_pairs:this.snap.verification_count,version:"1.0.1"}
+       forecast_pairs:this.snap.verification_count,version:"1.1.0"}
    }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
@@ -253,7 +253,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      const r=this.rule8(),out=this.root.getElementById("simulation7");
      if(!this.valid8()||r.same&&!r.support){out.textContent="Review rule values and wind support";return}
      if(this.data.demo){
-       if(r.weekdays?.length||r.speed||r.regional||r.from_hour!==r.to_hour){out.textContent="Extended simulation requires Home Assistant. No messages sent.";return}
+       if(r.sector||r.negate||r.complete||r.watch_only||r.weekdays?.length||r.speed||r.regional||r.from_hour!==r.to_hour){out.textContent="Extended simulation requires Home Assistant. No messages sent.";return}
        return super.simulate8()
      }
      out.textContent="Checking saved samples…";

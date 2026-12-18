@@ -1,5 +1,5 @@
 blueprint:
-  name: Fire Watch ZA Â· Wind forecast deterioration
+  name: Fire Watch ZA · Wind forecast deterioration
   description: Select Mean absolute wind direction error for one property. Only run the chosen actions if the value stays above 45 for one minute. Use your own notification schedule. Review observations with local authorities.
   domain: automation
   source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_error.yaml

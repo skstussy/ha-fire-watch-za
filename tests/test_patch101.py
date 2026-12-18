@@ -84,6 +84,8 @@ def test_priority_count():
 
 def test_watched_outside_ranking():
     assert scenario(21)["pending_reviews"] == 1
+    assert scenario(21)["watch_distance"] == 5
+    assert scenario(archived=True)["watch_distance"] is None
 
 
 def test_purifier_gap():

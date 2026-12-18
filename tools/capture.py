@@ -24,6 +24,10 @@ def main():
             page.locator("fire-watch-za").screenshot(path=ROOT / "docs" / (name + ".png"))
 
         shot("dashboard")
+        page.evaluate("document.querySelector('fire-watch-za').click('arrows10')")
+        page.wait_for_timeout(400)
+        page.screenshot(path=ROOT / "docs" / "wind-paths.png")
+        page.evaluate("document.querySelector('fire-watch-za').click('arrows10')")
         page.screenshot(path=ROOT / "docs" / "command.png")
         page.evaluate("document.querySelector('fire-watch-za').setConfig({theme:'night'})")
         page.locator('[data-do="hour6:24"]').first.click()
@@ -71,6 +75,7 @@ def main():
         page.evaluate("window.scrollTo(0,0)")
         page.screenshot(path=ROOT / "docs" / "phone.png")
         print("Browser errors", errors)
+        assert not errors
         assert not errors
         if not os.getenv("FIRE_WATCH_BRAND"):
             browser.close()

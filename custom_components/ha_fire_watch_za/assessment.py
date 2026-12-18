@@ -250,6 +250,8 @@ def condition(rule, s):
         ):
             return False
     if rule.get("watch_only"):
+        if "watch_distance" not in s:
+            return None
         if s.get("watch_distance") is None:
             return None if set(SENSORS).intersection(s["failed"]) else False
         if s["watch_distance"] > rule["km"]:

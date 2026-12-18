@@ -200,3 +200,23 @@ The [Terrascope MapProxy service](https://docs.terrascope.be/Developers/WebServi
 On one Windows development machine, the deterministic 2,000,000-row search benchmark returned identical results for the scan and index across 20 places and 32,929 matches. The scan took 6.04 s, index build 0.44 s and indexed queries 0.89 s. This synthetic benchmark does not change retention limits. Run `python tools/benchmark.py` to reproduce.
 
 `python tools/endurance.py` advanced a seven-day synthetic clock through 2,016 five-minute ticks, 40,320 property evaluations, six simulated restarts and 14 interrupted ticks. Elapsed time was 254 s. The in-memory workload excludes a real week of uptime, live provider availability and physical handset delivery. Browser tests use fictional data.
+
+## Provider assessment for v1.1.0
+
+The review used public documentation and public metadata. No authenticated samples, third-party keys or new automatic provider requests were introduced.
+
+| Source | Decision and limitations |
+|---|---|
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/content/active_fire/) | Retain existing NOAA-20, NOAA-21 and MODIS ingestion. The public near-real-time catalogue distinguishes 375 m VIIRS and 1 km MODIS. Archive and standard products can differ from what was available in real time. A download listing alone does not establish compatible South African coverage for another sensor. |
+| [AFIS Data API](https://www.afis.co.za/afisapi/) | Keep disabled pending authorised access and clear redistribution terms. |
+| [SAWS authority record](https://alertingauthority.wmo.int/authorities.php?recId=152) | Refer to the warning authority. A local trigger and personal verification remain independent of government warnings. |
+| [GWIS licence](https://gwis.jrc.ec.europa.eu/about-gwis/data-license) and [ESA WorldCover](https://esa-worldcover.org/en/data-access) | Retain optional map context with existing credits. No programmatic claim about land damage or incident status. Third-party layers can have additional rights. |
+| [Open-Meteo](https://open-meteo.com/en/docs) and [CAMS regional particles](https://open-meteo.com/en/docs/air-quality-api) | Compare forecasts with local readings, reusing hourly wind profiles and PM2.5. Coverage and accuracy vary by location and lead. The [free API terms](https://open-meteo.com/en/terms) apply to non-commercial use. |
+| [Western Cape Disaster Management](https://www.westerncape.gov.za/local-government/disaster-management-and-fire-rescue-services) and [City of Cape Town reporting](https://www.capetown.gov.za/city-connect/report/report-an-emergency/report-fires-flooding-or-rockfalls/) | Human-facing authority references. This review established no reusable nationwide incident and resolution feed. The integration does not scrape reports or infer official status. |
+| [EUMETSAT LSA SAF MTG FRP](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) | Metadata review only. The published product licence and demonstration status are separate from operational access and validation. MTG remains disabled. |
+
+### Development measurements
+
+- The accelerated integration workload in `tools/endurance.py` simulated 14 days with 20 locations. It completed 4,032 five-minute ticks, 80,640 property evaluations, 13 simulated restarts and 28 interrupted ticks in 790.94 seconds on one Windows machine.
+- The spatial benchmark in `tools/benchmark.py` used 5,000,000 synthetic rows and 20 locations with 25 km radii. Both methods produced the same 82,828 matches in the same order. Elapsed times were 17.62 seconds for a scan, 1.12 seconds for index construction and 2.31 seconds for indexed queries. This measures search, not archive capacity or end-to-end response time.
+- These are development measurements with synthetic data. The endurance run used in-memory storage and a simulated clock. Separate tests exercise interrupted writes. Real-time fortnight uptime, physical handset delivery, vibration and actual household equipment were not validated. Check notification permissions and test real devices after upgrading.

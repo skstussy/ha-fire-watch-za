@@ -88,7 +88,7 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
      super.paint8(o);
      if(!this.past&&this.context10&&!this.layers.streets&&Object.keys(this.images10||{}).length)o.label("© ESA WorldCover · Copernicus Sentinel 2020–21",o.w/2,o.h-40,"#fff",10);
      if(!this.arrows10||this.past)return;
-     const {X,Y,ctx,w,h,label,flow}=o,f=this.forecast[this.hour6||0],v=f?.levels?.[0];
+     const {X,Y,ctx,w,h,label,flow}=o,f=this.forecast[this.hour6||0],v=f?.levels?.[this.alt11||0];
      let n=0,paths="";
      if(v?.[0]>=5&&v[1]!=null){
        ctx.save();

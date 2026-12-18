@@ -1,5 +1,5 @@
 blueprint:
-  name: Fire Watch ZA Â· Indoor particle increase
+  name: Fire Watch ZA · Indoor particle increase
   description: Select Rooms above limit for one property. Only run the chosen actions if the value stays above 0 for one minute. Use your own notification schedule. Review observations with local authorities.
   domain: automation
   source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_infiltration.yaml

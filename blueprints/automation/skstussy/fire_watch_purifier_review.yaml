@@ -1,5 +1,5 @@
 blueprint:
-  name: Fire Watch ZA Â· Purifier response review
+  name: Fire Watch ZA · Purifier response review
   description: Select Particle change during purifier operation for one property. Only run the chosen actions if the value stays above 4 for one minute. Use your own notification schedule. Review observations with local authorities.
   domain: automation
   source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_purifier_review.yaml

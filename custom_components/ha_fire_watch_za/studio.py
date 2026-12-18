@@ -166,6 +166,7 @@ def lifecycle(desk, s, state, t, edge, emit):
     s["open_reviews"] = sum(c.get("phase") == "under review" for c in cases.values())
     s["review_links"] = []
     s["split_candidates"] = []
+    s["watch_distance"] = None
     s["pending_reviews"] = 0
     if top:
         leader = top[0]
@@ -185,6 +186,9 @@ def lifecycle(desk, s, state, t, edge, emit):
     for x in records:
         c = cases.get(x["id"], {})
         if c.get("star") and not c.get("archived"):
+            s["watch_distance"] = (
+                min(s["watch_distance"], x["km"]) if s["watch_distance"] is not None else x["km"]
+            )
             received = x.get("last_received") or max(v["received"] for v in x["passes"])
             s["pending_reviews"] += int(c.get("ack_until", 0) < received)
     for x in top:

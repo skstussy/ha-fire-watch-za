@@ -65,3 +65,57 @@ def test_six_rooms_and_missing():
     flags = {}
     o.rooms(dict(P, room6="sensor.six"), s, {}, flags.__setitem__)
     assert s["rooms_high"] == 5 and s["rooms_missing"] == 1 and flags["inside_only"]
+
+
+def test_atomic_destinations_and_identity():
+    from custom_components.ha_fire_watch_za import watchdesk
+
+    p = dict(P, id="a", phones=["mobile_app_a", "mobile_app_b"])
+    places = {"a": p, "b": dict(p, id="b", phones=["mobile_app_b", "mobile_app_a"])}
+    desks = {"a": {}, "b": {}}
+    item = dict(places=["a", "b"], device=0, km=8, support=False, pm=0, repeat=0, label="West")
+    watchdesk.distribute(item, p, places, desks, NOW)
+    assert desks["b"]["rules"][0]["phone"] == "mobile_app_a"
+    places["b"]["phones"] = ["mobile_app_b"]
+    with pytest.raises(ValueError):
+        watchdesk.distribute(dict(item, km=9), p, places, desks, NOW)
+    assert len(desks["a"]["rules"]) == 1
+    assert "mobile_app" not in str(watchdesk.public_desk(desks["a"], p, True))
+
+
+def test_personal_reference_admin_only():
+    from custom_components.ha_fire_watch_za import watchdesk
+
+    desk = {"cases": {"a": {}}}
+    watchdesk.configure(
+        dict(op="verification", source="field", description="Private", id="a"), P, desk, {}, NOW
+    )
+    assert "Private" not in str(watchdesk.public_desk(desk, P, False))
+    assert "Private" in str(watchdesk.public_desk(desk, P, True))
+
+
+@pytest.mark.parametrize(
+    "direction,expect",
+    [(0, True), (350, True), (10, True), (330, True), (329, False), (11, False), (None, None)],
+)
+def test_sector_and_missing(direction, expect):
+    from custom_components.ha_fire_watch_za import assessment
+
+    rule = dict(km=8, pm=0, support=False, sector=True, bearing=350, arc=20, negate=True, regional=40)
+    s = dict(failed=[], rule_distance=4, pm=30, wind=10, direction=direction)
+    assert assessment.condition(rule, s) is expect
+    s["pm"] = None
+    assert assessment.condition(rule, s) is not True
+
+
+def test_upgrade_simulation_shape():
+    from custom_components.ha_fire_watch_za import watchdesk
+
+    item = dict(device=0, km=8, support=False, pm=0, repeat=0, sector=True, bearing=0, arc=30)
+    old = [NOW, 4, None, False, [], True, "supported", None, None, 42, 10]
+    result = watchdesk.simulate(P, item, {"samples9": [old]})
+    assert result["unknown"] == 1
+    assert (
+        watchdesk.simulate(P, dict(item, sector=False, watch_only=True), {"samples9": [old]})["unknown"]
+        == 1
+    )

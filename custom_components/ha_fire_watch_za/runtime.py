@@ -455,7 +455,11 @@ class Watch:
                     self.states[key].pop("observed_hours", None)
                     self.options = dict(self.options, places=list(self.places.values()))
                     self.hass.config_entries.async_update_entry(self.entry, options=self.options)
+                elif item["op"] == "distribute":
+                    desk.distribute(item, p, self.places, self.desks, int(time()))
                 elif item["op"] == "reset_scores":
+                    self.states[key].pop("lead11", None)
+                    self.states[key].pop("skill11", None)
                     self.states[key].pop("predictions", None)
                     self.states[key].pop("verification", None)
                     self.states[key].pop("scores", None)

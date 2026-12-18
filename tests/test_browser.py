@@ -316,18 +316,22 @@ def test_deep_link_and_delta(browser):
     page.close()
 
 
-def test_75000_row_history(browser):
+@pytest.mark.parametrize("count", [75000, 250000])
+def test_large_row_history(browser, count):
     page = browser.new_page()
     page.goto(build().as_uri())
     page.locator("canvas").wait_for()
-    assert page.evaluate("""()=>{
+    assert page.evaluate(
+        """count=>{
         const c=document.querySelector('fire-watch-za');
         const sample=c.near[0];
-        c.data.rows=Array.from({length:75000},(_,i)=>[c.data.now-i*30,...sample.slice(1)]);
+        c.data.rows=Array.from({length:count},(_,i)=>[c.data.now-i*30,...sample.slice(1)]);
         c.click("tab:1");c.click("span:720");
         c.playAt(c.data.now-3600);
         return c.visible.length===3600 && c.near.length===3600
-    }""")
+    }""",
+        count,
+    )
     page.close()
 
 
@@ -925,4 +929,35 @@ def test_review9_both_years_in_flight(browser):
       c.snapshot10("before");c.snapshot10("after");requests[1].onload();requests[0].onload();
       return !!(c.images10?.after&&c.images10?.before)
     }""")
+    p.close()
+
+
+@pytest.mark.parametrize("width", [360, 844, 1366])
+def test_review9_command_centre_11(browser, width):
+    p = browser.new_page(viewport={"width": width, "height": 870})
+    errors = []
+    p.on("pageerror", lambda e: errors.append(str(e)))
+    p.goto(build().as_uri())
+    p.locator(".brief11").wait_for()
+
+    def run(js):
+        return p.evaluate(
+            "()=>{const c=document.querySelector('fire-watch-za'),act=a=>c.click(a),q=s=>c.root.querySelector(s);"
+            + js
+            + "}"
+        )
+
+    assert run("""act("layers11");act("mask11");if(q(".map")||q("#place"))return false;
+      act("mask11");act("tab:8");act("wind11:2");act("paths11");act("alt11:2");act("forecast11");
+      if(!c.windTimer11||!q(".path11bar")||c.alt11!==2)return false;
+      act("tab:1");act("known10");act("frame11:-1");
+      return c.end<c.data.now&&!c.windTimer11&&q(".tracks11")&&c.received""")
+    assert run("""act("tab:3");act("template11:wind");const r=c.rule8();
+      return r.sector&&r.bearing===270&&q("#cross11")!==null""")
+    assert run("""act("tab:10");act("pin11:3");if(!c.saved.regions11.includes(3))return false;
+      for(const widget of ["influence","investigation","matrix","rooms","confidence","briefing"]){
+        c.setConfig({widget});if(!q(".lab11")||document.documentElement.scrollWidth>innerWidth+3)return false
+      }
+      return window.customCards.length===27""")
+    assert not errors
     p.close()

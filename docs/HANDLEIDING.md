@@ -1,8 +1,30 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.0.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.1.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.1.0
+
+Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 150 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v110).
+
+### Wind, rook en afspeel
+
+Kies **Rook → Bekyk op kaart**. Vergelyk die wind op 10, 80 of 180 meter en speel die volgende ses uur deur. ’n Breër band wys groter rigtingsverskille tussen hoogtes. Die lengte is slegs vir vertoon. Dit is geen voorspelling van rookafstand, aankomstyd of brandverspreiding nie. ’n Draai van minstens 120° tussen twee ure vereis windsnelhede van minstens 5 km/h in albei ure. Tussenliggende plekke gee afsonderlike lesings waar beskikbaar.
+
+Gebruik die vorige en volgende raam om die verloop van ’n ondersoek te volg. Die vier spore toon hitte, wind, buitedeeltjies en besluite vir die eiendom. Strepe dui ontbrekende lesings aan. Plaaslike ontvangs wys wanneer data die stelsel bereik het. Die agt voorste groepe word uurliks aangeteken vanaf hierdie weergawe. Ouer groeperings kan nie ten volle herskep word nie.
+
+### Eiendomme en binnelug
+
+Vergelyk gedeelde waarnemings in die eiendomsmatriks. Voeg tot 12 munisipaliteite by die plaaslike dophoulys. Vereenvoudigde grense en wisselende dekking beperk vergelykings per 100 km². Etikette vir ’n gebied verander geen waarskuwings nie. Huishoudelike notas is privaat en het geen amptelike status nie.
+
+Kies tot ses PM2.5-sensors, ’n deur- of vensterkontak en ’n waaier of klimaatstoestel. Benoem die vertrekke onder **Luggehalte**. Vergelyk die lesings met die toestand van die toerusting. Die verband bewys geen oorsaak nie. Voorspellings van een, ses en twaalf uur word met plaaslike lesings vergelyk. Min data beperk die waarde van die vergelyking.
+
+### Beheer en kennisgewings
+
+Kies ’n windsektor, kombineer voorwaardes en keer die weergroep met NIE om. Onbekende waardes bly onbekend. Vergelyk die konsep met ’n gestoorde reël. Bykomende eiendomme moet dieselfde ontvangers hê. Groepering oor instrumente geld net vir roetinewaarnemings binne dieselfde groep en tienminuutvak. Toets die werklike fone afsonderlik.
+
+Sleep die afstandspaneel sywaarts om tussen ondersoeke te beweeg. Die privaatheidskerm versteek besonderhede tydelik. Gebruik Home Assistant se toegangsbeheer vir werklike privaatheid. Verslae en kaartbeelde kan die ligging identifiseer. Hou dit privaat.
 
 ## Nuut in 1.0.1
 

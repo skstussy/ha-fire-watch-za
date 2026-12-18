@@ -282,7 +282,10 @@ def recurrence(s, items, desk, fresh, now=None):
     by_cell = {cell(h["point"]): h for h in s["hotspots"]}
     for key, h in by_cell.items():
         h.update(
-            classification=desk.get("classes", {}).get(key, "unknown"), weekday=[0] * 7, hours=[0] * 24
+            classification=desk.get("classes", {}).get(key, "unknown"),
+            weekday=[0] * 7,
+            hours=[0] * 24,
+            seasons=[0] * 4,
         )
     for r, _, _ in reversed(items):
         h = by_cell.get(cell(r))
@@ -302,6 +305,7 @@ def recurrence(s, items, desk, fresh, now=None):
                 h["returnDays"] = round((r[0] - h["_last"]) / DAY, 1)
             h["_last"] = r[0]
             when = datetime.fromtimestamp(r[0], SAST)
+            h["seasons"][when.month % 12 // 3] += 1
             h["weekday"][when.weekday()] += 1
             h["hours"][when.hour] += 1
             baseline = h.get("baseline")
@@ -654,6 +658,18 @@ def configure(item, p, desk, s, t):
         if value not in CLASSIFICATIONS or not any(h["point"] == point for h in s["hotspots"]):
             raise ValueError
         desk.setdefault("classes", {})[cell(point)] = value
+    elif op == "label_area":
+        area = next((a for a in s["areas"] if a["name"] == item["name"]), None)
+        if not area or item["value"] not in CLASSIFICATIONS:
+            raise ValueError
+        keys = [
+            cell(h["point"])
+            for h in s["hotspots"]
+            if boundary_distance((h["point"][2], h["point"][1]), area["ring"]) == 0
+        ]
+        if not keys:
+            raise ValueError
+        desk.setdefault("classes", {}).update(dict.fromkeys(keys, item["value"]))
     elif op == "exclude":
         area = next((a for a in s["areas"] if a["name"] == item["name"]), None)
         if not area:
@@ -897,3 +913,31 @@ def simulate(p, item, state):
         hits=hits[-32:],
         total=len(hits),
     )
+
+
+def distribute(item, p, places, desks, t):
+    """Validate every copy before changing any desk. Preserve phone identity across places."""
+    keys = item["places"]
+    if (
+        not isinstance(keys, list)
+        or not 0 < len(keys) <= 20
+        or p["id"] not in keys
+        or any(type(k) is not str or k not in places for k in keys)
+        or len(keys) != len(set(keys))
+    ):
+        raise ValueError
+    source = save_rule(item, p, {})
+    staged = {}
+    for key in keys:
+        target = places[key]
+        phones = target.get("phones", [])
+        cloned = dict(desks[key], rules=list(desks[key].get("rules", [])))
+        data = dict(
+            item,
+            op="rule",
+            device=phones.index(source["phone"]),
+            also=[phones.index(x) for x in source.get("also", [])],
+        )
+        configure(data, target, cloned, {}, t)
+        staged[key] = cloned
+    desks.update(staged)
