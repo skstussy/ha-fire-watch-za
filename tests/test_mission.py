@@ -79,7 +79,7 @@ def test_room_comparison_excludes_power_transitions():
     state = {"air_history": {"indoor": [[NOW, 20], [NOW + 300, 24]]}}
     s = dict(local=20, air_ratio=1.2, room_table=[dict(key="indoor", value=24, recovery=12)])
     for i in range(8):
-        s.update(indoor=20 + i if i < 4 else 20 - i, purifier=i >= 4)
+        s.update(indoor_time=NOW + 300 * i, indoor=20 + i if i < 4 else 20 - i, purifier=i >= 4)
         mission.rooms(s, state, NOW + 300 * i)
     assert s["clean_comparison"] == [[3, 1], [3, -1]]
     assert s["recovery_minutes"] == 12

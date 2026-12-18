@@ -539,7 +539,10 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
     records = s["_all_ranked"]
     studio.evaluate(p, desk, s, state, t, edge, emit)
+    display = s["aligned_sources"]
+    s["aligned_sources"] = sources
     observatory.evaluate(p, desk, s, state, t, live, edge, emit)
+    s["aligned_sources"] = display
     briefing.evaluate(p, desk, s, state, t, edge, emit, initial, sources=sources, records=records)
     mission.evaluate(p, desk, s, state, t, days, sources, records)
     s["evaluated"] = t
@@ -956,6 +959,7 @@ def simulate(p, item, state):
     hits = []
     unknown = 0
     last = None
+    quiet_total = 0
     breakdown = defaultdict(int)
     samples = state.get("samples9", [])
     scenario = item.get("exercise")
@@ -1013,6 +1017,7 @@ def simulate(p, item, state):
         )
         if status == "matched" and quiet(p, t):
             reason = "quiet"
+            quiet_total += 1
         if not timeline or timeline[-1][1] != reason:
             timeline.append([t, reason])
             details.append(mission.explain(r, s, t, p, reason))
@@ -1022,6 +1027,7 @@ def simulate(p, item, state):
             hits.append([t, "quiet" if status == "matched" and quiet(p, t) else status])
     return dict(
         breakdown=dict(breakdown),
+        quiet_total=quiet_total,
         samples=len(samples),
         timeline=timeline[-32:],
         details=details[-32:],

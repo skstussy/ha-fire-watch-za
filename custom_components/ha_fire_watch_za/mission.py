@@ -17,7 +17,7 @@ def scorecard(p, s, state, t):
     hour = t - t % HOUR
     pending = state.setdefault("pending13", {})
     history = state.setdefault("scores13", [])
-    for h in s["hours"][:13]:
+    for h in s["hours"][:14]:
         target = h["time"]
         lead = (target - t) // HOUR
         if lead not in (1, 6, 12) or h.get("pm") is None:
@@ -177,12 +177,15 @@ def rooms(s, state, t):
     s["recovery_minutes"] = round(median(recoveries), 1) if recoveries else None
     observations = state.setdefault("clean13", [])
     reading = s.get("indoor")
+    at = s.get("indoor_time")
     if (
         s.get("purifier") is not None
         and reading is not None
-        and (not observations or t - observations[-1][0] >= 300)
+        and at is not None
+        and 0 <= t - at <= 1800
+        and (not observations or at - observations[-1][0] >= 300)
     ):
-        observations.append([t, reading, bool(s["purifier"])])
+        observations.append([at, reading, bool(s["purifier"])])
     state["clean13"] = observations = [r for r in observations if 0 <= t - r[0] <= 6 * HOUR][-73:]
     changes = [[], []]
     for left, right in pairwise(observations):
@@ -207,7 +210,7 @@ def archive(desk, s, t):
     return dict(
         members=membership,
         partial=truncated or s.get("case_total", 0) > len(membership),
-        forecast=[[h["time"], h.get("pm"), h.get("wind"), h.get("direction")] for h in s["hours"][:13]],
+        forecast=[[h["time"], h.get("pm"), h.get("wind"), h.get("direction")] for h in s["hours"][:14]],
     )
 
 

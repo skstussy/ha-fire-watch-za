@@ -322,6 +322,8 @@ class Watch:
                     if field == "pm":
                         state.pop("predictions", None)
                         state.pop("verification", None)
+                        for group in ("pending13", "scores13", "calibration13", "local_seen"):
+                            state.pop(group, None)
                     state.get("scores", {}).pop(field, None)
                     state.pop("skill11", None)
                     state.pop("lead11", None)
@@ -338,6 +340,7 @@ class Watch:
             if old.get("indoor_limit") != self.places[k].get("indoor_limit"):
                 state.pop("indoor_run", None)
             if any(old.get(f) != self.places[k].get(f) for f in ("purifier", "indoor_pm")):
+                state.pop("clean13", None)
                 state.pop("purifier_base", None)
                 state.get("signal", {}).pop("purifier_drop", None)
             for field, keys in {

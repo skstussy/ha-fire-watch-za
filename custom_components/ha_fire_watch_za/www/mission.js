@@ -25,7 +25,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    banner12(){
       const s=this.snap,base=super.banner12(),g=s.joint_windows?.[0],grade=s.support_grade||"unknown";
       const strip=`<div class="strip13" aria-label="Six hour wind and PM2.5">${this.forecast.slice(0,6).map((h,i)=>{
-        const [v,d]=h.levels?.[0]||[],high=s.joint_windows?.some(r=>r.start<=h.time&&r.end>h.time);
+        const [v,d]=h.levels?.[0]||[],high=s.joint_hours?.includes(h.time)??s.joint_windows?.some(r=>r.start<=h.time&&r.end>h.time);
         return `<button data-do="hour13:${i}" class="${high?"warm13":""}" title="${tm(h.time)} SAST · PM2.5 ${fmt(h.pm," µg/m³",1)} · wind from ${fmt(d,"°")}"><small>${tm(h.time)}</small><b style="transform:rotate(${(d??0)+180}deg)">${d==null||v<5?"–":"↑"}</b><span>${fmt(h.pm,"",1)}</span></button>`
       }).join("")}</div>`;
       return base.replace(/<svg[\s\S]*?<\/svg>/,ridge).replace("banner12 ","banner12 summit13 " ).replace("</section>",`</section><section class="pulse13"><div><small>6 H OUTLOOK · SAST</small><b>Wind &amp; PM2.5 <small>µg/m³</small></b></div>${strip}<div><small>WIND AGREEMENT</small><b>${fmt(s.wind_agreement,"%")} · ${esc(grade)}</b></div><div class="tools9">${go("oled13","OLED",this.saved.oled13)}${go("wall13","Wall",this.saved.wall13)}</div></section>`)
@@ -146,7 +146,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    recorded13(){
       const {saved,id,at,capture,then,now,common}=this.membership13();
       const {issued,fc,current}=this.weather13(this.end);
-      return `<p>${!saved||id&&!saved[id]?"No captured membership for this interval.":`Recorded ${stamp(at)} · ${then.size} known pixels · ${common} still grouped · ${now.size-common} added retrospectively ${capture.partial?"· partial":""}.`}</p><p>${fc?`Forecast captured ${stamp(issued[0])} · PM2.5 ${fmt(fc[1],"",1)} vs recorded local ${fmt(current?.[4]," µg/m³",1)} · wind ${fmt(fc[2]," km/h")} vs archived model ${fmt(current?.[1]," km/h")}.`:"No prior forecast for this hour."}</p>`
+      return `<p>${!saved||id&&!saved[id]?"No captured membership for this interval.":`Recorded ${stamp(at)} · ${then.size} known pixels · ${common} still grouped · ${capture.partial?"partial capture · additions unknown":(now.size-common)+" added retrospectively"}.`}</p><p>${fc?`Forecast captured ${stamp(issued[0])} · PM2.5 ${fmt(fc[1],"",1)} vs recorded local ${fmt(current?.[4]," µg/m³",1)} · wind ${fmt(fc[2]," km/h")} vs archived model ${fmt(current?.[1]," km/h")}.`:"No prior forecast for this hour."}</p>`
    }
    studio12(){
       return super.studio12()+box("Reconstruction","clock",`${this.recorded13()}<div class="tools9">${go("pair13","Link observed and received")}</div><details><summary>Jump to evidence changes</summary><div class="chips9">${this.chapters13.map(([t,label])=>go("jump11:"+t,label+" · "+stamp(t))).join("")||"No recorded changes"}</div></details>`)
@@ -207,7 +207,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
       if(!this.valid8()||this.data.demo){out.textContent="Check values · Requires Home Assistant";return}
       try{
          const results=await Promise.all([this.saved.rules12[i],this.rule8()].map(item=>this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"simulate",place:this.place.id,item})));
-         out.innerHTML=table(["Draft","Samples","Matches","Quiet","Cooldown","Unknown"],results.map((r,i)=>[i?"Current":"Kept",r.samples,r.breakdown.matched||0,r.hits.filter(v=>v[1]==="quiet").length,r.breakdown.cooldown||0,r.unknown]))+"<small>No messages sent · quiet count limited to last 32 transitions.</small>"
+         out.innerHTML=table(["Draft","Samples","Matches","Quiet","Cooldown","Unknown"],results.map((r,i)=>[i?"Current":"Kept",r.samples,r.breakdown.matched||0,r.quiet_total??"—",r.breakdown.cooldown||0,r.unknown]))+"<small>No messages sent · totals include all retained samples.</small>"
       }catch{out.textContent="Simulation unavailable"}
    }
    report13(c,include){

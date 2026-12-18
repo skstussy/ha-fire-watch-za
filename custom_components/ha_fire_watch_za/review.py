@@ -208,7 +208,7 @@ def calibration(s, state, t, days):
     hour = t - t % HOUR
     pending = state.setdefault("predictions", {})
     for h in s["hours"]:
-        lead = (h["time"] - hour) // HOUR
+        lead = (h["time"] - t) // HOUR
         if lead in (1, 6, 12) and h.get("pm") is not None:
             d = h.get("direction")
             pending.setdefault(
@@ -224,7 +224,7 @@ def calibration(s, state, t, days):
                 season = (datetime.fromtimestamp(target, SAST).month % 12) // 3
                 history.append([target, lead, pair[1], season, round(s["local"] - pair[0], 2)])
     state["predictions"] = {
-        k: v for k, v in pending.items() if hour - HOUR <= int(k.split("/")[0]) <= hour + 12 * HOUR
+        k: v for k, v in pending.items() if hour - HOUR <= int(k.split("/")[0]) <= hour + 13 * HOUR
     }
     if (
         old_size == len(history)
@@ -336,7 +336,7 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
         state["local_seen"] = True
     s["escalations"] = []
     if available:
-        for r in s["ranked"]:
+        for r in records:
             prev = previous.get(r["id"])
             if not prev:
                 continue
@@ -384,7 +384,7 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
                 if s["local"] is not None and s["support_grade"] != "insufficient"
                 else previous.get(r["id"], {}).get("particles"),
             )
-            for r in s["ranked"]
+            for r in records
         }
         if comparable:
             edge("priority_rank", score >= 7)

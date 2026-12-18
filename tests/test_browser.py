@@ -1192,3 +1192,21 @@ def test_review9_mission13(browser, width, height):
     assert page.locator("#join8").input_value() != before
     assert not errors
     page.close()
+
+
+def test_review9_patch131(browser):
+    p = browser.new_page()
+    p.goto(build().as_uri())
+    p.locator(".pulse13").wait_for()
+    assert p.evaluate("""async()=>{
+        const c=document.querySelector("fire-watch-za"),d=c.data;
+        c.click('tab:1');c.frames.at(-1)[22].capture={members:{a:[]},partial:true};
+        if(!c.recorded13().includes("additions unknown"))return false;
+        c.click('tab:0');c.data=null;c._hass={connection:{},user:{is_admin:true},callWS:async()=>{throw {code:"not_loaded"}}};
+        await c.read();
+        if(!c.retry||!c.root.textContent.includes("reconnecting"))return false;
+        c._hass={connection:{},user:{is_admin:true},callWS:async()=>({...d,demo:false})};
+        await c.read();
+        return !c.error&&c.attempt131===0&&!!c.root.querySelector(".pulse13")
+    }""")
+    p.close()

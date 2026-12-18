@@ -118,6 +118,10 @@ def evaluate(p, desk, s, state, t, edge, emit, initial, *, sources=None, records
         )
     intervals = windows(s, sources, grade=grade)
     s["joint_partial"] = any(h.get("pm") is None for h in s["outlook"][:6])
+    covered = set()
+    for window in intervals or ():
+        covered.update(range(window["start"], window["end"], HOUR))
+    s["joint_hours"] = sorted(covered) if intervals is not None else None
     s["joint_windows"] = intervals[:32] if intervals is not None else None
     s["joint_pixels"] = len({tuple(i["point"]) for i in intervals}) if intervals is not None else None
     s["joint_minutes"] = max(0, (intervals[0]["start"] - t) // 60) if intervals else None

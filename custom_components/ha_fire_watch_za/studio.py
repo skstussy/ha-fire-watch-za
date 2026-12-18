@@ -197,7 +197,7 @@ def lifecycle(desk, s, state, t, edge, emit):
                 )
             received = x.get("last_received") or max(v["received"] for v in x["passes"])
             s["pending_reviews"] += int(c.get("ack_until", 0) < received)
-    for x in top:
+    for x in records:
         key = x["id"]
         old = previous.get(key)
         delta = old.get("delta") if old else None

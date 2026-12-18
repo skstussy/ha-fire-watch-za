@@ -171,7 +171,9 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     this.render();
   }
   set hass(hass) {
+    const changed=this._hass&&hass.connection!==this._hass.connection;
     this._hass = hass;
+    if(changed&&this.isConnected&&!this.pending){clearTimeout(this.retry);this.read();return}
     if (!this.data && this.isConnected && !this.error) this.read();
   }
   connectedCallback() {
@@ -272,7 +274,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         if(record&&!this.config.widget){this.idPlace=record.place;this.openId=id;this.tab=3}
       }
       if(!this.initialView){this.initialView=true;this.restoreView()}
-      this.error = null;
+      clearTimeout(this.retry);this.attempt131=0;this.error = null;
       if (action !== "read")
         this.message = {
           desk:row?.op==="test"?"Test accepted":"Settings updated",saws:"SAWS index status only · no automated warnings",boundary:"Boundary updated",mute: "Muted for 24 hours",
@@ -285,8 +287,14 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       if(action==="read")this.offline=true;
       this.error =
         action === "read"
-          ? "Disconnected · displayed data may be stale"
+          ? e?.code==="unauthorized"?"Access denied · check location permissions":this.data?"Disconnected · displayed data may be stale":e?.code==="not_loaded"||e?.code==="unknown_command"?"Home Assistant is starting · reconnecting…":"Waiting for Home Assistant · retrying…"
           : e.message || "Action unavailable";
+      if(action==="read"&&e?.code!=="unauthorized"&&this.isConnected){
+         clearTimeout(this.retry);
+         const delay=Math.min(30000,2000*2**Math.min(4,this.attempt131||0));
+         this.attempt131=(this.attempt131||0)+1;
+         this.retry=setTimeout(()=>{if(this.isConnected&&!document.hidden)this.read()},delay)
+      }
     } finally {
       this.pending = false;
       const next=this.actionsWaiting?.shift();
@@ -294,7 +302,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       else if(this.again){this.again=false;queueMicrotask(()=>this.read())}
     }
     if (!this.playing || this.error) this.render();
-    if (this.data && !Object.keys(this.data.snap).length && this.isConnected) {
+    if (!this.error && this.data && !Object.keys(this.data.snap).length && this.isConnected) {
       clearTimeout(this.retry);
       this.retry = setTimeout(() => this.read(), 8000);
     }
