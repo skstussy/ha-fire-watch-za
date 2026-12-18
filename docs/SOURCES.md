@@ -113,3 +113,23 @@ No Meteosat layer, automatic requests or alerts ship. Reconsider only after conf
 **Meteosat Third Generation.** The [LSA-509 product](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) is a demonstration product with a ten-minute interval and stated 45-minute timeliness. The [public directory](https://datalsasaf.lsasvcs.ipma.pt/PRODUCTS/MTG/MTFRPPixel/NATIVE/) advertised 1,999 of 2,016 expected slots from 3 to 16 December 2026 UTC. Daily counts in date order were 141, 144, 144, 144, 143, 144, 144, 144, 144, 137, 142, 141, 144 and 143. To inspect a single day's CSV listing use `python tools/check_meteosat.py --mtg 2026-12-16`. Each invocation reads one directory without credentials or property coordinates.
 
 Anonymous HEAD requests for sample NetCDF and compressed CSV data returned HTTP 401. A directory listing cannot establish actual delivery, latency, cloud effects, geographic coverage or agreement with FIRMS. No authenticated files were retrieved. A nationwide comparison remains outstanding. The integration makes no Meteosat requests.
+
+## v0.6.0 source and access review · 18 December 2026 SAST
+
+The release adds local processing and no new scheduled provider requests. This review covers published access paths. It does not establish a service-level guarantee. No user addresses, private accounts or unverified incident reports were used.
+
+| Source | Evidence and decision |
+|---|---|
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov/content/active_fire/) | Retain regional 24-hour and seven-day files. Pair distinct spacecraft using their recorded acquisition time and coordinates. A successful request is independent of an overpass, visibility or ground confirmation. |
+| [AFIS Data API](https://afis.co.za/afisapi/) | The production data interface advertises active fires, MSG, VIIRS and archive CSVs. It requests sign-in and directs historical access enquiries to CSIR. Unattended use, redistribution permission and polling limits remain unverified. No account was created. |
+| [SAWS via WMO](https://alertingauthority.wmo.int/authorities.php?recId=152) | Keep the existing user-initiated metadata check and official links. Publication of a fire danger warning and confirmation of a particular incident are different. Automated national warning ingestion still needs verified area codes, cancellation semantics, rights and coverage. |
+| [EUMETSAT MTG](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) | LSA-509 remains a demonstration product. The anonymous data probes and availability sample above are insufficient for production integration. Authenticated access remains a research path. |
+| [CAMS via Open-Meteo](https://open-meteo.com/en/docs/air-quality-api) | Use the existing global forecast for particle and dust context. Carbon monoxide is available as a model variable but has multiple sources. No extra query or source attribution to an individual fire was introduced. |
+| [GWIS](https://gwis.jrc.ec.europa.eu/about-gwis/technical-background/fire-danger-forecast) | Numerical fire-weather indices exist for different models. The current dated overlay remains optional. A stable licensed numerical interface and model identity need verifying before adding a point value. |
+| [City of Cape Town](https://www.capetown.gov.za/departments/fire-and-rescue-service-department/) and [Western Cape disaster management](https://www.westerncape.gov.za/local-government/disaster-management-and-fire-and-rescue-services-overview) | These examples provide departmental and situation-report information. The review did not establish a reusable, uniquely identified active and resolved incident feed across all nine provinces. Manual official links remain separate from investigations. |
+
+Phone updates can use [Companion App grouping and replacement](https://companion.home-assistant.io/docs/notifications/notifications-basic/) with an entry, property and case-specific identifier. A service response records acceptance or failure. Only an actual action event records an acknowledgement.
+
+### Reproducible performance sample
+
+On the development Windows computer, a deterministic set of 150,000 synthetic rows and 12 locations with 25 km radii returned 1,422 identical matches in identical order. A full scan took 364 ms, building the degree index took 61 ms and querying that index took 34 ms. These are single-run local measurements. Resource use on a Home Assistant appliance can differ. Run `python tools/benchmark.py` from the repository root for local measurements. The browser regression suite also exercises a 150,000-row timestamp sort, a virtualised list and separate offline playback.

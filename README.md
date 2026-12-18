@@ -14,7 +14,21 @@ Monitor satellite heat detections, compare observations across all nine province
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-## Reliability patch v0.6.0
+## New in v0.6.0
+
+- **Command Centre 2.0** brings a 24-hour wind strip, interactive compass and height selection together. See which hours agree at 10, 80 and 180 m and where data is missing.
+- **Investigation register** tracks group history, closest observations, peak pixel FRP and nearby sightings from multiple spacecraft. Bookmark a case or replay it.
+- **Historical playback** adds zoom, fine scrubbing, decision markers, saved browser sessions and a private offline HTML replay.
+- **Household air** compares indoor and outdoor particles, recorded rolling averages and optional purifier trends.
+- **Visual rules** combine heat distance, wind support and local particles. Preview recorded matches, test a phone, simulate reminders or group related notifications.
+- **Six compact cards** bring the total to 13. Build a small wall dashboard or use the full command centre. Choose reduced motion, alternative colours and named map presets.
+- **50 automation triggers**, location-aware access, geographic indexing, configurable storage limits, seven property profiles and printable household plans are included.
+
+[Read the v0.6.0 manual](docs/MANUAL.md#using-v060) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.6.0/SHA256SUMS.txt)
+
+![Recurring heat and multi-satellite investigations using fictional observations](docs/activity.png)
+
+## Reliability patch v0.5.1
 
 Recovery imports stay out of live smoke decisions across refreshes and restarts. Quiet-hour summaries include new signals. Reminders recheck evidence. Dashboard actions wait for an active refresh and report the result.
 
@@ -28,7 +42,7 @@ Recovery imports stay out of live smoke decisions across refreshes and restarts.
 
 ![Observation calendar with synthetic samples](docs/analytics.png)
 
-**Build your own dashboard.** Choose the full view or seven standalone cards. Place controls include switches, numbers, selectors, buttons and an event entity. Configure phone policies, optional shared acknowledgement, backup reminders and evening summaries. There are now 38 visual triggers.
+**Build your own dashboard.** Choose the full view or 13 standalone cards. Place controls include switches, numbers, selectors, buttons and an event entity. Configure phone policies, optional shared acknowledgement, backup reminders and evening summaries. There are now 50 visual triggers.
 
 **Prepare offline.** Save a household checklist on this browser, print a contact sheet and run a fictional drill. Sources shows provider response times and a separate last complete check. Historical evidence remains subject to retention and gaps.
 

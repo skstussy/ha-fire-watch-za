@@ -330,12 +330,9 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
     for rule in desk.get("rules", []):
         if (
-            (rule["pm"]
-            and s["local"] is None)
-            or (rule["support"]
-            and s["assessment"] == "incomplete")
-            or (s["rule_distance"] is None
-            and set(SENSORS).intersection(s["failed"]))
+            (rule["pm"] and s["local"] is None)
+            or (rule["support"] and s["assessment"] == "incomplete")
+            or (s["rule_distance"] is None and set(SENSORS).intersection(s["failed"]))
         ):
             continue
         on = match(rule, s["rule_distance"], s["assessment"] == "supported", s["local"])

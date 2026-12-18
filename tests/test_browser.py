@@ -1,11 +1,18 @@
 """Exercise the shipping card without a network or HA credentials."""
 
 import os
+from functools import cache
 
 import pytest
 from playwright.sync_api import sync_playwright
 
-from tools.demo import build
+from tools.demo import build as build_preview
+
+
+@cache
+def build():
+    """Keep the fixture immutable while browsers have its file open on Windows."""
+    return build_preview()
 
 
 @pytest.fixture(scope="module")

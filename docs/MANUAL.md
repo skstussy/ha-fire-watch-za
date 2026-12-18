@@ -4,7 +4,61 @@
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
 
-## Using v0.5.0 and v0.6.0
+## Using v0.6.0
+
+Update through HACS or install the v0.6.0 ZIP. Back up Home Assistant first. Restart and reload the dashboard on each client. Existing locations, history, acknowledgements, mutes and notes carry over from v0.5.1. New settings use defaults. Older hourly samples have no retroactive rule evidence. Optional features need no additional service accounts.
+
+### Read the wind outlook
+
+Choose an hour in the 24-hour strip on **Monitor** or **Smoke**. Change height by tapping a wind row or a height below the map. Read the time above the strip. The compass shows the direction the model wind comes from. Animated particles travel downwind at a representative speed for illustration. These are the winds at the monitored location. A ring around a marker indicates directional alignment with the selected wind, without predicting a plume or arrival time. Use **Now** or the first hour to reset the selection.
+
+The outlook compares eligible heat observed within six hours at 0.5–25 km and within your monitoring radius against consecutive surface wind hours. It can compare different observations at different hours. A supported pair uses the same observation and the same elevated height in both hours. Conflicting upper winds or station disagreement are shown separately. A missing field can leave an hour unknown. Gaps and air pollutants have no all-clear meaning. The banner summarises the six-hour alert decision. The strip is a longer wind comparison. Regional PM2.5 filtering applies when enabled. Requiring a local measurement gates direct smoke matches. Future measurements are unknown.
+
+An overlapping window for the same observation can trigger an earlier start or extension of at least an hour. Reaching the far end of a rolling forecast alone does not establish an extension. The rising-particles trigger compares the local rise with a currently aligned window. Neither event identifies the source of particles.
+
+Under **Air quality**, compare the indoor minus outdoor difference and sample means over 15 minutes, one hour and six hours. Each mean displays its available sample count. These are arithmetic means of recorded readings. The difference trigger uses 15 µg/m³. Select a purifier fan or switch under **Configure → Edit a location** to watch for a fall of at least 5 µg/m³ after 15 minutes of observed operation. Missing evidence resets the comparison. The integration observes that device without operating it. A separate optional blueprint can operate equipment.
+
+### Map settings and investigation register
+
+Use **Layers** to toggle instruments, footprints, repeat markers, wind, street tiles and forecast layers. Open **Map settings** below the map for age, confidence, opacity, FRP scaling, area visibility, height and date. Select **Apply** or name and save a preset. The browser keeps eight presets per property. Set reduced motion or the alternative marker palette here or in the visual card editor. Re-enabling online layers may contact map providers.
+
+**Activity** stores up to 100 recent investigation summaries per property within the configured history period. Each retains up to 96 member observations. Select a record, name or bookmark it, inspect related alert decisions and export its JSON report. Bookmarks give priority when space is limited. Notes and names are private administrator data. Related nearby heat can split into multiple groups after a gap. A quiet record means no recent observation. Interrupted means satellite monitoring is incomplete. Only an authoritative incident source could establish official resolution. No automatic resolution feed is enabled.
+
+**Multi-satellite observations** matches different spacecraft within a configurable 1–10 km and 10–360 minutes, initially 2 km and 90 minutes. The list is bounded to 40 pairs. The instruments may have observed different sources. **Recurring sources** counts observations by SAST weekday and hour. Manual labels describe your interpretation. To temporarily suppress ordinary repeats, first draw a named area. An exclusion snapshots the polygon and known recurring cells with an FRP baseline for 1–168 hours. New cells, high confidence and stronger FRP bypass this particular filter. Other filters still apply. Review and clear exclusions regularly.
+
+![Investigation register with fictional groups](activity.png)
+
+### Replay a decision
+
+In **History**, zoom the histogram range, drag the time slider continuously or jump to a pass, decision or acknowledgement marker. Use **Sync maps** for linked comparison. The wind shown during playback uses only archived samples, including the selected height when available. Change to **Received** to reconstruct what had arrived locally. A later acknowledgement can change a decision's displayed status.
+
+Save up to six sessions per property in this browser. Restoring a session uses retained data, so older observations may have expired. **Offline replay** downloads a separate HTML file with its own time slider, play button, local north-up plot, available wind and particle samples and decision markers. Open it in a browser without internet. It contains precise coordinates and private observations. Keep it off public shares.
+
+### Visual notification rules and delivery
+
+Choose **Alerts** with a configured phone. Combine distance, optional multilevel support, an optional outdoor PM2.5 minimum and a reminder delay. Choose a device and **Preview history**. The preview counts transitions in loaded hourly samples that include the required evidence. It does not reproduce every five-minute scheduler decision, cooldown or phone policy. Up to eight rules can be saved per place. A newly saved rule establishes a baseline. A subsequent transition to a match triggers it. A rule combines property-level signals. The closest detection and the observation supporting wind alignment may differ.
+
+Standard quiet hours, snooze, phone filters and direct push settings apply. Rule delivery requires the all-selected profile. Several matches in one cycle share a message on the same device. The longest applicable reminder delay is used. The existing expiry and maximum repeat count still apply. In the integration settings enable **Group related notifications** to reuse a Companion App tag for the same server entry, property and related investigation. Client support varies. The alert journal remains independent of phone replacement.
+
+Open a device under **Device testing** to review its last service result, acknowledgement and mean response time over at most 20 responses. The ten most recent tests are retained. Set a test interval in days or zero to disable the due reminder. **Send test** calls that one service. Tests are rate limited to one per minute. **Simulate reminders** shows nominal times against quiet hours and expiry without contacting a device. Service acceptance does not prove receipt.
+
+![Phone rules and testing with sample data](alerts.png)
+
+### Profiles and household plans
+
+Under **Places**, preview the radius, cooldown and low-confidence setting before applying a property profile. Existing boundaries must fit. Applying a radius clears radius-dependent summary counts. Temporary Away, Holiday and High monitoring modes change sensitivity and cooldown for 1–720 hours. Normal restores your base settings. No mode changes provider polling intervals.
+
+Under **Help**, create named household plans with a review date, contact verification date, equipment checklist, animals, access notes, meeting point and preferred contacts. Save each plan in the current browser. Select the plan before printing or downloading its offline text pack. Anyone with access to that browser profile or file may read the details. Clearing site storage deletes local plans, presets and sessions.
+
+### Scale, access and new cards
+
+**Sources** shows a trailing 24-hour retrieval timeline and next scheduled checks. Blank hours may reflect normal polling. Disk projections use current daily file sizes and loaded dates. Browser memory appears only where supported and may include other cards. Rebuilding the index also clears expired exclusions. Lowering the maximum observation count in **Configure → Data providers** can permanently discard older rows. The lower of your setting and the retention cap applies. Historical views load in stages. Large sorts use a browser worker where supported and fall back to local sorting.
+
+Read-only users see only locations for which the monitoring sensors and configured household input entities pass Home Assistant read checks. Administrative changes require an administrator. The national satellite catalogue remains shared. Property names and boundaries are visible for permitted locations.
+
+Six new cards join the original seven. Choose **Status strip**, **Wind compass**, **Smoke exposure outlook**, **Nearest detection**, **Provider health** or **Mini fire history**. The small cards can open the full dashboard. The 50 visual triggers include twelve new events for forecast changes, investigation activity, paired satellite observations, particles, purifier trends, recurring sources, service failures, test reminders and rule matches.
+
+## Using v0.5.0 and v0.5.1
 
 The patch retains recovery exclusions across restart. One-time observations can be summarised as earlier events. Reminders require matching evidence. Wait for the dashboard confirmation after submitting a change.
 
@@ -35,7 +89,7 @@ Use **Configure → Edit a location** to choose local PM2.5 and PM10 sensors, in
 
 Use the visual editor to choose the full dashboard or Overview, Map, Smoke, Weather, Properties, Air quality or Timeline. Each is also available separately in the card picker. Open the full dashboard from a small card and use its back button to return. The editor offers compact, map-first and large-map layouts. Wall Display can rotate through views every 45 seconds. Interaction and replay pause rotation.
 
-On a monitored device in Home Assistant, switches control direct pushes, smoke pushes, morning and evening briefings and shared acknowledgement. Selectors choose detection sensitivity and the delivery profile. Numbers control radius, regional PM2.5 threshold and cooldown. Shrinking a radius requires saved boundaries and rings to fit. Buttons request a due check, test delivery, clear mutes and acknowledge a decision. The event entity and 38 visual triggers support your own automations. Changing phone delivery does not disable monitoring or independent automations.
+On a monitored device in Home Assistant, switches control direct pushes, smoke pushes, morning and evening briefings and shared acknowledgement. Selectors choose detection sensitivity and the delivery profile. Numbers control radius, regional PM2.5 threshold and cooldown. Shrinking a radius requires saved boundaries and rings to fit. Buttons request a due check, test delivery, clear mutes and acknowledge a decision. The event entity and 50 visual triggers support your own automations. Changing phone delivery does not disable monitoring or independent automations.
 
 **Alerts → Device policies** adds quiet hours per device. Use identical start and end times to disable this extra rule. A backup phone can receive the final reminder subject to delivery rules. Enable shared acknowledgement to cancel other pending reminders for the same record. Evening summaries have a separate schedule. Weekday-only and change-only filters apply to both briefings.
 
@@ -101,47 +155,6 @@ Use **Alerts** to review decisions. Select **All selected**, **Zones & smoke** o
 [Lees die Afrikaanse handleiding](HANDLEIDING.md)
 
 ## Existing monitoring features
-
-### Using v0.5.0 and v0.6.0
-
-The patch retains recovery exclusions across restart. One-time observations can be summarised as earlier events. Reminders require matching evidence. Wait for the dashboard confirmation after submitting a change.
-
-Restart Home Assistant after upgrading and reload the dashboard on each device. Existing entries keep their settings. New sensor inputs, reminders, longer retention and forecast fields are optional. The next scheduled weather and air refresh fills the extended forecasts where available. Empty fields in older history stay empty.
-
-### Wind and household air
-
-On **Monitor** choose **Review smoke**. The three arrows show current model wind by height. The first matching forecast window may start later. **Smoke** plots wind agreement at 10, 80 and 180 m. The surface rule requires two consecutive qualifying hours. To show multiple levels aligned, at least one elevated height must also agree for both hours within 30° of the heat bearing at 5 km/h or faster. A conflicting elevated wind or current station disagreement can change the label. Stripes mark unavailable evidence. A forecast alignment ending says nothing about fire resolution. This is a direction comparison at the property, without plume modelling or arrival predictions.
-
-![Wind profile and matching hours](smoke.png)
-
-Use **Configure → Edit a location** to choose local PM2.5 and PM10 sensors, including two extra rooms for PM2.5. **Air quality** separates each reading, timestamp, trend and mean of available samples from regional forecasts. A mean over sparse readings may represent only a few minutes. Dust and particle concentrations cannot identify wildfire smoke. Compare the boundary layer and weather alongside measurements. Thresholds are personal automation settings.
-
-![Household particles and regional forecasts](air.png)
-
-### Replay and investigate
-
-1. In **Activity**, select a group. Compare acquisition and receipt times, peak pixel FRP, pass buckets, distance to saved locations and earlier decisions. A bucket covers one satellite and ten minutes. Groups are approximate and can change with new observations.
-2. Use **Follow group** to start at the latest matching observation. **All groups** removes this filter. Jump to a SAST date and time, the first observation or a neighbouring decision. Decision jumps use receipt time. Use **Sync maps** to compare the same local time on two dates.
-3. The layers menu can shade by age, scale markers by FRP, show recurring cells and draw approximate scan/track footprints where dimensions exist. A pixel footprint is neither a burn scar nor a fire perimeter. Replay draws the boundary and named areas saved with the hourly sample. The live boundary may have changed.
-4. Administrators can attach notes to a group. **Save report** exports a private JSON copy of available observations, notes and related decisions. Download before the history expires. No report is sent to emergency services.
-
-**Analytics** counts individual observations. Monthly totals can include stored daily counts. Instrument and confidence charts use retained raw rows. Wind alignment and high outdoor PM2.5 counts use recorded hourly samples. A blank day may indicate missing coverage. The selected radius affects these totals.
-
-![Calendar and observations by month](analytics.png)
-
-### Cards and controls
-
-Use the visual editor to choose the full dashboard or Overview, Map, Smoke, Weather, Properties, Air quality or Timeline. Each is also available separately in the card picker. Open the full dashboard from a small card and use its back button to return. The editor offers compact, map-first and large-map layouts. Wall Display can rotate through views every 45 seconds. Interaction and replay pause rotation.
-
-On a monitored device in Home Assistant, switches control direct pushes, smoke pushes, morning and evening briefings and shared acknowledgement. Selectors choose detection sensitivity and the delivery profile. Numbers control radius, regional PM2.5 threshold and cooldown. Shrinking a radius requires saved boundaries and rings to fit. Buttons request a due check, test delivery, clear mutes and acknowledge a decision. The event entity and 38 visual triggers support your own automations. Changing phone delivery does not disable monitoring or independent automations.
-
-**Alerts → Device policies** adds quiet hours per device. Use identical start and end times to disable this extra rule. A backup phone can receive the final reminder subject to delivery rules. Enable shared acknowledgement to cancel other pending reminders for the same record. Evening summaries have a separate schedule. Weekday-only and change-only filters apply to both briefings.
-
-### Check coverage and prepare
-
-**Sources** shows check success, response times, cache reuse, failures, recorded storage and integrity gaps. The last complete check is separate from current readings. A disconnected browser can keep the previous view until it reconnects. Its timestamps stop updating. Reloading offline may leave no view. External maps and phone delivery require their own connections.
-
-In **Help**, search the directory by province or municipality. Save a meeting point, personal contacts, checklist and next test date for the current place. The browser stores these locally, including on shared screens. Personal entries are unverified. Print a copy for offline use. The test date prompts a dashboard reminder. **Drill** cycles through fictional scenarios without messaging anyone. Test real device delivery separately.
 
 ## Installation and upgrade
 
