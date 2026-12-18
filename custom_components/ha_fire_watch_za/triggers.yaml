@@ -298,3 +298,78 @@ unusual_time:
     place:
       selector:
         text:
+strong_support:
+  fields:
+    place:
+      selector:
+        text:
+conflicting_levels:
+  fields:
+    place:
+      selector:
+        text:
+several_sources:
+  fields:
+    place:
+      selector:
+        text:
+lead_change:
+  fields:
+    place:
+      selector:
+        text:
+later_window:
+  fields:
+    place:
+      selector:
+        text:
+added_window:
+  fields:
+    place:
+      selector:
+        text:
+withdrawn_window:
+  fields:
+    place:
+      selector:
+        text:
+low_mixing:
+  fields:
+    place:
+      selector:
+        text:
+wind_shear:
+  fields:
+    place:
+      selector:
+        text:
+night_still:
+  fields:
+    place:
+      selector:
+        text:
+indoor_outdoor:
+  fields:
+    place:
+      selector:
+        text:
+return_night:
+  fields:
+    place:
+      selector:
+        text:
+delayed_pass:
+  fields:
+    place:
+      selector:
+        text:
+coverage_drop:
+  fields:
+    place:
+      selector:
+        text:
+storage_watch:
+  fields:
+    place:
+      selector:
+        text:

@@ -10,6 +10,13 @@ from .model import SAST, clock, quiet
 
 LEVELS = (("wind", "direction"), ("wind80", "dir80"), ("wind180", "dir180"))
 SMOKE = {
+    "strong_support",
+    "conflicting_levels",
+    "several_sources",
+    "lead_change",
+    "later_window",
+    "added_window",
+    "withdrawn_window",
     "later_alignment",
     "earlier",
     "extended",

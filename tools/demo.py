@@ -229,7 +229,7 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
-    from custom_components.ha_fire_watch_za import watchdesk
+    from custom_components.ha_fire_watch_za import assessment, watchdesk
     from custom_components.ha_fire_watch_za.insights import vertical
     from custom_components.ha_fire_watch_za.model import nearby
 
@@ -239,7 +239,7 @@ def sample():
         d = desks[p["id"]] = {}
         items = list(nearby(p, rows))
         s.setdefault("failed", [])
-        s["outlook"], _ = watchdesk.outlook(p, s, items, t)
+        s["outlook"], windows = watchdesk.outlook(p, s, items, t)
         s["pairs"] = watchdesk.corroboration(items[:12], p, set())
         watchdesk.update_cases(d, {}, s, items, t, 30, lambda k: None)
         s["verification"] = dict(
@@ -250,6 +250,20 @@ def sample():
             k: dict(high=False, minutes=n) for k, n in [("indoor", 90), ("room2", 72), ("room3", 35)]
         }
         s["pm_gap"] = -13
+        s["monitor_health"] = "current"
+        assessment.assess(p, s, {}, items, windows, t, lambda *_: None, lambda *_: None)
+        if windows:
+            first = windows[0]
+            s["changes"] = [
+                dict(
+                    point=first["point"],
+                    time=t - 300,
+                    kind="earlier",
+                    before=[[first["start"] + 3600, first["end"]]],
+                    after=[[first["start"], first["end"]]],
+                )
+            ]
+
         s["assessment"] = vertical(s)
         s["particles"] = {
             k: dict(
@@ -304,6 +318,13 @@ def sample():
                     [],
                     {},
                     13.9 if i % 5 == 0 else None,
+                    False,
+                    13.9 if i % 5 == 0 else None,
+                    "moderate" if i % 5 == 0 else "none",
+                    3200,
+                    1,
+                    950,
+                    26,
                 ]
                 for i in range(165, -1, -1)
             ]

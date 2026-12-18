@@ -795,6 +795,156 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "strong_support": {
+      "name": "Wind en plaaslike deeltjies dui op moontlike blootstelling",
+      "description": "Wind en plaaslike deeltjies dui op moontlike blootstelling.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "conflicting_levels": {
+      "name": "Teenstrydige winddata",
+      "description": "Teenstrydige winddata.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "several_sources": {
+      "name": "Verskeie hittewaarnemings stem met die voorspelde wind ooreen",
+      "description": "Verskeie hittewaarnemings stem met die voorspelde wind ooreen.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "lead_change": {
+      "name": "Voorste belynde waarneming verander",
+      "description": "Voorste belynde waarneming verander.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "later_window": {
+      "name": "Voorspelde belyning begin later",
+      "description": "Voorspelde belyning begin later.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "added_window": {
+      "name": "Nuwe windbelyning vir bestaande hitte",
+      "description": "Nuwe windbelyning vir bestaande hitte.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "withdrawn_window": {
+      "name": "Voorspelde windbelyning vir bestaande hitte onttrek",
+      "description": "Voorspelde windbelyning vir bestaande hitte onttrek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "low_mixing": {
+      "name": "Drie uur se lae voorspelde ventilasie",
+      "description": "Drie uur se lae voorspelde ventilasie.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "wind_shear": {
+      "name": "Oppervlakwind en hoër wind verskil",
+      "description": "Oppervlakwind en hoër wind verskil.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "night_still": {
+      "name": "Ligte wind oornag voorspel",
+      "description": "Ligte wind oornag voorspel.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_outdoor": {
+      "name": "Binne- en buitedeeltjiegrense bereik",
+      "description": "Binne- en buitedeeltjiegrense bereik.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "return_night": {
+      "name": "Nagwaarneming by ’n herhalende hittebron",
+      "description": "Nagwaarneming by ’n herhalende hittebron.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "delayed_pass": {
+      "name": "Satellietwaarneming meer as drie uur laat",
+      "description": "Satellietwaarneming meer as drie uur laat.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "coverage_drop": {
+      "name": "Minder as die helfte van die windvooruitsig beskikbaar",
+      "description": "Minder as die helfte van die windvooruitsig beskikbaar.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "storage_watch": {
+      "name": "Geskiedenis het negentig persent van kapasiteit bereik",
+      "description": "Geskiedenis het negentig persent van kapasiteit bereik.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -891,6 +1041,39 @@
       },
       "status": {
         "name": "Databronstatus"
+      },
+      "support_grade": {
+        "name": "Rookbewyse"
+      },
+      "source_count": {
+        "name": "Belynde waarnemings"
+      },
+      "next_match": {
+        "name": "Volgende ondersteunde belyning"
+      },
+      "match_minutes": {
+        "name": "Belynde minute in ses uur"
+      },
+      "ventilation": {
+        "name": "Ventilasie-aanwyser"
+      },
+      "indoor_minutes": {
+        "name": "Duur van binnenshuise styging"
+      },
+      "pm_error_trend": {
+        "name": "Buite-PM2.5-foutneiging"
+      },
+      "case_total": {
+        "name": "Ondersoeke"
+      },
+      "wind_coverage": {
+        "name": "Windvoorspellingsdekking"
+      },
+      "notify_health": {
+        "name": "Kennisgewingstatus"
+      },
+      "monitor_health": {
+        "name": "Moniteringstatus"
       }
     },
     "binary_sensor": {
@@ -1041,7 +1224,22 @@
           "sustained": "Volgehoue hoë deeltjievlakke binne",
           "clearing": "Volgehoue daling in deeltjies binne",
           "room_gap": "Kamers se deeltjievlakke verskil",
-          "unusual_time": "Herhalende hitte op ’n ongewone uur"
+          "unusual_time": "Herhalende hitte op ’n ongewone uur",
+          "strong_support": "Wind en plaaslike deeltjies dui op moontlike blootstelling",
+          "conflicting_levels": "Teenstrydige winddata",
+          "several_sources": "Verskeie hittewaarnemings stem met die voorspelde wind ooreen",
+          "lead_change": "Voorste belynde waarneming verander",
+          "later_window": "Voorspelde belyning begin later",
+          "added_window": "Nuwe windbelyning vir bestaande hitte",
+          "withdrawn_window": "Voorspelde windbelyning vir bestaande hitte onttrek",
+          "low_mixing": "Drie uur se lae voorspelde ventilasie",
+          "wind_shear": "Oppervlakwind en hoër wind verskil",
+          "night_still": "Ligte wind oornag voorspel",
+          "indoor_outdoor": "Binne- en buitedeeltjiegrense bereik",
+          "return_night": "Nagwaarneming by ’n herhalende hittebron",
+          "delayed_pass": "Satellietwaarneming meer as drie uur laat",
+          "coverage_drop": "Minder as die helfte van die windvooruitsig beskikbaar",
+          "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik"
         }
       }
     }
@@ -1103,7 +1301,22 @@
         "sustained": "Volgehoue hoë deeltjievlakke binne",
         "clearing": "Volgehoue daling in deeltjies binne",
         "room_gap": "Kamers se deeltjievlakke verskil",
-        "unusual_time": "Herhalende hitte op ’n ongewone uur"
+        "unusual_time": "Herhalende hitte op ’n ongewone uur",
+        "strong_support": "Wind en plaaslike deeltjies dui op moontlike blootstelling",
+        "conflicting_levels": "Teenstrydige winddata",
+        "several_sources": "Verskeie hittewaarnemings stem met die voorspelde wind ooreen",
+        "lead_change": "Voorste belynde waarneming verander",
+        "later_window": "Voorspelde belyning begin later",
+        "added_window": "Nuwe windbelyning vir bestaande hitte",
+        "withdrawn_window": "Voorspelde windbelyning vir bestaande hitte onttrek",
+        "low_mixing": "Drie uur se lae voorspelde ventilasie",
+        "wind_shear": "Oppervlakwind en hoër wind verskil",
+        "night_still": "Ligte wind oornag voorspel",
+        "indoor_outdoor": "Binne- en buitedeeltjiegrense bereik",
+        "return_night": "Nagwaarneming by ’n herhalende hittebron",
+        "delayed_pass": "Satellietwaarneming meer as drie uur laat",
+        "coverage_drop": "Minder as die helfte van die windvooruitsig beskikbaar",
+        "storage_watch": "Geskiedenis het negentig persent van kapasiteit bereik"
       }
     },
     "retention": {

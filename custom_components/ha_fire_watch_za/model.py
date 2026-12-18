@@ -196,6 +196,7 @@ def outlook_windows(p, valid, hours, t):
                     start=start,
                     end=end,
                     km=round(km, 1),
+                    exact=bearing,
                     bearing=round(bearing),
                     point=row[:4],
                     low=min(speed),

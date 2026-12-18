@@ -11,6 +11,21 @@ SENSORS = {
 }
 INTERVALS = {"firms": 60, "weather": 180, "air": 720}
 ADVANCED = [
+    "strong_support",
+    "conflicting_levels",
+    "several_sources",
+    "lead_change",
+    "later_window",
+    "added_window",
+    "withdrawn_window",
+    "low_mixing",
+    "wind_shear",
+    "night_still",
+    "indoor_outdoor",
+    "return_night",
+    "delayed_pass",
+    "coverage_drop",
+    "storage_watch",
     "shallow",
     "veer",
     "ventilation",

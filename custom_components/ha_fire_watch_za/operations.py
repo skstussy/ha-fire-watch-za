@@ -201,6 +201,8 @@ def evidence(p, s):
     )
     return dict(
         smoke=s.get("decision_smoke", s.get("smoke")),
+        support_grade=s.get("support_grade"),
+        aligned_sources=s.get("aligned_sources", [])[:4],
         rules={k: p[k] for k in keys if k in p},
         **{
             k: s.get(k)

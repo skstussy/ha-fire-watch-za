@@ -1,0 +1,246 @@
+"""Per-observation evidence, time-aligned revisions and quiet rule decisions."""
+
+from .const import SENSORS
+from .insights import angle, profile
+
+HOUR = 3600
+
+
+def level(hours, bearing, disagreement):
+    pairs = [profile(h, bearing) for h in hours]
+    if len(pairs) != 2 or any(not a[0][2] for a in pairs):
+        return "unknown"
+    if disagreement or any(v and v >= 5 and match is False for row in pairs for v, _, match in row[1:]):
+        return "conflict"
+    if any(all(row[i][2] for row in pairs) for i in (1, 2)):
+        return "supported"
+    return "possible"
+
+
+def aligned_sources(s, windows, t):
+    """One record per live pixel, even when it aligns several times."""
+    first = t - t % HOUR
+    found = {}
+    hours = {h["time"]: h for h in s["hours"][:6]}
+    rank = {"supported": 0, "possible": 1, "conflict": 2, "unknown": 3}
+    for w in windows:
+        for a in range(w["start"], min(first + 5 * HOUR, w["end"] - HOUR), HOUR):
+            if a not in hours or a + HOUR not in hours:
+                continue
+            quality = level(
+                [hours[a], hours[a + HOUR]],
+                w.get("exact", w["bearing"]),
+                a == first and s.get("disagreement"),
+            )
+            key = tuple(w["point"])
+            entry = found.setdefault(
+                key,
+                dict(
+                    point=w["point"], km=w["km"], bearing=w["bearing"], level=quality, start=a, slots=[]
+                ),
+            )
+            if rank[quality] < rank[entry["level"]]:
+                entry.update(level=quality, start=a)
+            if a not in entry["slots"]:
+                entry["slots"].append(a)
+    return sorted(found.values(), key=lambda x: (rank[x["level"]], x["start"], x["km"], -x["point"][0]))
+
+
+def grade(p, s, rows):
+    if (
+        set(SENSORS).intersection(s["failed"])
+        or not s["wind_complete"]
+        or (p.get("require_pm") and any(h.get("pm") is None for h in s["hours"][:6]))
+    ):
+        return "insufficient"
+    if p.get("require_local") and s.get("local") is None:
+        return "insufficient"
+    if not rows:
+        return "none"
+    if rows[0]["level"] == "conflict":
+        return "conflicting"
+    if rows[0]["level"] != "supported":
+        return "limited"
+    if (
+        (s.get("local") or 0) >= p.get("local_threshold", 35)
+        and rows[0]["start"] <= s["outlook"][0]["time"]
+        and (s.get("peak") or 0) >= p.get("threshold", 35)
+    ):
+        return "strong"
+    return "moderate"
+
+
+def revisions(state, s, live, windows, t, emit):
+    """Only compare identical sources over overlapping, covered future hours."""
+    first = t - t % HOUR
+    end = first + 24 * HOUR
+    stamps = [r[:4] for r, km, _ in live if 0 <= t - r[0] <= 21600 and 0.5 <= km <= 25][:64]
+    if (
+        s["failed"]
+        or len(s["hours"]) != 24
+        or any(h.get("wind") is None or h.get("direction") is None for h in s["hours"])
+    ):
+        return
+    frame = {str(r): [] for r in stamps}
+    for w in windows:
+        key = str(w["point"])
+        if key in frame and w["start"] + 7200 <= end:
+            frame[key].append([w["start"], min(w["end"], end)])
+    old = state.get("comparison", {})
+    changes = state.setdefault("changes", [])
+    stop = min(end, old.get("end", 0))
+
+    def clip(rows):
+        return sorted(
+            [[max(first, a), min(b, stop)] for a, b in rows if min(b, stop) - max(first, a) >= 7200]
+        )
+
+    for point in stamps:
+        key = str(point)
+        if key not in old.get("frame", {}):
+            continue
+        before, after = clip(old["frame"][key]), clip(frame[key])
+        if before == after:
+            continue
+        kind = "revised"
+        if len(before) < len(after):
+            kind = "added_window"
+        elif len(before) > len(after):
+            kind = "withdrawn_window"
+        elif before[0][0] < after[0][0]:
+            kind = "later_window"
+        elif before[0][0] > after[0][0]:
+            kind = "earlier"
+        if kind in ("added_window", "withdrawn_window", "later_window"):
+            emit(kind)
+        changes.append(dict(time=t, point=point, kind=kind, before=before, after=after))
+    state["changes"] = changes[-32:]
+    state["comparison"] = dict(end=end, frame=frame)
+
+
+def assess(p, s, state, live, windows, t, edge, emit):
+    rows = aligned_sources(s, windows, t)
+    s["aligned_sources"] = rows[:32]
+    quality = state.setdefault("quality", {})
+    if not s["failed"] and s["wind_complete"]:
+        current = {str(x["point"]): [x["level"], x["start"]] for x in rows[:32]}
+        for row in rows[:32]:
+            previous = quality.get(str(row["point"]))
+            if previous and previous[0] != row["level"] and previous[1] == row["start"]:
+                state.setdefault("changes", []).append(
+                    dict(
+                        time=t,
+                        point=row["point"],
+                        kind="support",
+                        before=[],
+                        after=[],
+                        levels=[previous[0], row["level"]],
+                    )
+                )
+        state["quality"] = current
+    s["source_count"] = (
+        len(rows) if s["wind_complete"] and not set(SENSORS).issubset(s["failed"]) else None
+    )
+    s["support_grade"] = grade(p, s, rows)
+    supported = [x for x in rows if x["level"] == "supported"]
+    distances = {tuple(r[:4]): km for r, km, _ in live}
+    s["same_km"] = min(
+        (distances[tuple(x["point"])] for x in supported if tuple(x["point"]) in distances),
+        default=None,
+    )
+    if p.get("require_local") and (s.get("local") or 0) < p.get("local_threshold", 35):
+        s["same_km"] = None
+    s["next_match"] = min((x["start"] for x in supported), default=None)
+    s["match_minutes"] = (
+        60 * len({a + i for row in rows for a in row["slots"] for i in (0, HOUR)})
+        if s["wind_complete"]
+        else None
+    )
+    run = s.get("rooms", {}).get("indoor")
+    s["indoor_minutes"] = (run["minutes"] if run["high"] else 0) if run else None
+    scores = state.get("scores", {}).get("pm", [])
+    s["pm_error_trend"] = None
+    if len(scores) >= 6:
+        diff = sum(abs(a[1]) for a in scores[-3:]) - sum(abs(a[1]) for a in scores[-6:-3])
+        s["pm_error_trend"] = "increasing" if diff > 3 else "decreasing" if diff < -3 else "steady"
+    if s["support_grade"] != "insufficient":
+        edge("strong_support", s["support_grade"] == "strong")
+        edge("conflicting_levels", any(x["level"] == "conflict" for x in rows))
+        edge("several_sources", len(rows) >= 2)
+        lead = rows[0]["point"] if rows else None
+        if lead and state.get("lead") and lead != state["lead"]:
+            emit("lead_change")
+        state["lead"] = lead
+    if not p.get("require_pm") or all(h.get("pm") is not None for h in s["hours"]):
+        revisions(state, s, live, windows, t, emit)
+    s["changes"] = state["changes"] = [
+        x for x in state.get("changes", []) if 0 <= t - x["time"] < 86400
+    ][-32:]
+    s["wind_coverage"] = round(
+        sum(h["levels"][0][0] is not None and h["levels"][0][1] is not None for h in s["outlook"])
+        * 100
+        / 48
+    )
+    edge("coverage_drop", s["wind_coverage"] < 50)
+    if s.get("indoor") is not None and s.get("local") is not None:
+        edge(
+            "indoor_outdoor",
+            s["indoor"] >= p.get("indoor_limit", 35) and s["local"] >= p.get("local_threshold", 35),
+        )
+    for h in s["outlook"]:
+        (v, a, _), *upper = h["levels"]
+        h["shear"] = max(
+            (
+                round(angle(a, b))
+                for u, b, _ in upper
+                if a is not None and b is not None and min(u or 0, v or 0) >= 5
+            ),
+            default=None,
+        )
+        h["night"] = (h["time"] // HOUR + 2) % 24 not in range(6, 18)
+    s["ventilation"] = s["outlook"][0]["ventilation"]
+    shear = s["outlook"][0]["shear"]
+    edge("wind_shear", None if shear is None else shear >= 60)
+    vent = [h["ventilation"] for h in s["outlook"][:3]]
+    edge("low_mixing", None if None in vent else max(vent) < 1000)
+    night = [h["levels"][0][0] for h in s["outlook"][:12] if h["night"]]
+    edge("night_still", any(v < 5 for v in night) if night and None not in night else None)
+    if any(h.get("fresh_night") for h in s.get("hotspots", [])):
+        emit("return_night")
+
+
+def condition(rule, s):
+    """Missing evidence cannot be used as a negative baseline."""
+    same = rule.get("same", False)
+    distance = s.get("same_km") if same else s.get("rule_distance")
+    if distance is None and (
+        set(SENSORS).intersection(s["failed"]) or (same and not s.get("wind_complete"))
+    ):
+        return None
+    if distance is None or distance > rule["km"]:
+        return False
+    checks = []
+    if rule["support"] and not same:
+        checks.append(None if s["assessment"] == "incomplete" else s["assessment"] == "supported")
+    for field, limit in (("local", rule["pm"]), ("indoor", rule.get("indoor", 0))):
+        if limit:
+            checks.append(None if s.get(field) is None else s[field] >= limit)
+    if not checks:
+        return True
+    if rule.get("join") == "any":
+        return True if True in checks else None if None in checks else False
+    return False if False in checks else None if None in checks else True
+
+
+def duration(rule, value, prev, t):
+    timer = "timer_" + rule["id"]
+    if value is not True:
+        prev.pop(timer, None)
+        return value
+    if not rule.get("hold"):
+        return True
+    start, seen = prev.get(timer, [t, t])
+    if not 0 <= t - seen <= 600:
+        start = t
+    prev[timer] = [start, t]
+    return t - start >= rule["hold"] * 60

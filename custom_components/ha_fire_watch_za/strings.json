@@ -796,6 +796,156 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "strong_support": {
+      "name": "Wind and local particles support possible exposure",
+      "description": "Wind and local particles support possible exposure.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "conflicting_levels": {
+      "name": "Conflicting wind evidence",
+      "description": "Conflicting wind evidence.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "several_sources": {
+      "name": "Several heat observations align with forecast wind",
+      "description": "Several heat observations align with forecast wind.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "lead_change": {
+      "name": "Leading aligned observation changed",
+      "description": "Leading aligned observation changed.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "later_window": {
+      "name": "Forecast alignment moved later",
+      "description": "Forecast alignment moved later.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "added_window": {
+      "name": "New forecast alignment for tracked heat",
+      "description": "New forecast alignment for tracked heat.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "withdrawn_window": {
+      "name": "Forecast alignment withdrawn for tracked heat",
+      "description": "Forecast alignment withdrawn for tracked heat.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "low_mixing": {
+      "name": "Three hours of low forecast ventilation",
+      "description": "Three hours of low forecast ventilation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "wind_shear": {
+      "name": "Surface and elevated wind directions diverge",
+      "description": "Surface and elevated wind directions diverge.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "night_still": {
+      "name": "Light winds forecast overnight",
+      "description": "Light winds forecast overnight.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_outdoor": {
+      "name": "Indoor and outdoor particle limits reached",
+      "description": "Indoor and outdoor particle limits reached.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "return_night": {
+      "name": "Night observation at a recurring heat source",
+      "description": "Night observation at a recurring heat source.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "delayed_pass": {
+      "name": "Satellite observation arrived over three hours late",
+      "description": "Satellite observation arrived over three hours late.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "coverage_drop": {
+      "name": "Less than half of the wind outlook available",
+      "description": "Less than half of the wind outlook available.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "storage_watch": {
+      "name": "History reached ninety percent of capacity",
+      "description": "History reached ninety percent of capacity.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -892,6 +1042,39 @@
       },
       "status": {
         "name": "Source health"
+      },
+      "support_grade": {
+        "name": "Smoke evidence"
+      },
+      "source_count": {
+        "name": "Aligned observations"
+      },
+      "next_match": {
+        "name": "Next supported alignment"
+      },
+      "match_minutes": {
+        "name": "Aligned minutes in six hours"
+      },
+      "ventilation": {
+        "name": "Ventilation indicator"
+      },
+      "indoor_minutes": {
+        "name": "Indoor elevation duration"
+      },
+      "pm_error_trend": {
+        "name": "Outdoor PM2.5 error trend"
+      },
+      "case_total": {
+        "name": "Investigations"
+      },
+      "wind_coverage": {
+        "name": "Wind forecast coverage"
+      },
+      "notify_health": {
+        "name": "Notification health"
+      },
+      "monitor_health": {
+        "name": "Monitoring health"
       }
     },
     "binary_sensor": {
@@ -1042,7 +1225,22 @@
           "sustained": "Sustained indoor particle elevation",
           "clearing": "Sustained indoor particle recovery",
           "room_gap": "Room particle levels differ",
-          "unusual_time": "Recurring heat at an unusual hour"
+          "unusual_time": "Recurring heat at an unusual hour",
+          "strong_support": "Wind and local particles support possible exposure",
+          "conflicting_levels": "Conflicting wind evidence",
+          "several_sources": "Several heat observations align with forecast wind",
+          "lead_change": "Leading aligned observation changed",
+          "later_window": "Forecast alignment moved later",
+          "added_window": "New forecast alignment for tracked heat",
+          "withdrawn_window": "Forecast alignment withdrawn for tracked heat",
+          "low_mixing": "Three hours of low forecast ventilation",
+          "wind_shear": "Surface and elevated wind directions diverge",
+          "night_still": "Light winds forecast overnight",
+          "indoor_outdoor": "Indoor and outdoor particle limits reached",
+          "return_night": "Night observation at a recurring heat source",
+          "delayed_pass": "Satellite observation arrived over three hours late",
+          "coverage_drop": "Less than half of the wind outlook available",
+          "storage_watch": "History reached ninety percent of capacity"
         }
       }
     }
@@ -1104,7 +1302,22 @@
         "sustained": "Sustained indoor particle elevation",
         "clearing": "Sustained indoor particle recovery",
         "room_gap": "Room particle levels differ",
-        "unusual_time": "Recurring heat at an unusual hour"
+        "unusual_time": "Recurring heat at an unusual hour",
+        "strong_support": "Wind and local particles support possible exposure",
+        "conflicting_levels": "Conflicting wind evidence",
+        "several_sources": "Several heat observations align with forecast wind",
+        "lead_change": "Leading aligned observation changed",
+        "later_window": "Forecast alignment moved later",
+        "added_window": "New forecast alignment for tracked heat",
+        "withdrawn_window": "Forecast alignment withdrawn for tracked heat",
+        "low_mixing": "Three hours of low forecast ventilation",
+        "wind_shear": "Surface and elevated wind directions diverge",
+        "night_still": "Light winds forecast overnight",
+        "indoor_outdoor": "Indoor and outdoor particle limits reached",
+        "return_night": "Night observation at a recurring heat source",
+        "delayed_pass": "Satellite observation arrived over three hours late",
+        "coverage_drop": "Less than half of the wind outlook available",
+        "storage_watch": "History reached ninety percent of capacity"
       }
     },
     "retention": {

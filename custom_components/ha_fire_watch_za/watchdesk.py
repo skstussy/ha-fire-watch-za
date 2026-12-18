@@ -5,7 +5,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import horizon
+from . import assessment, horizon
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -13,6 +13,21 @@ from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position
 
 SIGNALS = {
+    "strong_support": "Wind and local particles support possible exposure",
+    "conflicting_levels": "Conflicting wind evidence",
+    "several_sources": "Several heat observations align with forecast wind",
+    "lead_change": "Leading aligned observation changed",
+    "later_window": "Forecast alignment moved later",
+    "added_window": "New forecast alignment for tracked heat",
+    "withdrawn_window": "Forecast alignment withdrawn for tracked heat",
+    "low_mixing": "Three hours of low forecast ventilation",
+    "wind_shear": "Surface and elevated wind directions diverge",
+    "night_still": "Light winds forecast overnight",
+    "indoor_outdoor": "Indoor and outdoor particle limits reached",
+    "return_night": "Night observation at a recurring heat source",
+    "delayed_pass": "Satellite observation arrived over three hours late",
+    "coverage_drop": "Less than half of the wind outlook available",
+    "storage_watch": "History reached ninety percent of capacity",
     "shallow": "Shallow mixing layer and light wind",
     "veer": "Forecast wind varies sharply",
     "ventilation": "Ventilation indicator increased",
@@ -180,6 +195,11 @@ def recurrence(s, items, desk, fresh):
     for r, _, _ in reversed(items):
         h = by_cell.get(cell(r))
         if h:
+            if tuple(r[:4]) in fresh and (r[0] // 3600 + 2) % 24 not in range(6, 18):
+                h["fresh_night"] = True
+            if power(r) is not None:
+                h["minimum"] = min(h.get("minimum", power(r)), power(r))
+                h["maximum"] = max(h.get("maximum", power(r)), power(r))
             if tuple(r[:4]) in fresh and horizon.unusual(h, r):
                 h["unusual"] = True
             when = datetime.fromtimestamp(r[0], SAST)
@@ -361,23 +381,28 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
         else:
             case["first"] = case["passes"][0][0]
     update_cases(desk, state, s, items, t, days, emit)
+    s["case_total"] = len(desk.get("cases", {}))
+    assessment.assess(p, s, state, live, windows, t, edge, emit)
+    if any(tuple(r[:4]) in fresh and r[7] - r[0] > 10800 for r, _, _ in live if len(r) > 7):
+        emit("delayed_pass")
+    edge("storage_watch", s.get("storage_load", 0) >= 0.90)
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
     for rule in desk.get("rules", []):
-        if (
-            (rule["pm"] and s["local"] is None)
-            or (rule["support"] and s["assessment"] == "incomplete")
-            or (s["rule_distance"] is None and set(SENSORS).intersection(s["failed"]))
-        ):
+        if rule.get("disabled"):
+            prev.pop(rule["id"], None)
+            prev.pop("timer_" + rule["id"], None)
             continue
-        on = match(rule, s["rule_distance"], s["assessment"] == "supported", s["local"])
+        on = assessment.duration(rule, assessment.condition(rule, s), prev, t)
+        if on is None:
+            continue
         if on and prev.get(rule["id"]) is False and not initial:
             stamp = prev.get("sent_" + rule["id"], -DAY)
-            if t - stamp >= p["cooldown"] * 60:
+            if t - stamp >= rule.get("cooldown", p["cooldown"]) * 60:
                 s["rule_hits"].append(rule["id"])
                 prev["sent_" + rule["id"]] = t
                 events["rule_match"] = (
-                    f"Saved notification rule matched. Heat {s['rule_distance']:.1f} km. Fire unconfirmed."
+                    f"Saved notification rule matched. Heat {s['same_km' if rule.get('same') else 'rule_distance']:.1f} km. Fire unconfirmed."
                 )
         prev[rule["id"]] = on
     edge("test_due", any(v.get("due", t + 1) <= t for v in desk.get("devices", {}).values()))
@@ -413,6 +438,18 @@ def save_rule(item, p, desk):
         phone=p["phones"][index],
         repeat=checked_number(item["repeat"], 0, 55),
     )
+    if any(k in item for k in ("join", "hold", "same", "cooldown", "indoor")):
+        if item.get("join", "all") not in ("all", "any") or type(item.get("same", False)) is not bool:
+            raise ValueError
+        rule.update(
+            join=item.get("join", "all"),
+            hold=checked_number(item.get("hold", 0), 0, 180),
+            same=item.get("same", False),
+            cooldown=checked_number(item.get("cooldown", p["cooldown"]), 1, 1440),
+            indoor=checked_number(item.get("indoor", 0), 0, 500),
+        )
+        if rule["same"] and not rule["support"]:
+            raise ValueError
     rule["id"] = "rule_" + sha256(str(rule).encode()).hexdigest()[:12]
     if any(r["id"] == rule["id"] for r in desk.get("rules", [])):
         raise ValueError
@@ -465,6 +502,18 @@ def configure(item, p, desk, s, t):
         desk["mode"] = dict(name=item["name"], until=t + 3600 * checked_number(item["hours"], 1, 720))
     elif op == "rule":
         save_rule(item, p, desk)
+    elif op == "rule_enabled":
+        if type(item["enabled"]) is not bool:
+            raise ValueError
+        match_rule = next((r for r in desk["rules"] if r["id"] == item["id"]), None)
+        if not match_rule:
+            raise ValueError
+        match_rule["disabled"] = not item["enabled"]
+    elif op == "policy":
+        for field in ("bundle", "recheck"):
+            if type(item[field]) is not bool:
+                raise ValueError
+        desk["policy"] = dict(bundle=item["bundle"], recheck=item["recheck"])
     elif op == "remove_rule":
         desk["rules"] = [a for a in desk.get("rules", []) if a["id"] != item["id"]]
     elif op == "test_interval":
@@ -493,6 +542,7 @@ def public_desk(desk, p, admin):
     phones = p.get("phones", [])
     return dict(
         result,
+        policy=desk.get("policy", {}),
         devices=[desk.get("devices", {}).get(phone, {}) for phone in phones],
         exclusions=[dict(name=a["name"], until=a["until"]) for a in desk.get("exclusions", [])],
         rules=[

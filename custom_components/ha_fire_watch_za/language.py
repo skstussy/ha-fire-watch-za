@@ -1,6 +1,21 @@
 """Afrikaans translations of generated alert text. Preserve measurements and times."""
 
 TERMS = {
+    "Wind and local particles support possible exposure": "Wind en plaaslike deeltjies dui op moontlike blootstelling",
+    "Conflicting wind evidence": "Teenstrydige winddata",
+    "Several heat observations align with forecast wind": "Verskeie hittewaarnemings stem met die voorspelde wind ooreen",
+    "Leading aligned observation changed": "Voorste belynde waarneming verander",
+    "Forecast alignment moved later": "Voorspelde belyning begin later",
+    "New forecast alignment for tracked heat": "Nuwe windbelyning vir bestaande hitte",
+    "Forecast alignment withdrawn for tracked heat": "Voorspelde windbelyning vir bestaande hitte onttrek",
+    "Three hours of low forecast ventilation": "Drie uur se lae voorspelde ventilasie",
+    "Surface and elevated wind directions diverge": "Oppervlakwind en hoër wind verskil",
+    "Light winds forecast overnight": "Ligte wind oornag voorspel",
+    "Indoor and outdoor particle limits reached": "Binne- en buitedeeltjiegrense bereik",
+    "Night observation at a recurring heat source": "Nagwaarneming by ’n herhalende hittebron",
+    "Satellite observation arrived over three hours late": "Satellietwaarneming meer as drie uur laat",
+    "Less than half of the wind outlook available": "Minder as die helfte van die windvooruitsig beskikbaar",
+    "History reached ninety percent of capacity": "Geskiedenis het negentig persent van kapasiteit bereik",
     "Shallow mixing layer and light wind": "Vlak menglaag en ligte wind",
     "Forecast wind varies sharply": "Voorspelde wind wissel sterk",
     "Ventilation indicator increased": "Ventilasie-aanwyser het gestyg",

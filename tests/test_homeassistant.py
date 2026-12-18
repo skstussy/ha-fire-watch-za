@@ -71,6 +71,9 @@ async def test_install_reload_remove(tmp_path):
                 "lag",
                 "six",
                 "checked",
+                "case_total",
+                "monitor_health",
+                "notify_health",
             }
             assert len(hass.states.async_entity_ids("binary_sensor")) >= 2
             assert rt.payload()["snap"][first_id(rt)]["count"] == 0

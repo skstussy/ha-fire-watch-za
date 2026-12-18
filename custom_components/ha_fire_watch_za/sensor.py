@@ -7,6 +7,17 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 METRICS = {
+    "support_grade": ("Smoke evidence", None, "weather-hazy"),
+    "source_count": ("Aligned observations", None, "radar"),
+    "next_match": ("Next supported alignment", None, "clock-outline"),
+    "match_minutes": ("Aligned minutes in six hours", "min", "timer-outline"),
+    "ventilation": ("Ventilation indicator", "m²/s", "weather-windy"),
+    "indoor_minutes": ("Indoor elevation duration", "min", "home"),
+    "pm_error_trend": ("Outdoor PM2.5 error trend", None, "chart-line"),
+    "case_total": ("Investigations", None, "folder"),
+    "wind_coverage": ("Wind forecast coverage", "%", "cloud-check"),
+    "notify_health": ("Notification health", None, "bell"),
+    "monitor_health": ("Monitoring health", None, "heart-pulse"),
     "indoor": ("Indoor PM2.5", "µg/m³", "home"),
     "local": ("Outdoor PM2.5", "µg/m³", "weather-hazy"),
     "max_gust": ("Maximum forecast gust today", "km/h", "weather-windy"),
@@ -51,6 +62,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
             rt.options["forecast"]
             or key
             in (
+                "case_total",
+                "notify_health",
+                "monitor_health",
+                "indoor_minutes",
                 "group_count",
                 "age",
                 "lag",
@@ -68,7 +83,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
             )
         )
         and (key not in ("trend", "local") or p.get("local_pm"))
-        and (key != "indoor" or p.get("indoor_pm"))
+        and (key not in ("indoor", "indoor_minutes") or p.get("indoor_pm"))
     ]
     async_add_entities(rt.entities)
 
@@ -89,7 +104,7 @@ class Metric(SensorEntity):
             "sw_version": VERSION,
         }
         self._attr_translation_key = key
-        if key in ("checked", "next_window"):
+        if key in ("checked", "next_window", "next_match"):
             self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
         self._attr_native_unit_of_measurement = unit
@@ -106,6 +121,8 @@ class Metric(SensorEntity):
         from datetime import UTC, datetime
 
         s = self.rt.snap.get(self.place, {})
+        if self.key == "next_match":
+            return datetime.fromtimestamp(s["next_match"], UTC) if s.get("next_match") else None
         if self.key in ("next_window", "duration", "checked"):
             w = next(iter(s.get("windows", [])), {})
             if self.key == "duration":

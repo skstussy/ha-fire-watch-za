@@ -2,9 +2,11 @@
 
 import asyncio
 from bisect import bisect_right
+from hashlib import sha256
 from secrets import token_hex
-from time import time
+from time import monotonic, time
 
+from . import assessment
 from . import watchdesk as desk
 from .analytics import measurement, power
 from .const import DAY, DOMAIN, SENSORS
@@ -25,7 +27,17 @@ from .model import decisions, merge, nearby, position, quiet, snapshot
 from .operations import aggregate, assess, capture, evidence, repeated_cells, zone_input, zone_results
 from .providers import place_health, set_expiry, unavailable
 
-URGENT = {"buffer", "multilevel", "zone", "area", "property", "smoke", "window", "approaching"}
+URGENT = {
+    "strong_support",
+    "buffer",
+    "multilevel",
+    "zone",
+    "area",
+    "property",
+    "smoke",
+    "window",
+    "approaching",
+}
 
 
 def make_delta(old, new, revision):
@@ -749,6 +761,17 @@ class Watch:
             )
             snap["hotspots"] = repeated_cells(items)
             snap["integrity_gap"] = bool(self.gaps)
+            snap["storage_load"] = len(self.rows) / self.max_rows
+            last = [self.delivery.get(key, {}).get(phone) for phone in p.get("phones", [])]
+            snap["notify_health"] = (
+                "unconfigured"
+                if not last
+                else "failed"
+                if any(x and not x[1] for x in last)
+                else "untested"
+                if not all(last)
+                else "accepted"
+            )
             snap["live_points"] = [
                 r[:4] for r, _, _ in valid if t - r[0] <= 21600 and tuple(r[:4]) not in imported
             ]
@@ -812,6 +835,19 @@ class Watch:
             )
             snap["snoozed"] = self.states[key].get("snoozed", 0)
             add_particles(snap, (particles or {}).get(key, {}), self.states[key], t)
+            snap["monitor_health"] = (
+                "degraded"
+                if failed
+                or snap["missing_fields"]
+                or snap["station_missing"]
+                or any(
+                    p.get(k) and snap["particles"].get(k.removesuffix("_pm"), {}).get("value") is None
+                    for k in ("local_pm", "indoor_pm", "room2", "room3", "pm10_out", "pm10_in")
+                )
+                else "limited"
+                if self.gaps or self.truncated
+                else "current"
+            )
             initial = not self.states[key].get("ready")
             events[key] = decisions(p, snap, valid, fresh, failed, self.states[key], t, imported)
             if (
@@ -865,6 +901,12 @@ class Watch:
                         snap["particles"],
                         snap["rule_distance"],
                         bool(set(SENSORS).intersection(snap["failed"])),
+                        snap["same_km"],
+                        snap["support_grade"],
+                        snap["ventilation"],
+                        snap["source_count"],
+                        snap["outlook"][0]["height"],
+                        snap.get("pm10"),
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
@@ -914,7 +956,12 @@ class Watch:
                     and self.history
                     and (not h.get("history") or t - h.get("ok", 0) > DAY)
                 )
+                start = monotonic()
                 content = await self.client.fetch(source, list(self.places.values()), h, t, backfill)
+                h["latency"] = [
+                    *h.get("latency", []),
+                    [t, round((monotonic() - start) * 1000), content is not None],
+                ][-24:]
                 changed = True
                 self.coverage.append([t, source, content is not None and not unavailable(h, t)])
                 if content is None:
@@ -1101,6 +1148,25 @@ class Watch:
                     ),
                     None,
                 )
+                policy = self.desks[key].get("policy", {})
+                bundled = False
+                if policy.get("bundle") and "detection" in selected and case:
+                    passes = {
+                        str(
+                            (
+                                r[3],
+                                r[0] // 600,
+                                state.get("members", {}).get(
+                                    sha256(str(r).encode()).hexdigest()[:16], str(r)
+                                ),
+                            )
+                        )
+                        for r in snap.get("trigger_points", {}).get("detection", [])
+                    }
+                    seen = {k: v for k, v in state.get("bundled", {}).items() if 0 <= t - v < 21600}
+                    if passes and passes <= seen.keys() and "closer" not in items:
+                        selected.pop("detection")
+                        bundled = True
                 record = None
                 if items or snap.get("suppressed") or (pending and not quiet(p, t)):
                     record = dict(
@@ -1114,6 +1180,8 @@ class Watch:
                         attempts=[],
                         decisions=[],
                     )
+                    if bundled:
+                        record["decisions"].append([t, 0, "same_pass"])
                     self.journal.insert(0, record)
                     if selected or selected_rules:
                         record["status"] = "quiet" if quiet(p, t) else "selected"
@@ -1140,6 +1208,26 @@ class Watch:
                                 evidence_points[event] = rows + evidence_points.get(event, [])
                         record["evidence"]["trigger_points"] = evidence_points
                     snap = self.snap[key]
+                    if policy.get("recheck") and record:
+                        before = len(pending)
+                        pending = [
+                            event
+                            for event in pending
+                            if event
+                            not in {
+                                "detection",
+                                "closer",
+                                "repeat",
+                                "area",
+                                "zone",
+                                "property",
+                                "buffer",
+                            }
+                            or self.relevant(event, key, record)
+                        ]
+                        if len(pending) != before:
+                            record["decisions"].append([t, 0, "expired_heat"])
+                            record["status"] = "expired"
                     digest = summary_lines(p, snap, state, pending)
                     if pending and not (digest or selected or selected_rules) and record:
                         record["status"] = "expired"
@@ -1249,6 +1337,14 @@ class Watch:
                                     record,
                                 )
                             )
+                        if (
+                            grouped
+                            and policy.get("bundle")
+                            and "detection" in selected
+                            and case
+                            and any("detection" in topics for _, _, topics in grouped)
+                        ):
+                            record["_bundle"] = sorted(passes)[:32]
                         record["status"] = "pending" if grouped else "filtered"
             self.journal = sorted(
                 sorted(
@@ -1292,6 +1388,10 @@ class Watch:
                         for phone in p["phones"]
                     )
                     record["status"] = "accepted" if all(r[1] for r in record["attempts"]) else "failed"
+                    if sent and record["status"] == "accepted" and record.get("_bundle"):
+                        cache = self.states[p["id"]].setdefault("bundled", {})
+                        cache.update(dict.fromkeys(record["_bundle"], t))
+                        self.states[p["id"]]["bundled"] = dict(list(cache.items())[-128:])
                     self.record(
                         t,
                         p["id"],
@@ -1316,7 +1416,9 @@ class Watch:
             return any(
                 r["id"] == event
                 and (not r["support"] or p.get("smoke_enabled", True))
-                and desk.match(r, s["rule_distance"], s["assessment"] == "supported", s["local"])
+                and not r.get("disabled")
+                and assessment.condition(r, s) is True
+                and (not r.get("hold") or self.states[key].get("signal", {}).get(event) is True)
                 for r in self.desks[key].get("rules", [])
             )
         if event in ("detection", "zone", "area", "property", "repeat", "closer", "buffer"):
