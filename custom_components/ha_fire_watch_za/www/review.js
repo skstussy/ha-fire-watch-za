@@ -56,7 +56,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    rankPanel9(){
      const s=this.snap,selected=this.ranked9.find(x=>x.id===this.caseId9)||this.ranked9[0];
      return panel("Investigation review","radar",`<div class="chips9">${this.ranked9.map((r,i)=>go("rank9:"+i,"#"+(i+1)+" · "+fmt(r.km," km",1),r===selected)).join("")}</div>
-       ${selected?`<div class="tilebox9">${badge("Review score",selected.score+" / 9")}${badge("Instruments",selected.agreement)}${badge("Pixel trend",esc(selected.trend||"—"))}</div>
+       ${selected?`<div class="tilebox9">${badge("Review score",selected.score+" / 9")}${badge("Sources · 2 h",selected.agreement)}${badge("Pixel trend",esc(selected.trend||"—"))}</div>
        <p>${Object.entries(selected.reasons).filter(([,n])=>n).map(([k,n])=>esc(k)+" +"+n).join(" · ")}</p>
        ${selected.conflict?"<p>Current wind conflict</p>":""}
        <div class="toolbar">${go("locate9","Locate observation",true)}${go("review9","Replay investigation")}</div>
@@ -102,6 +102,10 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      const s=this.snap;
      return panel("Indoor and outdoor response","home",`<div class="tilebox9">${badge("Indoor / outdoor",fmt(s.air_ratio,"×",2))}${badge("Rise lag",fmt(s.air_lag," min"))}${badge("Last indoor episode",fmt(s.air_recovery," min"))}</div><p>Timing of measured threshold crossings only. Indoor sources are possible. Gaps over 30 minutes break continuity.</p>`)+super.air()
    }
+   get diagnostics8(){
+     return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
+       forecast_pairs:this.snap.verification_count,version:"0.9.0"}
+   }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
       <p>Local observations over up to seven days · latest receipt lag and median interval. This cannot predict overpasses or cloud cover.</p>
@@ -135,6 +139,8 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
       <p>${stamp(this.end)} SAST · ${this.received?"Receipt":"Acquisition"} · ${this.near.length} nearby</p>
       ${f?`<div class="tilebox9">${badge("Wind",fmt(f[1]," km/h"))}${badge("Evidence",esc(f[16]||"—"))}${badge("Priority",esc(f[22]?.priority||"—"))}</div>
       <p>PM2.5 · outdoor ${fmt(f[4]," µg/m³")} · indoor ${fmt(f[5]," µg/m³")}</p>`:"<p>Missing archived sample</p>"}
+      ${f?.[22]?.weather?`<p>${fmt(f[22].weather[0]," °C")} · ${fmt(f[22].weather[1],"% RH")} · ${fmt(f[22].weather[2]," km/h gusts")} · ${fmt(f[22].weather[3]," mm")}</p>`:""}
+      ${f?.[22]?.hours?`<details><summary>Forecast recorded at ${tm(f[0])}</summary>${f[22].hours.map(([t,l,v])=>`<p>${tm(t)} · ${esc(l)} · ${fmt(v," µg/m³")}</p>`).join("")}</details>`:""}
       <div class="traces9">${line9(past.map(x=>x?.[4]),"var(--orange)") }${line9(past.map(x=>x?.[5]),"var(--blue)")}</div>
       <small>24 h · outdoor / indoor · independent scales</small>
       ${latest?`<p>${stamp(latest.time)} · ${Object.keys(latest.events||{}).map(esc).join(" · ")}</p>`:"<p>No earlier recorded decision</p>"}
@@ -142,8 +148,13 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    redact9(){
      // Exclude exact time, names, coordinates, notes, sensor IDs and event bodies.
-     const rows=this.frames.filter(f=>f[0]<=this.end).map(f=>[Math.round((f[0]-this.end)/3600),f[1],f[2],f[3],f[4],f[5],f[14]===false?1:0]);
-     const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Fire Watch ZA · Redacted replay</title><style>body{background:#101820;color:#fff;font:18px system-ui;margin:8vw;max-width:620px}input{width:100%;accent-color:coral}pre{line-height:2;white-space:pre-wrap}</style><h2>Fire Watch ZA · Redacted replay</h2><p>Regional forecast and measured particles · no verified smoke exposure. Review sensor values before sharing.</p><input aria-label="Sample" type="range" min="0" max="${Math.max(0,rows.length-1)}" value="0"><pre></pre><small>Open-Meteo / CAMS · local sensors</small><script>const rows=${JSON.stringify(rows).replaceAll("<","\\u003c")},slider=document.querySelector('input');slider.oninput=()=>{const f=rows[+slider.value];document.querySelector('pre').textContent=f?["Hours from cursor","Wind km/h","Wind from °","Regional PM2.5","Outdoor PM2.5","Indoor PM2.5","Satellite sample available (1 = yes)"].map((k,i)=>k+"   "+(f[i]??"—")).join("\\n"):"No samples"};slider.oninput()<\/script></html>`;
+     const count=new Map();
+     for(const r of this.data.rows){
+       const t=r[this.received?7:0];if(t>this.end||polar(this.place.location,r)[0]>this.place.radius)continue;
+       const slot=Math.floor(t/3600);count.set(slot,1+(count.get(slot)||0))
+     }
+     const rows=this.frames.filter(f=>f[0]<=this.end).map(f=>[Math.floor(f[0]/3600)-Math.floor(this.end/3600),f[1],f[2],f[3],f[4],f[5],f[14]===false?1:0,count.get(Math.floor(f[0]/3600))||0]);
+     const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Fire Watch ZA · Redacted replay</title><style>body{background:#101820;color:#fff;font:18px system-ui;margin:8vw;max-width:620px}input{width:100%;accent-color:coral}pre{line-height:2;white-space:pre-wrap}</style><h2>Fire Watch ZA · Redacted replay</h2><p>Regional forecast and measured particles · no verified smoke exposure. Review sensor values before sharing.</p><input aria-label="Sample" type="range" min="0" max="${Math.max(0,rows.length-1)}" value="0"><pre></pre><small>NASA FIRMS · Open-Meteo / CAMS · local sensors</small><script>const rows=${JSON.stringify(rows).replaceAll("<","\\u003c")},slider=document.querySelector('input');slider.oninput=()=>{const f=rows[+slider.value];document.querySelector('pre').textContent=f?["Hours from cursor","Wind km/h","Wind from °","Regional PM2.5","Outdoor PM2.5","Indoor PM2.5","Satellite sample available (1 = yes)","Loaded pixels in hour (partial)"].map((k,i)=>k+"   "+(f[i]??"—")).join("\\n"):"No samples"};slider.oninput()<\/script></html>`;
      const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download="redacted-replay.html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
    }
    compareDays(){
@@ -166,7 +177,18 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    attachComparison(){
      super.attachComparison();
      const input=this.root.getElementById("split9");
-     if(input)input.oninput=()=>{this.split9=+input.value;this.drawSplit9()};
+     if(input){
+       input.oninput=()=>{this.split9=+input.value;this.drawSplit9()};
+       const surface=this.root.getElementById("swipe9");
+       const drag=e=>{
+         const rect=surface.getBoundingClientRect();
+         this.split9=Math.max(0,Math.min(100,100*(e.clientX-rect.left)/rect.width));input.value=this.split9;
+         this.drawSplit9()
+       };
+       surface.style.touchAction="pan-y";surface.style.cursor="ew-resize";
+       surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);drag(e)};
+       surface.onpointermove=e=>{if(surface.hasPointerCapture(e.pointerId))drag(e)}
+     }
      this.drawSplit9()
    }
    draw7(){super.draw7();this.drawSplit9()}
@@ -175,7 +197,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      super.paint8(options);
      const {ctx,X,Y,w,h,label}=options;
      ctx.save();
-     if(this.muni9!=null){
+     if(this.muni9!=null&&municipalities[this.muni9]){
        ctx.strokeStyle="#ffc77d";ctx.lineWidth=2;ctx.beginPath();
        for(const ring of municipalities[this.muni9][1]){
          ring.forEach(([x,y],i)=>i?ctx.lineTo(X(x),Y(y)):ctx.moveTo(X(x),Y(y)));ctx.closePath()
@@ -245,7 +267,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
      return super.change(el)
    }
    viewAction(a,b){
-     if(["tab","live","visit"].includes(a))this.only9=null;
+     if(["tab","live","visit"].includes(a)){this.only9=null;if(a==="live")this.wind9=false}
      if(!a.endsWith("9"))return super.viewAction(a,b);
      const chosen=this.ranked9.find(r=>r.id===this.caseId9)||this.ranked9[0],saved=this.saved,views=saved.views9||[];
      switch(a){
@@ -278,7 +300,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
          this.message="Observation outside loaded history";break
        }
        case "review9":{
-         const points=this.desk.cases?.[chosen.id]?.passes||[chosen.point];
+         const points=[...(this.desk.cases?.[chosen.id]?.passes||[]),chosen.point];
          this.click("tab:1");this.span=24;this.only9=new Set(points.map(key9));this.cursor=this.data.now;
          this.map.focus(chosen.point[1],chosen.point[2],10);break
        }

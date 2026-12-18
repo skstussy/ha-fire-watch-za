@@ -191,3 +191,42 @@ def test_widening_window_sends_only_missing_tail(monkeypatch):
     large = w.payload(revision=small["revision"], prefix=small["size"], window=72)
     assert large["rows"] is None and small["rows"] + large["tail"] == w.rows
     assert w.payload(revision=small["revision"] - 1, prefix=1, window=72)["rows"] == w.rows
+
+
+async def test_independent_investigation_tags(monkeypatch):
+    from test_patch71 import scheduler, tick
+
+    w = scheduler(monkeypatch, group_push=True)
+    w.desks["home"]["rules"] = []
+    w.places["home"]["alerts"] = ["case_escalation"]
+    w.rows = [ROW, [ROW[0], -30, 25.1, *ROW[3:]]]
+    baseline = w.evaluate(NOW, set(), set(), {})[0]["home"]["ranked"]
+    assert len(baseline) == 2
+
+    async def fetch(*args):
+        w.health["N20"].update(ok=NOW + 300, due=NOW + 20000)
+        return [[NOW + 60, -30, x, *ROW[3:7], NOW + 300] for x in [24.915, 25.085]]
+
+    w.client.fetch = fetch
+    w.health["N20"].update(due=NOW, history=True)
+    await tick(w, 300)
+    await tick(w, 600)
+    calls = w.hass.services.async_call.await_args_list
+    assert len(calls) == 2
+    assert {x.args[2]["data"]["tag"].split("-")[-1] for x in calls} == {v["id"] for v in baseline}
+    assert all("closer" in x.args[2]["message"] for x in calls)
+
+
+def test_simulation_retention_and_age():
+    state = {}
+    for i in range(1000):
+        a.sample(state, {}, NOW + 60 * i, True, 30)
+    assert len(state["samples9"]) == 900
+    a.sample(state, {}, NOW + 4 * 86400, True, 30)
+    assert len(state["samples9"]) == 1
+
+
+def test_missing_measurements_do_not_create_air_recovery():
+    s = dict(local=None, indoor=None)
+    r.household(s, {"air_history": {"indoor": [[NOW, 50], [NOW + 300, 12]]}}, P, NOW + 300)
+    assert s["air_recovery"] is None and s["air_ratio"] is None

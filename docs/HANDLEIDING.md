@@ -1,8 +1,44 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 0.8.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 0.9.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 0.9.0
+
+Werk die integrasie deur HACS by, herbegin Home Assistant en herlaai die paneel op elke toestel. Bestaande reëls en geskiedenis bly beskikbaar. Nuwe metings begin ná die opgradering. Die 15 nuwe sensors is aanvanklik gedeaktiveer. Kies die verlangde sensors onder die toestel se entiteite.
+
+### Eiendomsoorsig en ondersoeke
+
+Die kaart verskyn vroeër op die standaardpaneel. Onder **Werkruimtes** kan jy tot agt aansigte per eiendom in hierdie blaaier bewaar. Dit sluit posisie, lae, filters en uitleg in. Dieselfde naam vervang die vorige aansig. **Hoë kontras** verbeter leesbaarheid.
+
+Kies ’n genommerde ondersoek. Die telling rangskik onlangse satellietwaarnemings vir hersiening. Nabyheid lewer een tot drie punte, onlangse hitte een, hoë sekerheid een, verskeie bronne binne twee uur een, windondersteuning twee en gepaardgaande verhoogde buitedeeltjies een. Vyf tot ses punte gee verhoogde aandag en sewe tot nege gee voorrang. Dit is geen amptelike gevaargradering nie. Herhaalde satellietwaarnemings kan dieselfde bron verteenwoordig. Die span meet die diagonaal tussen uiterstes van beeldpuntmiddelpunte. Dit toon geen brandgrens of verspreiding nie.
+
+Vergelyk die beeldpunttelling met die vorige baan van dieselfde instrument. Die tabel toon tot 16 bane. Gereelde tydpatrone dui op moontlike herhaling. ’n Persoonlike klassifikasie bevestig nooit die oorsaak nie.
+
+### Wind en deeltjies
+
+Die rookpaneel toon oorvleuelings vir die volgende 24 uur. Twee opeenvolgende ure moet dieselfde beeldpunt op verskeie windhoogtes ondersteun. Streek-PM2.5 moet albei ure die gekose drempel bereik. Huidige windverskille bly sigbaar. Kies ’n tydperk en skuif die **Windsektor** se uur. Die sektor wys slegs rigting en hoekonsekerheid. Dit voorspel geen aankomstyd, rookafstand of brandverspreiding nie.
+
+Vergelyk die stygings binne en buite. Die buitedrempel moet eerste oorskry word en die binnedrempel binne drie uur daarna. Gapings langer as 30 minute verbreek kontinuïteit. Die verhouding vereis ’n positiewe buitelesing. Die laaste voltooide binnetydperk vereis ’n gemete daling. Ander besoedelingsbronne kan dieselfde patroon veroorsaak.
+
+Die voorspellingstabel vergelyk plaaslike PM2.5 met voorspellings van een, ses en twaalf uur vooruit. Die gemiddelde absolute fout en die verskil tussen lesing en voorspelling word volgens tyd, seisoen en windrigting gegroepeer. Drempels verander nie outomaties nie.
+
+### Terugspeel en streke
+
+Kies waarnemingstyd of ontvangs. Gebruik **Aangetekende wind** vir historiese rigtings. By die wyser verskyn beskikbare weer, deeltjies en die jongste gestoorde besluit. Ouer tydperke kan leemtes bevat. Voeg ’n nota as boekmerk by. **Speel ondersoek terug** beperk die hoofkaart tot die gekose groep. Vergelykings dek steeds die hele eiendom.
+
+Kies twee datums en sleep die verdeler in **Skuifvergelyking**. Die kaarte deel ’n middelpunt en skaal. Die geredigeerde HTML-lêer bevat relatiewe ure, weer, deeltjies en beeldpunttellings sonder name, presiese tye, koördinate of notas. Hersien dit voor jy dit deel. Hou die volledige sessie en verslae privaat.
+
+![Vergelyk twee datums](comparison.png)
+
+Kies die **Munisipale verkenner** onder provinsies. Die 213 vereenvoudigde grense verteenwoordig 2020 en is benaderd. Tellings sluit herhaalde waarnemings en moontlik onvolledige seisoene in. Die bronnepaneel toon ontvangsvertragings en mediane tussenposes. Dit voorspel nie die volgende satellietbaan nie.
+
+### Reëls en kennisgewings
+
+Kies ’n toestel en radius. Voeg ’n tweede groep vir wind en streeksdeeltjies by. Gebruik EN of OF binne en tussen groepe. Afstand en ure bly verpligtend. Dieselfde begin- en einduur geld heeldag. Die einduur word uitgesluit. Simulasie gebruik dieselfde reëllogika as die integrasie op tot 900 gestoorde evaluasies oor hoogstens 48 uur. Geen boodskappe word gestuur nie. Die demonstrasie gebruik ’n eenvoudiger uurlikse voorbeeld.
+
+Kies nuwe bewyse vir ’n ondersoek om opdaterings te ontvang wanneer hitte minstens een kilometer nader waargeneem word, windondersteuning bykom of plaaslike deeltjies die windbewyse aanvul. Groepering gebruik ’n afsonderlike etiket per ondersoek. ’n Aanvaarde diensoproep waarborg nie aflewering op die foon nie. Die 20 nuwe snellers bring die totaal op 95.
 
 ## Nuut in 0.8.1
 

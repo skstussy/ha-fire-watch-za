@@ -801,7 +801,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   attachComparison(){
     const self=this;
     this.comparisonMaps=Array.from(this.root.querySelectorAll(".mini canvas")).map((el,i)=>{
-      const view={asset:f=>self.asset(f),mapError:()=>{},config:{},layers:{radius:true},place:self.place,snap:self.snap,
+      const view={asset:f=>self.asset(f),mapError:()=>{},config:{comparison:true},layers:{radius:true},place:self.place,snap:self.snap,
         past:true,data:self.data,select:()=>{},visible:this.comparePoints[i]};
       const atlas=new Atlas(view);
       atlas.el=el;

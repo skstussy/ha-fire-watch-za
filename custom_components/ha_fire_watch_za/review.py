@@ -254,6 +254,17 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
     s["turn_max"] = max(turns) if None not in turns else None
     household(s, state, p, t)
     calibration(s, state, t, days)
+    for h in s.get("hotspots", []):
+        frequent = h.get("recent7", 0) >= 3 and h.get("prior7", 0) >= 3 and h["days"] >= 5
+        hours = h.get("hours", [])
+        clustered = bool(
+            hours
+            and sum(hours)
+            and max(sum((hours + hours)[i : i + 3]) for i in range(24)) >= 0.75 * sum(hours)
+        )
+        h["pattern"] = (
+            "regular timing" if frequent and clustered else "persistent" if frequent else "recurring"
+        )
     previous = state.get("review", {})
     s["escalations"] = []
     if available:
@@ -264,12 +275,12 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
             why = []
             if r["fresh"] and prev["km"] - r["km"] >= 1:
                 why.append("closer")
-            if r["reasons"]["wind"] and prev["wind"] == 0:
+            if p.get("smoke_enabled", True) and r["reasons"]["wind"] and prev["wind"] == 0:
                 why.append("wind")
-            if r["reasons"]["particles"] and prev["particles"] == 0:
+            if p.get("smoke_enabled", True) and r["reasons"]["particles"] and prev["particles"] == 0:
                 why.append("particles")
             if why:
-                s["escalations"].append(dict(id=r["id"], why=why))
+                s["escalations"].append(dict(id=r["id"], why=why, km=r["km"]))
                 emit("case_escalation")
             if r["fresh"] and r["count"] > prev["count"]:
                 emit("new_pass")
@@ -295,7 +306,7 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
         edge("near_rank", s["relevant_km"] is not None and s["relevant_km"] <= 5)
         edge(
             "persistent_pattern",
-            any(h.get("recent7", 0) >= 3 and h.get("prior7", 0) >= 3 for h in s.get("hotspots", [])),
+            any(h["pattern"] != "recurring" for h in s.get("hotspots", [])),
         )
     if s["wind_now"] != "unknown":
         edge("conflict_now", s["wind_now"] == "conflict")

@@ -56,6 +56,10 @@ def main():
         for _ in range(11):
             page.locator('[data-do="prev"]').click()
         shot("history")
+        page.locator("#swipe9").scroll_into_view_if_needed()
+        page.locator("section.review9").filter(has=page.locator("#swipe9")).screenshot(
+            path=ROOT / "docs" / "comparison.png"
+        )
         page.locator('[data-do="tab:3"]').click()
         shot("alerts")
         page.locator('[data-do="replay:sample"]').click()
@@ -64,6 +68,8 @@ def main():
         page.set_viewport_size({"width": 396, "height": 850})
         page.locator('[data-do="fit"]').first.click()
         shot("mobile")
+        page.evaluate("window.scrollTo(0,0)")
+        page.screenshot(path=ROOT / "docs" / "phone.png")
         print("Browser errors", errors)
         assert not errors
         if not os.getenv("FIRE_WATCH_BRAND"):

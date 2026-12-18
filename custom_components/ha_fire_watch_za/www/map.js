@@ -196,7 +196,7 @@ export class Atlas {
     if (!el?.isConnected || !this.z) return;
     const w = el.clientWidth,
       h = el.clientHeight,
-      ratio = Math.min(devicePixelRatio || 1, 2);
+      ratio = this.card.config.comparison?2:Math.min(devicePixelRatio || 1, 2);
     if (!w || !h) return;
     el.width = w * ratio;
     el.height = h * ratio;

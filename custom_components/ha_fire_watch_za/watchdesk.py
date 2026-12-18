@@ -628,7 +628,12 @@ def notify_data(namespace, p, buttons):
 def allowed_places(places, entities, fields, can_read):
     allowed = set()
     for key, p in places.items():
-        ids = [entity.entity_id for entity in entities if entity.place == key]
+        ids = [
+            entity.entity_id
+            for entity in entities
+            if entity.place == key
+            and (entity.entity_id or getattr(entity, "entity_registry_enabled_default", True))
+        ]
         if (
             ids
             and all(i and can_read(i) for i in ids)

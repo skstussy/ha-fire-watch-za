@@ -341,7 +341,10 @@ def sample():
                     950,
                     26,
                     False,
-                    dict(priority="elevated" if i % 5 == 0 else "review"),
+                    dict(
+                        priority="elevated" if i % 5 == 0 else "review",
+                        weather=[26 + i % 5, 32 + i % 7, 23 + i % 3, 0],
+                    ),
                 ]
                 for i in range(165, -1, -1)
             ]

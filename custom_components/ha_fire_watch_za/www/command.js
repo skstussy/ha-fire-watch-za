@@ -137,7 +137,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    hotspots(){
      return super.hotspots()+((this.snap.hotspots||[]).length?panel("Recurring heat patterns","radar",this.snap.hotspots.map((x,i)=>{
         const hours=x.hours||[],night=hours.reduce((s,v,j)=>s+(j<6||j>=18?v:0),0);
-        return `<div class="divider">#${i+1} · ${fmt(x.minimum,"",1)} – ${fmt(x.maximum," MW",1)} · ${night} night pixels · ${x.recent7??"—"} / ${x.prior7??"—"} this / previous week
+        return `<div class="divider">#${i+1} · ${fmt(x.minimum,"",1)} – ${fmt(x.maximum," MW",1)} · ${esc(x.pattern||"recurring")} · ${night} night pixels · ${x.recent7??"—"} / ${x.prior7??"—"} this / previous week
          <p>${x.unusual?"Unusual hour · ":""}${x.returnDays?fmt(x.returnDays," days since previous observation",1):""}</p></div>`
       }).join("")+"<p>Loaded observations only. Frequency changes can reflect satellite sampling.</p>"):"")
    }
@@ -249,7 +249,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    stop(){super.stop();cancelAnimationFrame(this.animation8)}
    schedulePlayback(){
      clearInterval(this.playTimer);cancelAnimationFrame(this.animation8);
-     const events=this.pause8?[...this.entries.map(e=>e.time),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
+     const events=this.pause8?[...this.entries.map(e=>e.time),...this.frames.filter((f,i,a)=>i&&f[16]&&f[16]!==a[i-1][16]).map(f=>f[0]),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
      const step=this.span*75, interval=700/this.speed;
      let last=performance.now();
      // Animate only the cursor between complete, overlapping observation windows.
@@ -323,7 +323,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
         }
       }
       if(opts.mix)label("Mixing height "+fmt(this.past?f?.[19]:this.forecast[this.hour6||0]?.height," m"),w/2,70);
-      if(opts.cases)for(const c of Object.values(this.desk.cases||{})){
+      if(opts.cases&&!this.only9)for(const c of Object.values(this.desk.cases||{})){
          const pass=this.casePass8(c);
          if(pass){const x=X(pass[2]),y=Y(pass[1]);circle(x,y,19,null,"#efd4ff",1);label(stamp(pass[0]),x,y+30)}
       }

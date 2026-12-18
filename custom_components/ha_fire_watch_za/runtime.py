@@ -950,6 +950,7 @@ class Watch:
                         snap.get("pm10"),
                         snap["same_unknown"],
                         dict(
+                            weather=[snap.get(k) for k in ("temperature", "humidity", "gust", "rain")],
                             priority=snap["relevance"],
                             current=snap["wind_now"],
                             case=snap["ranked"][0]["id"] if snap["ranked"] else None,
@@ -1026,6 +1027,9 @@ class Watch:
             self.coverage = [item for item in self.coverage if item[0] >= t - self.days * DAY]
             days = self.days
             self.gaps = [d for d in self.gaps if (int(d) + 1) * DAY > t - days * DAY]
+            for desk_state in self.desks.values():
+                if "exclusions" in desk_state:
+                    desk_state["exclusions"] = [x for x in desk_state["exclusions"] if x["until"] > t]
             if (
                 incoming
                 or len(self.rows) > self.max_rows
@@ -1199,8 +1203,20 @@ class Watch:
                 )
                 if "case_escalation" in items and snap["escalations"]:
                     update = snap["escalations"][0]
-                    case = update["id"]
-                    items["case_escalation"] += " · " + ", ".join(update["why"]) + ". Fire unconfirmed."
+                    case = case or update["id"]
+                    updates = [
+                        "Investigation "
+                        + v["id"][:6]
+                        + " · "
+                        + str(v["km"])
+                        + " km · "
+                        + ", ".join(v["why"])
+                        + ". Fire unconfirmed."
+                        for v in snap["escalations"]
+                    ]
+                    items["case_escalation"] += " " + " ".join(updates[:3])
+                    if len(updates) > 3:
+                        items["case_escalation"] += " +" + str(len(updates) - 3)
                     if "case_escalation" in selected:
                         selected["case_escalation"] = items["case_escalation"]
                 elif (
@@ -1319,6 +1335,22 @@ class Watch:
                                 if (mode == "all" or (mode == "urgent" and k in URGENT))
                                 and delivery_allowed(p, rule, k, t)
                             }
+                            # Separate tags prevent simultaneous updates overwriting another investigation.
+                            separate = p.get("group_push") and "case_escalation" in chosen
+                            if separate:
+                                chosen.pop("case_escalation")
+                                for v, line in zip(snap["escalations"], updates, strict=True):
+                                    messages.append(
+                                        (
+                                            dict(
+                                                p, phones=[phone], _incident=record["id"], _case=v["id"]
+                                            ),
+                                            line,
+                                            False,
+                                            record,
+                                        )
+                                    )
+                                    record["decisions"].append([t, device, "investigation_update"])
                             filtered = (
                                 digest
                                 if mode == "all"
@@ -1341,7 +1373,7 @@ class Watch:
                                     t,
                                     device,
                                     "matched"
-                                    if lines or rule_hits
+                                    if lines or rule_hits or separate
                                     else "disabled"
                                     if mode == "off"
                                     else "filtered",
@@ -1422,7 +1454,12 @@ class Watch:
                             and any("detection" in topics for _, _, topics in grouped)
                         ):
                             record["_bundle"] = sorted(passes)[:32]
-                        record["status"] = "pending" if grouped else "filtered"
+                        record["status"] = (
+                            "pending"
+                            if grouped
+                            or any(x[2] == "investigation_update" for x in record["decisions"])
+                            else "filtered"
+                        )
             self.journal = sorted(
                 sorted(
                     (a for a in self.journal if a["time"] >= t - self.days * DAY),

@@ -124,6 +124,9 @@ TERMS = {
     "Providers available": "Bronne beskikbaar",
     "Earlier hitte observation in a monitored zone": "Vroeëre hittewaarneming binne ’n sone",
     " at ": " om ",
+    "Investigation ": "Ondersoek ",
+    "closer": "nader",
+    "particles": "deeltjies",
 }
 
 

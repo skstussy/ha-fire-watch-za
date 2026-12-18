@@ -6,13 +6,28 @@
 
 Monitor satellite heat detections, compare observations across all nine provinces and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
-**v0.8.1 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
+**v0.9.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
 
-[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.8.1/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
+[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.9.0/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
 
 ![Fire Watch ZA with fictional heat detections near Cape Town](docs/command.png)
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
+
+## Fire Watch ZA v0.9.0
+
+**Command Centre 4.0** explains which heat observations warrant a closer look at this property. Select a ranked investigation to compare instruments, pixel counts, observed span and peak radiative power. Save the current view in **Workspaces** or enable **High contrast**.
+
+**Wind and particles** highlights consecutive hours when forecast wind support and elevated regional PM2.5 overlap. Review the individual wind pairs, measured indoor and outdoor changes, and forecast errors by lead time, season and direction. The wind sector is a directional illustration. No arrival time or plume extent is calculated.
+
+**Historical Playback 5.0** links recorded conditions to the cursor, lets you isolate an investigation and compares two dates with a draggable divider. A redacted, offline replay is available separately from the private session export.
+
+![Swipe comparison of two sample dates](docs/comparison.png)
+
+- Explore all nine provinces and [213 approximate municipal areas](docs/SOURCES.md#municipal-reference-layer-and-provider-review-for-v090) using a bundled 2020 reference map.
+- Combine two condition groups, select hours in SAST and simulate a rule on retained evaluations. Investigation updates can use separate notification threads on supported devices.
+- Choose from 95 visual triggers and 15 new optional sensors. Existing alert selections carry over.
+- Check [provider limitations](docs/SOURCES.md) and [upgrade instructions](docs/MANUAL.md#using-v090). No extra provider requests or new keys are required.
 
 ## Reliability in v0.8.1
 
@@ -31,7 +46,7 @@ The six-hour check now requires the correct forecast timestamps. Current wind co
 - **Dashboard** supports drag-and-drop sections, saved layout files and wall rotation by property. Try the new Smoke evidence, Exposure timeline, Aligned observations and Recovery centre cards.
 - **Recovery centre** reviews request times, publication age, missing data, storage estimates and delivery failures. Download a redacted summary for troubleshooting.
 
-[Start with the manual](docs/MANUAL.md#using-v081) · [Afrikaans](docs/HANDLEIDING.md#nuut-in-080) · [Source checks](docs/SOURCES.md) · [Full dashboard](docs/dashboard.png)
+[Start with the manual](docs/MANUAL.md#using-v090) · [Afrikaans](docs/HANDLEIDING.md#nuut-in-080) · [Source checks](docs/SOURCES.md) · [Full dashboard](docs/dashboard.png)
 
 Update via HACS or the manual ZIP, restart Home Assistant and refresh your dashboard clients. Existing rules retain their settings. Extra alert categories and consolidation are opt-in. The 500,000-row benchmark tests processing capacity. It does not raise retention limits.
 
@@ -65,7 +80,7 @@ Sensor changes reset the affected particle history. New satellite pairs take pri
 - **Six compact cards** bring the total to 13. Build a small wall dashboard or use the full command centre. Choose reduced motion, alternative colours and named map presets.
 - **50 automation triggers**, location-aware access, geographic indexing, configurable storage limits, seven property profiles and printable household plans are included.
 
-[Read the v0.8.1 manual](docs/MANUAL.md#using-v081) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.8.1/SHA256SUMS.txt)
+[Read the v0.9.0 manual](docs/MANUAL.md#using-v090) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.9.0/SHA256SUMS.txt)
 
 ![Recurring heat and multi-satellite investigations using fictional observations](docs/activity.png)
 
@@ -83,7 +98,7 @@ Recovery imports stay out of live smoke decisions across refreshes and restarts.
 
 ![Observation calendar with synthetic samples](docs/analytics.png)
 
-**Build your own dashboard.** Choose the full view or 20 standalone cards. Place controls include switches, numbers, selectors, buttons and an event entity. Configure phone policies, optional shared acknowledgement, backup reminders and evening summaries. There are now 75 visual triggers.
+**Build your own dashboard.** Choose the full view or 20 standalone cards. Place controls include switches, numbers, selectors, buttons and an event entity. Configure phone policies, optional shared acknowledgement, backup reminders and evening summaries. There are now 95 visual triggers.
 
 **Prepare offline.** Save a household checklist on this browser, print a contact sheet and run a fictional drill. Sources shows provider response times and a separate last complete check. Historical evidence remains subject to retention and gaps.
 
@@ -140,7 +155,7 @@ All screenshots and the offline preview use fictional conditions. The preview di
 
 ## Install
 
-1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v0.8.1 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.8.1/ha-fire-watch-za-0.8.1.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
+1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v0.9.0 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v0.9.0/ha-fire-watch-za-0.9.0.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Fire Watch ZA**.
 3. Choose a pin, radius and optional alert settings. Enable Open-Meteo to use the weather, regional PM2.5 and smoke features.
 4. Refresh the frontend. Edit the dashboard and add the **Fire Watch ZA** card. Try a full-width section. Use the visual editor to choose the default location, layers, appearance and playback range.

@@ -59,7 +59,20 @@ async def test_install_reload_remove(tmp_path):
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.state == ConfigEntryState.LOADED
             rt = entry.runtime_data
-            assert {entity.key for entity in rt.entities} == {
+            optional = {
+                entity.key for entity in rt.entities if not entity.entity_registry_enabled_default
+            }
+            assert optional == {
+                "growth_rate",
+                "history_percent",
+                "relevant_km",
+                "relevant_count",
+                "pixel_change",
+                "instrument_count",
+                "latest_delay",
+                "relevance",
+            }
+            assert {entity.key for entity in rt.entities if entity.entity_registry_enabled_default} == {
                 "count",
                 "distance",
                 "bearing",
