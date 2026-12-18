@@ -112,7 +112,9 @@ def assess(p, s, state, t, days, edge, emit):
             s["rooms"][k] = streak
             if k == "indoor" and streak["minutes"] >= 60:
                 last = state.get("indoor_run")
-                if last and last[0] != streak["high"] and t - last[1] <= 7200:
+                if last and (t - last[1] > 7200 or t - last[1] > streak["minutes"] * 60 + 1800):
+                    last = None
+                if last and last[0] != streak["high"]:
                     emit("sustained" if streak["high"] else "clearing")
                 elif streak["high"] and not last:
                     emit("sustained")

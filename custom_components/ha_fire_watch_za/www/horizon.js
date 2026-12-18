@@ -238,6 +238,11 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
      }
      if(a==="restore7"){
        this.stop7();const v=this.saved.comparisons[+b];
+       const allowed=new Set(Array.from({length:this.retention+1},(_,i)=>date(this.data.now-i*86400).slice(0,10)));
+       if(!v.dates.every(d=>allowed.has(d))){
+         this.message=this.isAf?"Gestoorde datums is nie meer beskikbaar nie":"Saved comparison unavailable · dates outside retention";
+         this.render();return true
+       }
        [this.date0,this.date1]=v.dates;this.received=v.received;this.sync=false;this.minutes7=v.minutes
      }
      this.render();return true

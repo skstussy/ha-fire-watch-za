@@ -651,3 +651,22 @@ def test_cross_property_wind_sampling(browser):
     }""")
     assert "West garden" not in page.locator(".route7").inner_text()
     page.close()
+
+
+def test_expired_comparison_keeps_current_dates(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    result = page.evaluate("""()=>{
+      const c=document.querySelector('fire-watch-za');
+      c.click('tab:1');
+      c.date0=c.root.querySelector('#date0').options[18].value;
+      c.date1=c.root.querySelector('#date1').options[15].value;
+      c.render();c.click('saveCompare7');
+      c.data.days=7;c.message='';c.date0=null;c.date1=null;c.render();
+      const before=c.comparisonData.map(x=>x.date);
+      c.click('restore7:0');
+      return {before,after:c.comparisonData.map(x=>x.date),warning:c.message};
+    }""")
+    assert result["before"] == result["after"]
+    assert "unavailable" in result["warning"]
+    page.close()

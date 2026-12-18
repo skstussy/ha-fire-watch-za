@@ -530,11 +530,11 @@ class Watch:
         if op not in ("note", "device", "bookmark", "ack"):
             await self.tick()
 
-    def buttons(self, key, now, phone=None, remind=False, incident=None):
+    def buttons(self, key, now, phone=None, remind=False, incident=None, interval=None):
         token = token_hex(16)
         self.actions = {k: a for k, a in self.actions.items() if a[1] > now}
         p = self.places[key]
-        delay = p.get("remind", 0) if remind else 0
+        delay = (p.get("remind", 0) if interval is None else interval) if remind else 0
         self.actions[token] = [
             key,
             now + p.get("expiry", 60) * 60,
@@ -624,7 +624,7 @@ class Watch:
         now = int(time())
         outcomes = self.delivery.setdefault(key, {})
         for phone in p.get("phones", []):
-            buttons = self.buttons(key, now, phone, remind, p.get("_incident"))
+            buttons = self.buttons(key, now, phone, remind, p.get("_incident"), p.get("remind"))
             token = buttons[1]["action"].split("_", 2)[2]
             if remind and "_topics" in p:
                 self.actions[token].append(p["_topics"])
@@ -939,7 +939,7 @@ class Watch:
                 self.rows, new, limited = await self.hass.async_add_executor_job(
                     merge, self.rows, incoming, t, days, self.max_rows
                 )
-                self.truncated = limited or (self.truncated and len(self.rows) >= 75000)
+                self.truncated = limited or (self.truncated and len(self.rows) >= self.max_rows)
                 if len(self.rows) > self.max_rows:
                     self.rows = self.rows[: self.max_rows]
                     self.truncated = True
@@ -1085,7 +1085,7 @@ class Watch:
                     r
                     for r in self.desks[key].get("rules", [])
                     if r["id"] in snap["rule_hits"]
-                    or (r["id"] in pending and self.relevant(r["id"], key))
+                    or (not quiet(p, t) and r["id"] in pending and self.relevant(r["id"], key))
                 ]
                 point = snap.get("point") or (
                     (snap.get("decision_smoke") or {}).get("row") if set(items) & SMOKE else None
@@ -1124,9 +1124,21 @@ class Watch:
                     continue
                 if quiet(p, t):
                     if selected or selected_rules:
+                        saved_points = state.setdefault("pending_points", {})
+                        for event in selected:
+                            points = snap.get("trigger_points", {}).get(event, [])
+                            if points:
+                                saved_points[event] = (saved_points.get(event, []) + points)[-256:]
                         state["pending"] = sorted(set(selected) | set(pending) | set(snap["rule_hits"]))
                 else:
                     pending = state.pop("pending", [])
+                    points = state.pop("pending_points", {})
+                    if record and pending:
+                        evidence_points = dict(record["evidence"].get("trigger_points") or {})
+                        for event, rows in points.items():
+                            if event in pending:
+                                evidence_points[event] = rows + evidence_points.get(event, [])
+                        record["evidence"]["trigger_points"] = evidence_points
                     snap = self.snap[key]
                     digest = summary_lines(p, snap, state, pending)
                     if pending and not (digest or selected or selected_rules) and record:
