@@ -9,6 +9,7 @@ from .analytics import measurement, power
 from .const import DAY, DOMAIN, SENSORS
 from .insights import (
     MESSAGES,
+    SMOKE,
     add_particles,
     briefing,
     checked_number,
@@ -17,7 +18,7 @@ from .insights import (
     particle_readings,
     validate_rule,
 )
-from .intelligence import validate_boundary
+from .intelligence import boundary_distance, validate_boundary
 from .language import translate
 from .model import decisions, merge, nearby, position, quiet, snapshot
 from .operations import aggregate, assess, capture, evidence, repeated_cells, zone_input, zone_results
@@ -45,7 +46,12 @@ def make_delta(old, new, revision):
 def summary_lines(p, snap, state, pending):
     """Recheck each category after quiet hours, keeping device filters independent."""
     lines = []
-    if set(pending) & {"smoke", "shift", "window", "approaching", "alignment"} and snap["smoke"]:
+    pending = set(pending)
+    if not p.get("smoke_enabled", True):
+        pending -= SMOKE | {"aloft"}
+    if pending & {"smoke", "shift", "window", "approaching"} and snap.get(
+        "decision_smoke", snap.get("smoke")
+    ):
         lines.append("Possible smoke")
     if "particles" in pending and (snap["peak"] or 0) >= p["threshold"]:
         lines.append("Elevated regional particles")
@@ -65,7 +71,63 @@ def summary_lines(p, snap, state, pending):
         lines.append("Earlier heat observation in a monitored zone")
     if "station_lost" in pending and snap["station_missing"]:
         lines.append("Weather station reading unavailable.")
-    return lines
+    for event in sorted(pending):
+        if event in TRANSIENT:
+            lines.append("Earlier · " + TRANSIENT[event])
+        elif event in EXTRA_DIGEST and active(event, p, snap):
+            lines.append(EXTRA_DIGEST[event])
+    return list(dict.fromkeys(lines))
+
+
+TRANSIENT = {
+    k: MESSAGES[k] for k in ("pass_seen", "power_jump", "returned", "multiple", "aloft", "buffer")
+}
+EXTRA_DIGEST = {
+    **MESSAGES,
+    "alignment": "Local wind aligns with recent heat. Exposure unverified.",
+    "divergence": "Local and forecast winds disagree.",
+    "rising": "Outdoor PM2.5 rising rapidly.",
+}
+
+
+def active(event, p, s):
+    """A missing or one-time signal must never keep a reminder alive."""
+    smoke = s.get("decision_smoke", s.get("smoke"))
+    failed = s.get("failed")
+    degraded = bool(failed or s.get("missing_fields") or s.get("station_missing"))
+    particles = s.get("particles", {})
+    if event in SMOKE | {"aloft"} and not p.get("smoke_enabled", True):
+        return False
+    if event in ("smoke", "window", "shift", "approaching"):
+        return bool(smoke)
+    if event in ("multilevel", "stronger"):
+        return bool(smoke and s.get("assessment") == "supported")
+    if event in ("local", "indoor", "particles", "coarse"):
+        val, limit, default = {
+            "local": (s.get("local"), "local_threshold", 35),
+            "indoor": (s.get("indoor"), "indoor_limit", 35),
+            "particles": (s.get("peak"), "threshold", 35),
+            "coarse": (particles.get("pm10_out", {}).get("value"), "pm10_limit", 50),
+        }[event]
+        return val is not None and val >= p.get(limit, default)
+    if event in ("rising", "indoor_rise"):
+        delta = particles.get("indoor" if event == "indoor_rise" else "local", {}).get("delta")
+        return delta is not None and delta >= 10
+    return bool(
+        {
+            "ended": s.get("assessment") == "none" and s.get("wind_complete") and not failed,
+            "stale": failed,
+            "degraded": degraded,
+            "restored": not failed,
+            "recovered": not degraded,
+            "integrity": s.get("integrity_gap"),
+            "station_lost": s.get("station_missing"),
+            "dry_period": (s.get("dry_span") or 0) >= p.get("dry_limit", 7),
+            "alignment": s.get("observed_alignment"),
+            "divergence": s.get("disagreement"),
+            "weather_watch": s.get("fire_weather"),
+        }.get(event)
+    )
 
 
 def compact_frames(frames):
@@ -165,6 +227,7 @@ class Watch:
         self.history = self.options["history"]
         self.days = int(self.options.get("days", 7)) if self.history else 1
         self.rows = data.get("rows", [])
+        self.imports = data.get("imports", [])
         self.archive = {
             k: list(restore_frames(data.get("archive", {}).get(k, [])))
             if data.get("points", {}).get(k) == p["location"]
@@ -235,6 +298,7 @@ class Watch:
         await self.store.async_save(
             dict(
                 rows=self.rows,
+                imports=self.imports,
                 areas=self.areas,
                 summary=self.summary,
                 journal=self.journal,
@@ -542,6 +606,10 @@ class Watch:
 
     def evaluate(self, t, fresh, imported, readings, indoor=None, stations=None, particles=None):
         """Run spatial work off the event loop using captured sensor readings."""
+        # An observation imported during recovery stays historical until it ages
+        # out of the six-hour decision window, even across reloads.
+        imported = set(imported) | {tuple(r) for r in self.imports if 0 <= t - r[0] <= 21600}
+        self.imports = [list(r) for r in sorted(imported)]
         results = {}
         hits = []
         events = {}
@@ -565,11 +633,37 @@ class Watch:
                 nearby_items=items,
             )
             snap["hotspots"] = repeated_cells(items)
+            snap["integrity_gap"] = bool(self.gaps)
+            snap["live_points"] = [
+                r[:4] for r, _, _ in valid if t - r[0] <= 21600 and tuple(r[:4]) not in imported
+            ]
             if self.options.get("statistics") and self.history:
                 self.summary[key] = aggregate(
                     items, self.summary[key], t, 365 if self.options.get("annual") else 90
                 )
             snap["areas"] = zone_results(self.areas.get(key, []), valid, fresh, t)
+            points = {}
+            for r, dist, _ in valid:
+                if tuple(r[:4]) not in fresh or t - r[0] > 21600:
+                    continue
+
+                def record_hit(event, point=r[:4], hits_by_event=points):
+                    hits_by_event.setdefault(event, []).append(point)
+
+                record_hit("detection")
+                if any(dist <= band for band in snap["zone_hits"]):
+                    record_hit("zone")
+                if snap["boundary"] and not boundary_distance((r[2], r[1]), snap["boundary"]):
+                    record_hit("property")
+                for area in snap["areas"]:
+                    if not area["hit"]:
+                        continue
+                    distance = boundary_distance((r[2], r[1]), area["ring"])
+                    if distance <= area["margin"]:
+                        record_hit("area")
+                        if distance > 0:
+                            record_hit("buffer")
+            snap["trigger_points"] = points
             assess(
                 snap,
                 (stations or {}).get(key, {}),
@@ -773,22 +867,19 @@ class Watch:
                         and (
                             not ref
                             or (
-                                (
-                                    entry
-                                    and any(
-                                        self.relevant(k, key) and delivery_allowed(p, rule, k, t)
-                                        for k in (action[6] if len(action) > 6 else entry["events"])
-                                        if k != "briefing"
-                                        and (
-                                            (
-                                                self.preferences.get(key, {}).get(phone) != "urgent"
-                                                and p.get("profile") != "zones_smoke"
-                                            )
-                                            or k in URGENT
+                                entry
+                                and any(
+                                    self.relevant(k, key, entry) and delivery_allowed(p, rule, k, t)
+                                    for k in (action[6] if len(action) > 6 else entry["events"])
+                                    if k != "briefing"
+                                    and (
+                                        (
+                                            self.preferences.get(key, {}).get(phone) != "urgent"
+                                            and p.get("profile") != "zones_smoke"
                                         )
+                                        or k in URGENT
                                     )
                                 )
-                                or (len(action) < 7 and entry and entry.get("digest"))
                             )
                         )
                         and not quiet(p, t)
@@ -962,24 +1053,20 @@ class Watch:
             if messages or reminders:
                 await self.save()
 
-    def relevant(self, event, key):
-        s = self.snap[key]
-        if event in ("smoke", "window", "shift", "approaching", "multilevel", "stronger"):
-            return bool(
-                s.get("decision_smoke", s["smoke"]) and self.places[key].get("smoke_enabled", True)
-            )
-        if event in ("stale", "degraded", "station_lost"):
-            return bool(s["failed"] or s["missing_fields"] or s["station_missing"])
-        if event in ("detection", "zone", "area", "property", "buffer", "repeat", "closer"):
-            return bool(s["six"])
-        if event in ("indoor", "local", "particles"):
-            field, threshold = {
-                "indoor": ("indoor", "indoor_limit"),
-                "local": ("local", "local_threshold"),
-                "particles": ("peak", "threshold"),
-            }[event]
-            return (s.get(field) or 0) >= self.places[key].get(threshold, 35)
-        return True
+    def relevant(self, event, key, entry=None):
+        s, p = self.snap[key], self.places[key]
+        original = (entry or {}).get("evidence", {})
+        if event in ("detection", "zone", "area", "property", "repeat", "closer", "buffer"):
+            keys = original.get("trigger_points", {}).get(event, [])
+            return any(r in s.get("live_points", []) for r in keys)
+        if event in SMOKE - {"alignment", "ended", "aloft"}:
+            old = original.get("smoke")
+            now = s.get("decision_smoke")
+            if old and (not now or old["row"][:4] != now["row"][:4]):
+                return False
+        if event in {"recovered", "restored", "ended"}:
+            return False
+        return active(event, p, s)
 
     def device_rules(self, key, p):
         phones = p.get("phones", [])

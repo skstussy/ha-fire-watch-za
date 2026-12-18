@@ -205,21 +205,28 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     const m = this.root.querySelector("#maperror");
     if (m) m.textContent = src.includes("effis") ? "GWIS layer unavailable" : "Map detail unavailable";
   }
-  async read(action = "read", row) {
+  async read(action = "read", row, context) {
     if (!this._hass || this.data?.demo) return;
-    if(this.pending){if(action==="read")this.again=true;return}
+    if(action!=="read"&&!context)context={place:this.data&&this.place.id,revision:this.data?.revision};
+    if(this.pending){
+      if(action==="read"){this.again=true;return}
+      this.actionsWaiting??=[];
+      const status=this.root.querySelector(".pending-action");
+      if(status)status.textContent=this.isAf?"Wag vir opdatering…":"Action queued…";
+      return new Promise(done=>this.actionsWaiting.push({action,row:structuredClone(row),context,done}))
+    }
     if(action==="read" && (this.drawing||this.tab===11||this.root.activeElement?.matches("input:not([type=range]),textarea")))return;
     this.pending = true;
     try {
       const windowHours=this.tab===1||this.tab===7||this.tab===13||this.past
         ?this.retention*24:Math.max(24,Math.min(2160,Math.ceil(this.span)));
       const cmd = { type: "ha_fire_watch_za/dashboard", action,window:windowHours };
-      if (this.data)cmd.place=this.place.id;
+      if (this.data)cmd.place=context?.place??this.place.id;
       if(action==="boundary") cmd.boundary=row;
       else if(typeof row==="object"&&row)cmd.item=row;
       else if (row != null) cmd.row = row;
       else if (action === "read" && this.data && (!this.data.window||this.data.window===Math.min(this.retention*24,windowHours))) cmd.revision = this.data.revision;
-      if (action === "mute") cmd.revision = this.data.revision;
+      if (action === "mute") cmd.revision = context.revision;
       const d = await shareRead(this._hass,cmd);
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
       if (!d.rows) d.rows = d.size==null?this.data.rows:this.data.rows.slice(0,d.size);
@@ -249,7 +256,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
           clear: "Mutes cleared",
           test: "Test sent",
           refresh: "Refresh checked against provider limits",
-        }[action];
+        }[action]??(this.isAf?"Opgedateer":"Action completed");
     } catch (e) {
       this.stop();
       if(action==="read")this.offline=true;
@@ -259,7 +266,9 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
           : e.message || "Action unavailable";
     } finally {
       this.pending = false;
-      if(this.again){this.again=false;queueMicrotask(()=>this.read())}
+      const next=this.actionsWaiting?.shift();
+      if(next)this.read(next.action,next.row,next.context).then(next.done,next.done);
+      else if(this.again){this.again=false;queueMicrotask(()=>this.read())}
     }
     if (!this.playing || this.error) this.render();
     if (this.data && !Object.keys(this.data.snap).length && this.isConnected) {
@@ -1206,7 +1215,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
    <select id="mode" class="hide-sm" aria-label="Layout">${["command","mobile","wall"].map((v,i)=>`<option value="${v}" ${this.layout===v?"selected":""}>${["Command Centre","Mobile Watch","Wall Display"][i]}</option>`).join("")}</select><div class="location">${ico("pin", 16)}<select id="place" aria-label="Monitoring location">${d.places.map((p) => `<option value="${esc(p.id)}" ${this.place.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></header>
    <nav>${[0,8,7,1,9,12,6,13,10,2,3,4,5,11].map(i=>btn("tab:"+i,tabs[i][1],tabs[i][0],i===this.tab?"active":"",tabs[i][0])).join("")}</nav>
    ${notes.length ? `<div role="status" class="banner">${notes.map(esc).join(" · ")}</div>` : ""}
-   <main class="content">${this.widget?this.moduleContent():`${this.tab===0&&!this.past?(this.minimal||this.config.compact?"":this.overview5())+this.headlines()+(this.minimal?"":this.briefing())+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
+   <div class="pending-action" role="status" aria-live="polite"></div><main class="content">${this.widget?this.moduleContent():`${this.tab===0&&!this.past?(this.minimal||this.config.compact?"":this.overview5())+this.headlines()+(this.minimal?"":this.briefing())+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
    <footer><span>Heat detections are unconfirmed. Missing observations never mean a fire is out.</span><span class="footlinks">${link("https://firms.modaps.eosdis.nasa.gov/", "NASA FIRMS")}${link("https://open-meteo.com/", "Open-Meteo · CAMS")}</span></footer></div>`;
     const canvas = this.root.querySelector("canvas");
     if (canvas) this.map.attach(canvas);if(this.past)this.attachComparison();

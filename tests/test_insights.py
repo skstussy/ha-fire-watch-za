@@ -366,3 +366,98 @@ def test_mtg_directory_excludes_duplicates_and_wrong_dates():
     assert listing(body, date) == dict(day="2026-12-16", advertised=2, expected=144, enabled=False)
     with pytest.raises(ValueError):
         listing(b"Sign in", date)
+
+
+async def test_recovery_exclusion_survives_ticks_and_restart():
+    w = make_watch(None)
+    for h in w.health.values():
+        h.update(ok=NOW, due=NOW + 20000, valid_until=NOW + 20000)
+    w.forecasts = {
+        "weather": {
+            "home": [
+                dict(
+                    x,
+                    wind80=10,
+                    dir80=270,
+                    wind180=11,
+                    dir180=270,
+                    temperature=22,
+                    humidity=50,
+                    gust=12,
+                    rain=0,
+                )
+                for x in hours()
+            ]
+        },
+        "air": {"home": hours(pm=10)},
+    }
+    w.evaluate(NOW, set(), set(), {})
+    w.rows = [ROW]
+    for n in range(1, 5):
+        snaps, events = w.evaluate(NOW + n * 300, set(), {tuple(ROW[:4])} if n == 1 else set(), {})
+        assert not ({"smoke", "multilevel", "stronger", "alignment", "window"} & events["home"].keys())
+        assert not snaps["home"]["decision_smoke"]
+        if n == 2:
+            await w.save()
+            w = make_watch(None, w.store.async_save.call_args.args[0])
+    live = [NOW + 600, -30, 24.88, *ROW[3:]]
+    w.rows.insert(0, live)
+    snaps, events = w.evaluate(NOW + 1500, {tuple(live[:4])}, set(), {})
+    assert snaps["home"]["decision_smoke"]["row"] == live
+    assert "smoke" in events["home"] and "multilevel" in events["home"]
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "coarse",
+        "dry_period",
+        "degraded",
+        "integrity",
+        "multilevel",
+        "stronger",
+        "indoor_rise",
+        "divergence",
+        "alignment",
+        "rising",
+        "station_lost",
+        "weather_watch",
+        "local",
+        "indoor",
+        "particles",
+    ],
+)
+def test_recheck_digest_and_reminder(kind):
+    from custom_components.ha_fire_watch_za.runtime import summary_lines
+
+    w = make_watch(None)
+    s = dict(
+        particles={"pm10_out": {"value": 99}, "local": {"delta": 25}, "indoor": {"delta": 25}},
+        peak=100,
+        local=100,
+        indoor=100,
+        assessment="supported",
+        smoke={"row": ROW},
+        decision_smoke={"row": ROW},
+        dry_span=10,
+        integrity_gap=True,
+        station_missing=["wind"],
+        disagreement=True,
+        observed_alignment=True,
+        fire_weather=True,
+    )
+    w.snap = {"home": s}
+    assert summary_lines(P, s, {}, [kind])
+    assert w.relevant(kind, "home")
+    w.snap["home"] = {}
+    assert not w.relevant(kind, "home")
+
+
+@pytest.mark.parametrize("event", ["pass_seen", "returned", "power_jump", "multiple", "aloft"])
+def test_one_time_digest_does_not_repeat(event):
+    from custom_components.ha_fire_watch_za.runtime import summary_lines
+
+    w = make_watch(None)
+    w.snap = {"home": {}}
+    assert summary_lines(P, {}, {}, [event])[0].startswith("Earlier")
+    assert not w.relevant(event, "home")

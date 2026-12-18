@@ -390,12 +390,17 @@ def decisions(p, snap, valid, fresh, failed, state, t, imported=()):
             )
         if "high" not in state or "particles" in events or peak < 0.9 * p["threshold"]:
             state["high"] = above
+    excluded = {tuple(row) for row in state.get("archive_points", []) if 0 <= t - row[0] <= 21600}
+    imported = set(imported) | excluded
+    state["archive_points"] = [r[:4] for r, _, _ in valid if tuple(r[:4]) in imported]
     smoke = snap["smoke"]
     if smoke and tuple(smoke["row"][:4]) in imported:
         # A nearer archive row must not mask a simultaneous live match.
         live = [item for item in valid if tuple(item[0][:4]) not in imported]
         smoke = alignment(p, live, snap["hours"][:6], t)
     snap["decision_smoke"] = smoke
+    if snap["possible"] and not smoke:
+        snap["possible"] = None if failed or not snap["wind_complete"] else False
     if smoke and state.get("smoke") is False and ready("smoke"):
         events["smoke"] = (
             f"Possible smoke · heat {smoke['km']} km {compass(smoke['bearing'])} at {clock(smoke['row'][0])} SAST. "

@@ -69,7 +69,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
   }
   health5(){
    const d=this.data, last=d.last_good?.[this.place.id];
-   return `<section class="card pad">${title("System health","health",warn("v0.5.0"))}
+   return `<section class="card pad">${title("System health","health",warn("v0.5.1"))}
     <div class="metric5">${metric("Stored rows",(d.total??d.rows.length).toLocaleString())}${metric("Disk · daily files",fmt((d.storage_bytes||0)/1048576,"",2),"MiB")}${metric("Integrity gaps",d.gaps?.length||0)}${metric("Decisions",this.entries.length)}</div>
     ${Object.entries(d.health).map(([k,h])=>{
        const a=d.coverage.filter(r=>r[1]===k);

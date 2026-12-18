@@ -447,3 +447,25 @@ def test_disconnected_status_and_reconnect(browser):
         return !card.offline&&!card.error&&!card.root.querySelector('header').textContent.includes('Offline')
     }""")
     page.close()
+
+
+def test_actions_wait_for_refresh_and_keep_place(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    assert page.evaluate("""async()=>{
+        const c=document.querySelector('fire-watch-za');
+        c.data={...c.data,demo:false};const place=c.place.id;
+        const calls=[];let release;
+        c._hass={connection:{},callWS:async cmd=>{
+            calls.push([cmd.action,cmd.place]);
+            if(cmd.action==='read')await new Promise(r=>release=r);
+            return {...c.data};
+        }};
+        const read=c.read(),ack=c.read('ack',{id:'x'}),test=c.read('test');
+        c.idPlace=c.data.places[1].id;
+        if(calls.length!==1)return false;
+        release();await Promise.all([read,ack,test]);
+        return calls.map(a=>a[0]).join()==='read,ack,test'&&calls.every(a=>a[1]===place)&&c.message==='Test sent'
+    }""")
+    page.close()

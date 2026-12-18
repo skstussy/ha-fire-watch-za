@@ -9,7 +9,17 @@ from .intelligence import boundary_distance, schedule
 from .model import SAST, clock, quiet
 
 LEVELS = (("wind", "direction"), ("wind80", "dir80"), ("wind180", "dir180"))
-SMOKE = {"smoke", "shift", "window", "approaching", "alignment", "multilevel", "stronger", "ended"}
+SMOKE = {
+    "aloft",
+    "smoke",
+    "shift",
+    "window",
+    "approaching",
+    "alignment",
+    "multilevel",
+    "stronger",
+    "ended",
+}
 
 
 def angle(a, b):

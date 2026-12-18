@@ -218,6 +218,7 @@ def evidence(p, s):
                 "support",
                 "point",
                 "zone_hits",
+                "trigger_points",
                 "missing_fields",
                 "suppressed",
                 "count",
