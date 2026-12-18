@@ -180,7 +180,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const files=this.files12,point=Array.isArray(this.selected)?this.selected:null;
       const c=(point&&files.find(x=>x.passes?.some(r=>pin(r)===pin(point))))||files.find(x=>x.id===(this.replayId9||this.caseId9))||files[0],r=point||c?.passes?.find(x=>x[0]<=this.end);
       const age=r&&r[0]<=this.end?Math.floor((this.end-r[0])/60)+" min":"Unknown";
-      const drawer=`<div class="drawer15">${button("drawer15",this.open15?"Close":"Inspect",this.open15)}${button("jump15:"+this.end,"Timeline")}${button("live","Live",this.past)}
+      const drawer=`<div class="drawer15">${button("drawer15",this.open15?"Close":"Inspect",this.open15)}${button("jump15:"+this.end,"Timeline")}${button("drawerLive15","Live",this.past)}
         ${this.open15?`<div>Heat · ${value(c?.id||"No case")} · age ${age} · ${value(r?.[3]||"Unknown")} ${button("case15:"+files.indexOf(c),"Case details")}</div>`:""}</div>`;
       return super.mapView()+drawer
    }
@@ -194,6 +194,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
         case "shared15":this.shared15=+b;break;
         case "size15":this.saveLocal({size15:((this.saved.size15||0)+1)%3});break;
         case "case15":this.caseId9=this.files12[+b]?.id;this.click("tab:7");return true;
+        case "drawerLive15":this.click("live");return true;
         case "drawer15":this.open15=!this.open15;break;
         case "drill15":case "archive15":this.run15(a);return true;
         case "inspect15":{const x=this.events15[+b];this.event15=JSON.stringify([x.id,x.time,x.stage]);break}

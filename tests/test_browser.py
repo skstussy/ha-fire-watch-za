@@ -1293,7 +1293,8 @@ def test_review9_command9(browser, width):
        if(!result.includes('Accepted')||!result.includes('policy')||!result.includes('review + observe'))return false;
        act('drill15');if(!q('#drill15').innerText.includes('read only'))return false;
        act('replay15');return c.end===time&&c.received&&!!c.only9&&!!q('#four14')&&q('#evidence15').innerText.includes('40')""")
-    assert check("""act('live');if(c.past||c.selected15)return false;
+    assert check("""if(q('.drawer15 [data-do=live]')||!q('.drawer15 [data-do=drawerLive15]'))return false;
+       act('drawerLive15');if(c.past||c.selected15)return false;
        c.data.calendar15={20000:{N20:[10,9,7,null,null,null]}};
        act('tab:4');act('archive15');if(!q('#archive15').innerText.includes('read only'))return false;
        for(const i of [0,1,3,4,6,7,8,12]){act('tab:'+i);if(document.documentElement.scrollWidth>innerWidth+1)return false}return true""")
