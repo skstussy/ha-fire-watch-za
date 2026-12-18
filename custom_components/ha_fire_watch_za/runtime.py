@@ -257,7 +257,12 @@ class Watch:
         }
         for k, p in self.places.items():
             d = self.desks[k]
-            for stage in d.get("stages14", {}).values():
+            d["device_clock14"] = {
+                ph: row for ph, row in d.get("device_clock14", {}).items() if ph in p.get("phones", [])
+            }
+            for name, stage in d.get("stages14", {}).items():
+                if stage["mode"] == "shadow":
+                    d.get("sent14", {}).pop(name, None)
                 stage["targets"] = [ph for ph in stage["targets"] if ph in p.get("phones", [])]
                 if not stage["targets"] or not p.get("alerts"):
                     stage["mode"] = "shadow"
@@ -591,6 +596,16 @@ class Watch:
         if op not in ("note", "device", "bookmark", "ack"):
             await self.tick()
 
+    def action_case(self, key, incident, phone):
+        entry = next((r for r in self.journal if r["id"] == incident and r["place"] == key), {})
+        phones = self.places[key].get("phones", [])
+        if phone in phones:
+            ident = phones.index(phone) + 1
+            for device, _, case in entry.get("stages14", []):
+                if device == ident and case:
+                    return case
+        return entry.get("case")
+
     def buttons(self, key, now, phone=None, remind=False, incident=None, interval=None):
         token = token_hex(16)
         self.actions = {k: a for k, a in self.actions.items() if a[1] > now}
@@ -629,9 +644,7 @@ class Watch:
                 "replay": "Replay",
                 "contacts": "Emergency contacts",
             }[view]
-        case = next(
-            (r.get("case") for r in self.journal if r["id"] == incident and r["place"] == key), None
-        )
+        case = self.action_case(key, incident, phone)
         if (
             case
             and case in self.desks[key].get("cases", {})
@@ -669,10 +682,7 @@ class Watch:
                     or entry[2] not in self.places[key].get("phones", [])
                 ):
                     return
-                cid = next(
-                    (r.get("case") for r in self.journal if r["id"] == entry[4] and r["place"] == key),
-                    None,
-                )
+                cid = self.action_case(key, entry[4], entry[2])
                 case = self.desks[key].get("cases", {}).get(cid)
                 if not case:
                     return
@@ -1686,33 +1696,68 @@ class Watch:
     def plan14(self, t, messages):
         for key, p in self.places.items():
             d = self.desks[key]
-            for name, label, case in reversed(flows14.step(d, p, self.snap, t, not self.warm14)):
-                cfg = d["stages14"][name]
-                recipients = []
-                for phone in cfg["targets"]:
-                    if (
-                        not p.get("alerts")
-                        or phone not in p.get("phones", [])
-                        or quiet(p, t)
-                        or self.states[key].get("snoozed", 0) > t
-                        or self.preferences.get(key, {}).get(phone, "all") != "all"
-                        or p.get("profile") == "zones_smoke"
-                        or (
-                            name in ("elevated", "significant", "custom")
-                            and not p.get("smoke_enabled", True)
-                        )
-                        or not delivery_allowed(p, self.rules.get(key, {}).get(phone, {}), "any", t)
-                        or any(m[0]["id"] == key and phone in m[0]["phones"] for m in messages)
-                    ):
+            candidates = flows14.step(d, p, self.snap, t, not self.warm14)
+            if not candidates:
+                continue
+            clocks = d.setdefault("device_clock14", {})
+            trace = d["trace14"]
+            combined = {}
+            for phone in p.get("phones", []):
+                device = p["phones"].index(phone) + 1
+                choices = []
+                for name, label, case in candidates:
+                    cfg = d["stages14"][name]
+                    if phone not in cfg["targets"]:
                         continue
-                    recipients.append(phone)
-                d["trace14"].append(
-                    [t, name, "live", "queued" if recipients else "filtered or combined"]
-                )
-                d["trace14"] = d["trace14"][-72:]
-                if not recipients:
+                    why = self.stage_block(p, d, phone, name, case, t)
+                    if why:
+                        trace.append([t, name, "live", f"#{device} {why}"])
+                        continue
+                    choices.append((name, label, case))
+                    clocks.setdefault(phone, {})[name] = t
+                if not choices:
                     continue
-                text = label + " · Fire and exposure unverified. Review the recorded evidence."
+                # Split shared targets so a recipient can only see their own stage reasons.
+                existing = next(
+                    (
+                        i
+                        for i, m in enumerate(messages)
+                        if m[0]["id"] == key
+                        and phone in m[0]["phones"]
+                        and not (
+                            not m[0].get("_topics")
+                            and d.get("cases", {}).get(m[0].get("_case"), {}).get("pause14", 0) > t
+                        )
+                    ),
+                    None,
+                )
+                names = [v[0] for v in choices]
+                text = (
+                    " · ".join(v[1] for v in choices)
+                    + " · Fire and exposure unverified. Review the recorded evidence."
+                )
+                case = next((v[2] for v in choices if v[2]), None)
+                for j, name in enumerate(names):
+                    state = "combined" if existing is not None or j else "queued"
+                    trace.append([t, name, "live", f"#{device} {state}"])
+                if existing is not None:
+                    target, body, remind, record = messages.pop(existing)
+                    others = [v for v in target["phones"] if v != phone]
+                    if others:
+                        messages.append((dict(target, phones=others), body, remind, record))
+                    record.setdefault("stages14", []).append([device, names, case])
+                    messages.append(
+                        (
+                            dict(target, phones=[phone], _stage_case=case),
+                            text + "\n" + body,
+                            remind,
+                            record,
+                        )
+                    )
+                    continue
+                combined.setdefault((text, case, tuple(names)), []).append(phone)
+            d["trace14"] = trace[-72:]
+            for (text, case, names), recipients in combined.items():
                 record = dict(
                     id=token_hex(8),
                     place=key,
@@ -1721,6 +1766,7 @@ class Watch:
                     case=case,
                     escalation=[],
                     status="selected",
+                    stages14=[[p["phones"].index(v) + 1, list(names), case] for v in recipients],
                     evidence=evidence(p, self.snap[key]),
                     attempts=[],
                     decisions=[],
@@ -1734,6 +1780,31 @@ class Watch:
                         record,
                     )
                 )
+
+    def stage_block(self, p, d, phone, name, case, t):
+        key = p["id"]
+        if not p.get("alerts") or phone not in p.get("phones", []):
+            return "disabled"
+        if quiet(p, t):
+            return "quiet"
+        if (
+            self.states[key].get("snoozed", 0) > t
+            or d.get("cases", {}).get(case, {}).get("pause14", 0) > t
+        ):
+            return "snoozed"
+        if (
+            self.preferences.get(key, {}).get(phone, "all") != "all"
+            or p.get("profile") == "zones_smoke"
+            or (name in ("elevated", "significant", "custom") and not p.get("smoke_enabled", True))
+            or not delivery_allowed(p, self.rules.get(key, {}).get(phone, {}), "any", t)
+        ):
+            return "policy"
+        if (
+            t - d.get("device_clock14", {}).get(phone, {}).get(name, -DAY)
+            < d["stages14"][name]["cooldown"] * 60
+        ):
+            return "cooldown"
+        return None
 
     def relevant(self, event, key, entry=None):
         s, p = self.snap[key], self.places[key]

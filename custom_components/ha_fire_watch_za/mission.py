@@ -105,6 +105,7 @@ def exposure(s, sources, t):
 def investigations(desk, s, t, days, records):
     cases = desk.get("cases", {})
     lookup = {r["id"]: r for r in records}
+    s["gap_cases14"] = []
     s["oldest_gap"] = None
     for key, c in cases.items():
         seq = c.get("sequence", [])
@@ -123,6 +124,7 @@ def investigations(desk, s, t, days, records):
             log.append([t, *step])
         c["milestones"] = [r for r in log[-48:] if t - days * DAY <= r[0] <= t]
         if t - c["last"] > 6 * HOUR and status != "interrupted":
+            s["gap_cases14"].append(key)
             s["oldest_gap"] = max(s["oldest_gap"] or 0, (t - c["last"]) // 60)
     leader = s["ranked"][0] if s["ranked"] else {}
     primary = cases.get(leader.get("id"), {})

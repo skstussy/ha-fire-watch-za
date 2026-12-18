@@ -7,6 +7,7 @@ from .const import DAY, SENSORS
 from .model import quiet
 
 STAGES = ("observe", "review", "elevated", "significant", "follow", "custom")
+PRIORITY = ("significant", "elevated", "review", "observe", "custom", "follow")
 LABELS = (
     "Nearby satellite heat",
     "Repeated or multiple instruments",
@@ -82,13 +83,16 @@ def backtest(tree, places, states, p):
         for t, *values in states[key].get("samples9", []):
             grouped.setdefault(t, {})[key] = dict(zip(assessment.FIELDS, values, strict=False))
     rows = sorted(grouped.items())
-    matches = suppressed = unknown = 0
+    matches = suppressed = unknown = usable = gaps = 0
     last = None
     before = None
     for t, snaps in rows:
         v = check(tree, snaps, t)
         if last is not None and t - last > 600:
+            gaps += 1
             before = None
+        elif last is not None and v is not None and before is not None:
+            usable += t - last
         if v is True and before is False:
             matches += 1
             suppressed += int(quiet(p, t))
@@ -101,7 +105,9 @@ def backtest(tree, places, states, p):
         matches=matches,
         quiet=suppressed,
         unknown=unknown,
-        daily=round(matches * DAY / span, 1) if span >= DAY else None,
+        minutes=usable // 60,
+        gaps=gaps,
+        daily=round(matches * DAY / usable, 1) if usable >= DAY and usable >= 0.9 * span else None,
     )
 
 
@@ -111,7 +117,8 @@ def configure(item, p, desk, places):
             desk.pop("tree14", None)
         else:
             desk["tree14"] = validate(item["tree"], places)
-        desk.pop("previous14", None)
+        desk.get("previous14", {}).pop("custom", None)
+        desk.get("shadow14", {}).pop("custom", None)
         desk.pop("live14", None)
         desk.get("stages14", {}).pop("custom", None)
         return
@@ -149,7 +156,8 @@ def configure(item, p, desk, places):
     rows[name] = dict(
         mode=item["mode"], cooldown=wait, targets=list(dict.fromkeys(p["phones"][i] for i in devices))
     )
-    desk.pop("previous14", None)
+    desk.get("previous14", {}).pop(name, None)
+    desk.get("sent14", {}).pop(name, None)
 
 
 def view(desk, phones):
@@ -169,12 +177,23 @@ def view(desk, phones):
 
 
 def step(desk, p, snaps, t, initial):
+    """Return live candidates. Delivery policy and per-target clocks belong to routing."""
     if not desk.get("stages14") and not desk.get("tree14"):
         return []
     s = snaps[p["id"]]
     ranking = s["ranked"]
     valid = s["relevance"] is not None and not set(s.get("failed") or ()).intersection(SENSORS)
-    case = ranking[0]["id"] if ranking else None
+    repeat = s.get("repeat_cases14") or [
+        r["id"] for r in ranking if r.get("count", 0) > 1 or r.get("agreement", 0) > 1
+    ]
+    gaps = s.get("gap_cases14") or ([None] if s.get("oldest_gap") else [])
+    changes = s.get("escalations") or []
+    reasons = (
+        [("change", x["id"], str(x.get("why", ""))) for x in changes]
+        if isinstance(changes, list)
+        else [("change", None, "")]
+    )
+    reasons.extend(("gap", k, "") for k in gaps)
     conditions = [
         s.get("rule_distance") is not None if valid else None,
         s.get("repeat14") if valid else None,
@@ -182,19 +201,35 @@ def step(desk, p, snaps, t, initial):
         if valid and s.get("wind_complete") and s.get("wind_now") not in ("unknown", "conflict")
         else None,
         bool(s.get("window_left")) if valid and s.get("joint_windows") is not None else None,
-        bool(s.get("escalations") or s.get("oldest_gap")) if valid else None,
+        bool(reasons) if valid else None,
         check(desk["tree14"], snaps, t) if desk.get("tree14") else None,
     ]
-    old = desk.get("previous14", {})
+    old = desk.setdefault("previous14", {})
     clock = desk.setdefault("sent14", {})
     prior = desk.get("last14")
     trace = desk.setdefault("trace14", [])
     decisions = []
-    for i, (name, value) in enumerate(zip(STAGES, conditions, strict=True)):
+    for name in PRIORITY:
+        i = STAGES.index(name)
+        value = conditions[i]
         cfg = desk.get("stages14", {}).get(name)
         if not cfg and not (name == "custom" and desk.get("tree14")):
             continue
-        if name in old and old[name] is value and not initial:
+        case = ranking[0]["id"] if name == "observe" and ranking else None
+        if name == "review":
+            case = next(iter(repeat), None)
+        known_before = name in old
+        previous = old.get(name)
+        old[name] = value
+        if name == "follow" and valid:
+            known = {tuple(x) for x in desk.get("reasons14", [])}
+            desk["reasons14"] = [list(v) for v in reasons]
+            fresh = [v for v in reasons if v not in known]
+            if previous is True and fresh:
+                previous = False
+            if fresh:
+                case = fresh[0][1]
+        if known_before and previous is value and not initial:
             continue
         mode = (cfg or {}).get("mode", "shadow")
         reason = (
@@ -203,20 +238,25 @@ def step(desk, p, snaps, t, initial):
             else "clear"
             if not value
             else "baseline"
-            if initial or old.get(name) is not False or prior is None or not 0 < t - prior <= 600
+            if initial or previous is not False or prior is None or not 0 < t - prior <= 600
             else "matched"
         )
         if reason == "matched":
+            wait = (cfg or {}).get("cooldown", 60) * 60
             if quiet(p, t):
                 reason = "quiet"
-            elif t - clock.get(name, -DAY) < (cfg or {}).get("cooldown", 60) * 60:
+            elif mode == "shadow":
+                shadow = desk.setdefault("shadow14", {})
+                if t - shadow.get(name, clock.get(name, -DAY)) < wait:
+                    reason = "cooldown"
+                else:
+                    shadow[name] = t
+            elif t - clock.get(name, -DAY) < wait:
+                # Legacy live-only cooldown restored by older installations.
                 reason = "cooldown"
-            elif mode == "live":
-                decisions.append((name, LABELS[i], case if name in ("observe", "review") else None))
-            if reason == "matched":
-                clock[name] = t
+            else:
+                decisions.append((name, LABELS[i], case))
         trace.append([t, name, mode, reason])
     desk["trace14"] = trace[-72:]
-    desk["previous14"] = dict(zip(STAGES, conditions, strict=True))
     desk["last14"] = t
     return decisions

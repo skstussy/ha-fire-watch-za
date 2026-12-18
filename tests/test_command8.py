@@ -135,7 +135,7 @@ def test_backtest_retention_quiet_unknown():
 
     states = {"home": samples([0, 15, None, 15, 2, 19]), "farm": samples([0, 0, 0, 15, 2, 12])}
     r = plan.backtest(dict(op="any", kids=[leaf(), leaf(place="farm")]), states, states, P)
-    assert r == dict(samples=6, matches=2, quiet=2, unknown=1, daily=None)
+    assert r == dict(samples=6, matches=2, quiet=2, unknown=1, minutes=15, gaps=0, daily=None)
 
 
 def test_household_crossing_breaks_and_missing():

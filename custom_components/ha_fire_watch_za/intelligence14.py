@@ -59,11 +59,25 @@ def air(p, s, state, t):
     starts = crossings(outside, outlimit)
     arrivals = crossings(indoor, high)
     lags = []
+    s["lag_gaps"] = 0
     for i, at in enumerate(starts):
         stop = min(at + 2 * HOUR + 1, starts[i + 1] if i + 1 < len(starts) else t + 1)
         after = next((b for b in arrivals if at <= b < stop), None)
         if after is not None and any(0 <= at - a <= 1800 and v < high for a, v in indoor):
-            lags.append((after - at) // 60)
+
+            def continuous(series, at=at, after=after):
+                times = [a for a, v in series if at - 1800 <= a <= after]
+                return bool(
+                    times
+                    and times[0] <= at
+                    and after - times[-1] <= 1800
+                    and all(0 < y - x <= 1800 for x, y in pairwise(times))
+                )
+
+            if continuous(indoor) and continuous(outside):
+                lags.append((after - at) // 60)
+            else:
+                s["lag_gaps"] += 1
     s["lag14"] = round(median(lags), 1) if lags else None
     s["lag_pairs14"] = len(lags)
     s["rooms14"] = []
@@ -86,7 +100,11 @@ def air(p, s, state, t):
         if key == "indoor" and recent:
             s["exposed14"] = row["minutes"]
             s["recovery14"] = (series[-1][0] - ongoing) // 60 if ongoing is not None else None
-    s["air14"] = dict(outside=outside, inside=indoor, equipment=state.get("equipment11", [])[-72:])
+    s["air14"] = dict(
+        outside=outside,
+        inside=indoor,
+        equipment=[v for v in state.get("equipment11", []) if 0 <= t - v[0] <= 6 * HOUR][-72:],
+    )
 
 
 def update(p, s, state, desk, t, availability):

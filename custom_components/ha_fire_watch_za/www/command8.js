@@ -45,7 +45,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        const s=this.snap,a=s.air14||{},rooms=s.rooms14||[];
        return panel("Household exposure · 6 h","home",`<div class="tools9"><strong style="color:#ffac63">● Outside</strong><strong style="color:#52cfce">● Inside</strong> · Indoor threshold ${this.place.indoor_limit??35} µg/m³</div>
         ${line([a.outside||[],a.inside||[]],this.place.indoor_limit??35)}
-        <p>Median lag between recorded upward crossings · ${fmt(s.lag14," min")} · ${s.lag_pairs14??0} pairs within two hours. Timing cannot establish a cause.</p>
+        <p>Median lag between recorded upward crossings · ${fmt(s.lag14," min")} · ${s.lag_pairs14??0} pairs within two hours. Gaps longer than 30 minutes exclude a pair. Timing cannot establish a cause.</p>
         ${table(["Room","Samples","Elevated min","Last episodes · min","Status"],rooms.map(r=>[esc(this.desk.room_names?.[r.key==="indoor"?0:Number(r.key.slice(-1))-1]||r.key),r.n,r.minutes,r.runs.join(" / ")||"—",r.recent?"Recent":"Stale"]))}
         <details><summary>Equipment and indoor PM2.5</summary>${table(["SAST","µg/m³","Opening","HVAC","Purifier"],(a.equipment||[]).slice().reverse().map(([t,v,...flags])=>[tm(t),v,...flags.map(f=>f==null?"—":f?"On":"Off")]))}</details>
         <small>Only adjacent high samples up to 30 minutes apart contribute to elevated time. Neither equipment nor exposure is inferred during gaps.</small>`)+super.air12()
@@ -223,7 +223,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        const devices=Array.from({length:this.place.targets||0},(_,i)=>`<label><input type="checkbox" data-target14="${i}" ${stage.devices?.includes(i)?"checked":""}>Device ${i+1}</label>`).join("");
        return prior+panel("Automation Studio 2.0","bell",`<p>Drag to reorder conditions within a group or use the arrows. NOT requires a single child. Missing observations stay unknown.</p>
        <div id="builder14">${this.form14(tree)}</div><div class="tools9">${button("base14",this.base14?"Replace comparison":"Keep comparison")+button("test14","Backtest",true)+button("save14","Save in shadow mode")+button("delete14","Remove saved group")}</div><div id="result14" role="status"></div>
-       <small>One saved group per destination. Saving replaces its previous group and disables its custom push stage. Shadow decisions are recorded locally without delivery. Estimated matches per day require a full day of samples.</small>
+       <small>One saved group per destination. Saving replaces its previous group and disables its custom push stage. Shadow decisions are recorded locally without delivery. Estimated matches per day require 24 usable hours and at least 90% coverage. Gaps over ten minutes break continuity.</small>
        <details><summary>Stage settings · ${esc(stage.mode||"off")}</summary>
        <div class="tools9">${opt("stage14","Stage",opts,k)}${opt("mode14","Mode",[["off","Off"],["shadow","Shadow"],["live","Direct notification"]],stage.mode||"off")}
        <label>Cooldown min<input id="delay14" type="number" min="5" max="1440" value="${stage.cooldown||60}"></label>${devices||"No configured devices"}${button("apply14","Apply stage")}</div>
@@ -236,7 +236,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        if(this.data.demo){out.textContent="Requires retained Home Assistant samples";return}
        try{
           const rows=await Promise.all([this.base14,this.tree14].filter(Boolean).map(item=>this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"backtest14",place:this.place.id,item})));
-          out.innerHTML=table(["Draft","Samples","Matches","Quiet","Unknown","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"
+          out.innerHTML=table(["Draft","Samples","Matches","Quiet","Unknown","Usable min","Gaps","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,r.minutes,r.gaps,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"
        }catch{out.textContent="Check inputs and available places"}
     }
     async change(el){
