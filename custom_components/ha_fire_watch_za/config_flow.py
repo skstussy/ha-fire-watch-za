@@ -256,7 +256,8 @@ class Manage(config_entries.OptionsFlowWithReload):
         self.places = list(self.settings.pop("places"))
         return self.async_show_menu(
             step_id="init",
-            menu_options=["edit", "add", "providers"] + (["remove"] if len(self.places) > 1 else []),
+            menu_options=["edit", "detectors", "delivery16", "add", "providers"]
+            + (["remove"] if len(self.places) > 1 else []),
         )
 
     def finish(self):
@@ -307,7 +308,9 @@ class Manage(config_entries.OptionsFlowWithReload):
     async def async_step_place(self, user_input=None):
         others = [p for p in self.places if p["id"] != self.place["id"]]
         if user_input and valid(user_input, others):
-            replacement = dict(user_input, id=self.place["id"])
+            replacement = dict(
+                user_input, id=self.place["id"], detectors=self.place.get("detectors", [])
+            )
             self.places = [replacement if p["id"] == self.place["id"] else p for p in self.places]
             if len(others) == len(self.places):
                 self.places.append(replacement)
@@ -316,4 +319,131 @@ class Manage(config_entries.OptionsFlowWithReload):
             step_id="place",
             data_schema=place_schema(self.hass, user_input or self.place),
             errors={"base": "place"} if user_input else {},
+        )
+
+    async def async_step_detectors(self, user_input=None):
+        if not user_input and len(self.places) > 1:
+            return self.choose("detectors")
+        self.site16 = user_input["place"] if user_input else self.places[0]["id"]
+        return await self.async_step_alarms()
+
+    async def async_step_alarms(self, user_input=None):
+        from .household import TYPES
+
+        p = next(v for v in self.places if v["id"] == self.site16)
+        current = {d["entity"]: d for d in p.get("detectors", [])}
+        errors = {}
+        if user_input is not None:
+            ids = user_input.get("alarms", [])
+            other = {d["entity"] for v in self.places if v != p for d in v.get("detectors", [])}
+            chosen = []
+            for eid in ids:
+                state = self.hass.states.get(eid)
+                kind = state.attributes.get("device_class") if state else None
+                if eid in other or not eid.startswith("binary_sensor.") or kind not in TYPES:
+                    errors["base"] = "detector"
+                    break
+                prior = current.get(eid, {})
+                if prior.get("kind") != kind:
+                    prior = {}
+                room = prior.get("room") or state.name
+                chosen.append(
+                    dict(
+                        entity=eid,
+                        kind=kind,
+                        room=room,
+                        health=self.health16(eid),
+                        targets=prior.get("targets", []),
+                    )
+                )
+            if not errors and len(chosen) == len(set(ids)):
+                self.places = [dict(v, detectors=chosen) if v == p else v for v in self.places]
+                return self.finish()
+        return self.async_show_form(
+            step_id="alarms",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Optional("alarms", description={"suggested_value": list(current)}): selector(
+                        {
+                            "entity": {
+                                "multiple": True,
+                                "filter": [
+                                    {"domain": "binary_sensor", "device_class": k} for k in TYPES
+                                ],
+                            }
+                        }
+                    )
+                }
+            ),
+        )
+
+    def health16(self, eid):
+        from homeassistant.helpers import entity_registry as er
+
+        reg = er.async_get(self.hass)
+        selected = reg.async_get(eid)
+        result = {}
+        if selected and selected.device_id:
+            for row in er.async_entries_for_device(reg, selected.device_id):
+                ent = self.hass.states.get(row.entity_id)
+                if not ent:
+                    continue
+                kind = ent.attributes.get("device_class")
+                if kind in ("battery", "tamper", "problem") and row.domain in (
+                    "sensor",
+                    "binary_sensor",
+                ):
+                    result[kind if row.domain == "sensor" else "binary_" + kind] = row.entity_id
+        return result
+
+    async def async_step_delivery16(self, user_input=None):
+        choices16 = {d["entity"]: p for p in self.places for d in p.get("detectors", [])}
+        if not choices16:
+            return self.async_abort(reason="no_alarms")
+        if user_input:
+            self.eid16 = user_input["entity"]
+            self.site16 = choices16[self.eid16]["id"]
+            return await self.async_step_room16()
+        return self.async_show_form(
+            step_id="delivery16",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("entity"): choices(
+                        [{"value": k, "label": v["name"] + " · " + k} for k, v in choices16.items()]
+                    )
+                }
+            ),
+        )
+
+    async def async_step_room16(self, user_input=None):
+        p = next(v for v in self.places if v["id"] == self.site16)
+        d = next(v for v in p["detectors"] if v["entity"] == self.eid16)
+        phones = sorted(
+            s
+            for s in self.hass.services.async_services().get("notify", {})
+            if s.startswith("mobile_app_")
+        )
+        if (
+            user_input
+            and user_input["room"].strip()
+            and set(user_input.get("targets", [])) <= set(phones)
+        ):
+            ds = [
+                dict(v, room=user_input["room"].strip(), targets=user_input.get("targets", []))
+                if v == d
+                else v
+                for v in p["detectors"]
+            ]
+            self.places = [dict(v, detectors=ds) if v == p else v for v in self.places]
+            return self.finish()
+        fields = {vol.Required("room", default=d["room"]): str}
+        if phones:
+            fields[vol.Optional("targets", default=[x for x in d["targets"] if x in phones])] = choices(
+                phones, True
+            )
+        return self.async_show_form(
+            step_id="room16",
+            data_schema=vol.Schema(fields),
+            errors={"base": "detector"} if user_input else {},
         )

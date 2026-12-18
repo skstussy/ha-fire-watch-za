@@ -99,7 +99,9 @@
           "add": "Voeg plek by",
           "edit": "Wysig plek",
           "providers": "Databronne",
-          "remove": "Verwyder plek"
+          "remove": "Verwyder plek",
+          "detectors": "Huishoudelike verklikkers",
+          "delivery16": "Verklikkerkamer en foonwaarskuwings"
         }
       },
       "place": {
@@ -195,14 +197,43 @@
         "data": {
           "place": "Plek"
         }
+      },
+      "detectors": {
+        "title": "Huishoudelike verklikkers",
+        "data": {
+          "place": "Plek"
+        }
+      },
+      "alarms": {
+        "title": "Huishoudelike verklikkers",
+        "description": "Kies rook-, gas- of koolstofmonoksiedalarms. Slegs lees. Nuwe foonroetes is af. 'n Leë keuse verwyder die koppelings.",
+        "data": {
+          "alarms": "Alarmsensors"
+        }
+      },
+      "delivery16": {
+        "title": "Verklikkerkamer en foonwaarskuwings",
+        "data": {
+          "entity": "Verklikker"
+        }
+      },
+      "room16": {
+        "title": "Verklikkerkamer en foonwaarskuwings",
+        "description": "Geen ontvangers beteken af. Gekose fone kry een boodskap per nuwe alarm, ook tydens stil ure. Geen toetsboodskap word gestuur nie.",
+        "data": {
+          "room": "Kamernaam",
+          "targets": "Fone vir slegs dié alarm"
+        }
       }
     },
     "error": {
       "place": "Kontroleer die plek, sensors en ringgroottes.",
-      "dashboard": "Voer ’n pad soos /lovelace/fire in."
+      "dashboard": "Voer ’n pad soos /lovelace/fire in.",
+      "detector": "Kies 'n ondersteunde alarm vir een plek en bevestig die kamernaam."
     },
     "abort": {
-      "limit": "Hoogstens 20 plekke word ondersteun."
+      "limit": "Hoogstens 20 plekke word ondersteun.",
+      "no_alarms": "Stel eers huishoudelike verklikkers op."
     }
   },
   "triggers": {
@@ -1729,6 +1760,46 @@
     "room_contrast": {
       "name": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10",
       "description": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "detector_alarm": {
+      "name": "Verklikker meld alarm",
+      "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "detector_clear": {
+      "name": "Verklikker meld herstel ná alarm",
+      "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "detector_lost": {
+      "name": "Verklikkerstatus verloor",
+      "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "detector_restored": {
+      "name": "Verklikkerstatus herstel",
+      "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
       "fields": {
         "place": {
           "name": "Pleknaam",

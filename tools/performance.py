@@ -43,9 +43,25 @@ def run(browser, path):
         page.wait_for_function("!!document.fullscreenElement")
         page.locator(".leave-full").first.click(timeout=8000)
         page.wait_for_function("!document.fullscreenElement")
+    paint = page.evaluate("""async()=>{
+        const c=document.querySelector("fire-watch-za"),times=[];
+        const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        for(let i=0;i<3;i++){
+            await frame();const start=performance.now();c.render();
+            await frame();await frame();times.push(performance.now()-start)
+        }
+        return times
+    }""")
     after = heap()
     page.close()
-    return [round(cold, 2), *[round(median(x), 2) for x in times], before, after, path.stat().st_size]
+    return [
+        round(cold, 2),
+        *[round(median(x), 2) for x in times],
+        before,
+        after,
+        path.stat().st_size,
+        round(median(paint), 2),
+    ]
 
 
 if __name__ == "__main__":

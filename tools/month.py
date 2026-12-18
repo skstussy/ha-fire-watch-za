@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from custom_components.ha_fire_watch_za.household import observe
 from custom_components.ha_fire_watch_za.runtime import Watch
 
 START = 1797508800
@@ -29,6 +30,7 @@ async def main(days=30):
             radius=25,
             cooldown=30,
             threshold=35,
+            detectors=[dict(entity=f"binary_sensor.synthetic{i}", kind="smoke", room="Test")],
             phones=[],
             alerts=[],
             require_pm=False,
@@ -70,6 +72,15 @@ async def main(days=30):
                 t,
                 None,
             )
+        for alarms in w.household.values():
+            row = next(iter(alarms.values()))
+            phase = step % 288
+            status = {132: "on", 140: "unavailable", 141: "on"}.get(phase, "off")
+            fired = observe(row, status, t, initial=phase == 0)
+            if phase == 141:
+                assert fired == ["detector_restored"] and row["open"]
+            elif phase == 142:
+                assert fired == ["detector_clear"]
         for h in w.health.values():
             h.update(ok=t, due=t + 3600, valid_until=t + 3600, error=None)
         if step % 288 in (140, 141):

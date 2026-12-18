@@ -391,6 +391,24 @@ def sample():
                 for i in range(165, -1, -1)
             ]
         },
+        detectors16={
+            "home": [
+                dict(
+                    entity=f"binary_sensor.example_{i}",
+                    kind=kind,
+                    room=room,
+                    state="off",
+                    since=t - 86400,
+                    changed=t - i * 900 - 900,
+                    reported=t - 300,
+                    routes=0,
+                    history=[[t - 86400, "off"], [t - 7200, "unavailable"], [t - i * 900 - 900, "off"]],
+                )
+                for i, (kind, room) in enumerate(
+                    [("smoke", "Hall"), ("smoke", "Workshop"), ("gas", "Galley")]
+                )
+            ]
+        },
         audit=[
             dict(
                 place="home",
@@ -440,6 +458,7 @@ def build():
             "mission.js",
             "command8.js",
             "command9.js",
+            "command10.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

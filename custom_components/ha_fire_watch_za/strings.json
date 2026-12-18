@@ -99,7 +99,9 @@
           "add": "Add a location",
           "edit": "Edit a location",
           "providers": "Data providers",
-          "remove": "Remove a location"
+          "remove": "Remove a location",
+          "detectors": "Household detectors",
+          "delivery16": "Detector room and phone alerts"
         }
       },
       "place": {
@@ -196,14 +198,43 @@
         "data": {
           "place": "Location"
         }
+      },
+      "detectors": {
+        "title": "Household detectors",
+        "data": {
+          "place": "Property"
+        }
+      },
+      "alarms": {
+        "title": "Household detectors",
+        "description": "Select smoke, gas or carbon monoxide alarm entities. Read only. New phone routes start off. An empty selection removes the mappings.",
+        "data": {
+          "alarms": "Alarm sensors"
+        }
+      },
+      "delivery16": {
+        "title": "Detector room and phone alerts",
+        "data": {
+          "entity": "Detector"
+        }
+      },
+      "room16": {
+        "title": "Detector room and phone alerts",
+        "description": "Empty recipients means off. Selected phones receive a new alarm once per episode, including during wildfire quiet hours. No test message is sent.",
+        "data": {
+          "room": "Room label",
+          "targets": "Phones for this alarm only"
+        }
       }
     },
     "error": {
       "place": "Check the unique South African location, different PM sensors and increasing rings below the monitoring radius.",
-      "dashboard": "Enter a dashboard path such as /lovelace/fire."
+      "dashboard": "Enter a dashboard path such as /lovelace/fire.",
+      "detector": "Choose a supported alarm assigned to one property and check its room label."
     },
     "abort": {
-      "limit": "A maximum of 20 locations is supported."
+      "limit": "A maximum of 20 locations is supported.",
+      "no_alarms": "Configure household detectors first."
     }
   },
   "triggers": {
@@ -1730,6 +1761,46 @@
     "room_contrast": {
       "name": "Elevated indoor PM2.5 exceeds outdoor reading by at least 10",
       "description": "Elevated indoor PM2.5 exceeds outdoor reading by at least 10.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "detector_alarm": {
+      "name": "Detector reports alarm",
+      "description": "Local detector transition. Independent of wildfire rules.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "detector_clear": {
+      "name": "Detector reports clear after alarm",
+      "description": "Local detector transition. Independent of wildfire rules.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "detector_lost": {
+      "name": "Detector state lost",
+      "description": "Local detector transition. Independent of wildfire rules.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "detector_restored": {
+      "name": "Detector state restored",
+      "description": "Local detector transition. Independent of wildfire rules.",
       "fields": {
         "place": {
           "name": "Location name",

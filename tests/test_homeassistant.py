@@ -162,6 +162,34 @@ async def test_install_reload_remove(tmp_path):
             assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
             assert entry.runtime_data.areas[key] == rt.areas[key]
             assert entry.runtime_data.places[key]["radius"] == 42
+            eid = "binary_sensor.fictional_smoke"
+            hass.states.async_set(eid, "off", {"device_class": "smoke", "friendly_name": "Test room"})
+            flow = await entries.options.async_init(entry.entry_id)
+            flow = await entries.options.async_configure(flow["flow_id"], {"next_step_id": "detectors"})
+            assert flow["step_id"] == "alarms"
+            result = await entries.options.async_configure(flow["flow_id"], {"alarms": [eid]})
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done(wait_background_tasks=True)
+            current = entry.runtime_data
+            assert not current.payload()["detectors16"]
+            assert "detectors" not in current.payload(admin=True)["places"][0]
+            assert current.payload(admin=True)["detectors16"][key][0]["routes"] == 0
+            count = len(pushed)
+            signal = WatchTrigger(
+                hass, TriggerConfig(key=DOMAIN + ".detector_alarm", target=None, options={})
+            )
+            handle = Mock()
+            remove = await signal.async_attach_runner(handle)
+            for state in ("on", "unavailable", "on", "off"):
+                hass.states.async_set(eid, state, {"device_class": "smoke"})
+                await hass.async_block_till_done(wait_background_tasks=True)
+            handle.assert_called_once()
+            assert handle.call_args.args[0]["detector"] == "smoke"
+            remove()
+            assert len(pushed) == count
+            assert await entries.async_reload(entry.entry_id)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert any(v[1] == "on" for v in entry.runtime_data.household[key][eid]["history"])
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

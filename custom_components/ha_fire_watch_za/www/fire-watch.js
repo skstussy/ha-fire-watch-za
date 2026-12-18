@@ -1,3 +1,4 @@
+import { command10 } from "./command10.js";
 import { command9 } from "./command9.js";
 import { situationDesk } from "./command8.js";
 import { missionDesk } from "./mission.js";
@@ -348,10 +349,16 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         else if(!seen.has(id))seen.set(id,r[0]);
       }
     }
+    const origin=this.place.location,key16=origin.latitude+","+origin.longitude;
+    if(key16!==this.origin16){this.origin16=key16;this.dist16=new WeakMap()}
+    const distance16=r=>{
+       if(!this.dist16.has(r))this.dist16.set(r,polar(origin,r)[0]);
+       return this.dist16.get(r)
+    };
     this.near = this.visible.filter(
       (r) =>
         Math.abs(r[1] - this.place.location.latitude) < 2 &&
-        polar(this.place.location, r)[0] <= this.place.radius,
+        distance16(r) <= this.place.radius,
     );
   }
   stop() {
@@ -794,10 +801,11 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         const h=samples.find(h=>+tm(h[0]).slice(0,2)===hour);
         return {hour,count:0,peakMW:null,wind:h?.[1]??null,direction:h?.[2]??null,regional:h?.[3]??null,outdoor:h?.[4]??null,indoor:h?.[5]??null,missing:!h}
       });
-      const points=[];
+      const points=[],start=Date.parse(selected+"T00:00:00+02:00")/1000;
       for(const r of this.data.rows){
+        if(!(r[col]>=start&&r[col]<start+86400))continue;
         if(this.scope13?.[i]&&!this.scope13[i].has(r.slice(0,4).join()))continue;
-        if(!this.layers[r[3]]||!date(r[col]).startsWith(selected)||polar(loc,r)[0]>this.place.radius)continue;
+        if(!this.layers[r[3]]||polar(loc,r)[0]>this.place.radius)continue;
         const bin=bins[+tm(r[col]).slice(0,2)];
         bin.count++;if(r[8]!=null)bin.peakMW=Math.max(bin.peakMW??0,r[8]);
         points.push(r)
@@ -854,8 +862,8 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       bins = Array(48).fill(0);
     for (const r of this.data.rows)
       if (
-        this.matchesRow(r)&&r[col] >= min &&
-        r[col] <= this.data.now &&
+        r[col] >= min &&
+        r[col] <= this.data.now && this.matchesRow(r) &&
         this.layers[r[3]] &&
         polar(this.place.location, r)[0] <= this.place.radius
       )
@@ -1280,7 +1288,8 @@ class StudioBase extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title
 class ObservationBase extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
-class FireWatch extends command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar}){}
+const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
+class FireWatch extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

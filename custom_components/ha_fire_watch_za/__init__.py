@@ -47,6 +47,7 @@ async def async_setup(hass, config):
             vol.Optional("action", default="read"): vol.In(
                 [
                     "drill15",
+                    "drill16",
                     "archive15",
                     "backtest14",
                     "compare15",
@@ -91,6 +92,11 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action == "drill16":
+                    from .household import drill
+
+                    connection.send_result(msg["id"], drill())
+                    return
                 if action == "drill15":
                     from .inspector15 import drill
 
@@ -238,6 +244,9 @@ async def async_setup_entry(hass, entry):
 
     entry.async_on_unload(async_dispatcher_connect(hass, DOMAIN + "_update", report))
     report()
+    from .household import attach
+
+    attach(hass, entry, rt)
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", rt.phone_action))
     entry.async_on_unload(async_track_time_interval(hass, rt.tick, timedelta(minutes=5)))
     entry.async_create_background_task(hass, rt.tick(), NAME + " refresh")

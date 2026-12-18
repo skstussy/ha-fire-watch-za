@@ -51,8 +51,10 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       const seen=this.visits15.get(k),log=this.snap.changes14||[],first=seen&&seen<t?seen:t-86400;
       const fields=["Heat","Smoke support","Monitoring","Surface wind","Weather watch","Indoor threshold"];
       const changes=log.flatMap((r,j)=>j&&r[0]>first?fields.flatMap((label,i)=>r[i+1]!==log[j-1][i+1]?[[i,r[0],label+" · "+(r[i+1]??"unknown")]]:[]):[]);
-      const best=changes.sort((a,b)=>a[0]-b[0]||b[1]-a[1])[0],gaps=this.snap.failed||[];
-      const label=best?best[2]+" · "+tm(best[1]):log.length?"Last status · "+stamp(log.at(-1)[0]):"Awaiting status history";
+      const severity={priority:5,elevated:4,review:3,supported:3,true:3,failed:3,conflict:2,unknown:1};
+      const score=x=>severity[x[2].split(" · ")[1]]??0;
+      const best=changes.sort((a,b)=>score(b)-score(a)||a[0]-b[0]||b[1]-a[1])[0],gaps=this.snap.failed||[];
+      const label=best?"Peak · "+best[2]+" · "+tm(best[1])+" → Now · "+(log.at(-1)[best[0]+1]??"unknown"):log.length?"Last status · "+stamp(log.at(-1)[0]):"Awaiting status history";
       return base.replace('<div class="situation14','<div class="overview15"><div class="situation14')+`<div class="visit15"><button data-do="jump15:${best?.[1]||log.at(-1)?.[0]||t}"><b>${seen&&first>=t-86400?"Since last visit":"Recorded · 24 h"}</b><span>${esc(label)} ↗</span></button>${gaps.length?button("route14:4","▲ Check "+gaps.join(", ")):""}<div>${button("size15","Aa · "+(["Standard","Large","XL"][this.saved.size15||0]))}</div></div></div>`
    }
    get events15(){
@@ -194,7 +196,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
    }
    comparison15(){
       const t=this.end,f=this.archived,c=f?.[22]?.capture,r=this.selected15;
-      const later=this.observations121(t-21600,t).filter(x=>x[7]>t&&(!this.only9||this.only9.has(pin(x)))&&polar(this.place.location,x)[0]<=this.place.radius);
+      const later=this.receipts16();
       const forecast=c?.forecast?.find(x=>x[0]===hour(t)+3600);
       const updates=this.frames.filter(x=>x[0]>t&&x[0]<=hour(t)+7200),revision=updates.filter(x=>x[0]<=hour(t)+3600).flatMap(x=>x[22]?.capture?.forecast||[]).find(x=>x[0]===hour(t)+3600);
       const local=updates.find(x=>hour(x[0])===hour(t)+3600&&x[4]!=null);

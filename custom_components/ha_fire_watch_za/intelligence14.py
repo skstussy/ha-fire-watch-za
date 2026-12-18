@@ -97,6 +97,30 @@ def air(p, s, state, t):
             runs=[(end - start) // 60 for start, end in runs[-6:]],
         )
         row["cover15"] = sum(y[0] - x[0] for x, y in pairwise(series) if 0 < y[0] - x[0] <= 1800) // 60
+        baseline = [v for _, v in series[:-1]]
+        row["baseline16"] = (
+            round(median(baseline), 1)
+            if recent and len(baseline) >= 3 and row["cover15"] >= 15
+            else None
+        )
+        # One to one matches, bounded to five minutes on either side.
+        pairs = []
+        j = 0
+        for at, val in series:
+            while j < len(outside) and outside[j][0] < at - 300:
+                j += 1
+            if j < len(outside) and abs(outside[j][0] - at) <= 300:
+                pairs.append((at, val, outside[j][1]))
+                j += 1
+        row["pairs16"] = len(pairs)
+        row["trend16"] = None
+        if (
+            len(pairs) >= 3
+            and t - pairs[-1][0] <= 1800
+            and t - outside[-1][0] <= 1800
+            and all(0 < b[0] - a[0] <= 1800 for a, b in pairwise(pairs))
+        ):
+            row["trend16"] = [round(pairs[-1][i] - pairs[0][i], 1) for i in (1, 2)]
         row["return15"] = runs[-1][1] if runs else None
         row["context15"] = next(
             (

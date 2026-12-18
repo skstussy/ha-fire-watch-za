@@ -367,6 +367,9 @@ class Watch:
         self.health = {}
         self.audit = [a for a in data.get("audit", []) if a["place"] in self.places][:200]
         self.client.blocked = data.get("blocked", {})
+        from .household import initialise
+
+        self.household = initialise(self.places, data.get("household", {}))
         self.calendar15 = data.get("calendar15", {})
         self.coverage14 = data.get("coverage14", data.get("coverage", []))[:]
         self.stats14 = {}
@@ -428,6 +431,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                household=self.household,
                 calendar15=self.calendar15,
                 coverage14=self.coverage14,
                 truncated=self.truncated,
@@ -1888,6 +1892,11 @@ class Watch:
             result[k] = list(compact_frames(a for a in v if a[0] >= t - hours * 3600))
         return result
 
+    def detector_data(self):
+        from .household import payload
+
+        return payload(self)
+
     def payload(self, revision=None, window=None, admin=False, place=None, prefix=None):
         t = int(time())
         hours = min(window or self.days * 24, self.days * 24)
@@ -1925,7 +1934,8 @@ class Watch:
                 for k, p in self.places.items()
             },
             places=[
-                {k: v for k, v in p.items() if k != "phones"} | {"targets": len(p.get("phones", []))}
+                {k: v for k, v in p.items() if k not in ("phones", "detectors")}
+                | {"targets": len(p.get("phones", []))}
                 for p in self.places.values()
             ],
             home={
@@ -1945,6 +1955,7 @@ class Watch:
             days=self.days,
             archive=self.history_slice(t, hours, place),
             calendar15=self.calendar15,
+            detectors16=self.detector_data() if admin else {},
             sensors15={k: inspector15.readiness(self.hass, p, t) for k, p in self.places.items()}
             if admin
             else {},

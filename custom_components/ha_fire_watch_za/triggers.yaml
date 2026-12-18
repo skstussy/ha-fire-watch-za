@@ -763,3 +763,24 @@ room_contrast:
     place:
       selector:
         text:
+
+detector_alarm:
+  fields:
+    place:
+      selector:
+        text:
+detector_clear:
+  fields:
+    place:
+      selector:
+        text:
+detector_lost:
+  fields:
+    place:
+      selector:
+        text:
+detector_restored:
+  fields:
+    place:
+      selector:
+        text:

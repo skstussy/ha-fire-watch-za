@@ -104,6 +104,16 @@ def inspect(w, p, t, transitions):
                 )
             },
         )
+        row["coverage16"] = {
+            source: dict(
+                usable=source not in (s.get("failed") or []),
+                checked=health.get("ok"),
+                due=health.get("due"),
+                acquired=health.get("latest"),
+                error=bool(health.get("error")),
+            )
+            for source, health in getattr(w, "health", {}).items()
+        }
         if stage == "custom":
             row["tree"] = d.get("tree14")
             row["sites"] = {

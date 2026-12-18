@@ -19,14 +19,18 @@ class WatchTrigger(Trigger):
 
     async def async_attach_runner(self, run_action, did_not_trigger=None):
         @callback
-        def fire(event, place, reason):
+        def fire(event, place, reason, room=None, detector=None):
             name = (self._config.options or {}).get("place")
             if event == self._config.key.removeprefix(DOMAIN + ".") and (
                 not name or name.casefold() == place.casefold()
             ):
-                run_action({"place": place, "reason": reason, "kind": event}, reason)
+                values = {"place": place, "reason": reason, "kind": event}
+                if detector:
+                    values.update(room=room, detector=detector)
+                run_action(values, reason)
 
-        return async_dispatcher_connect(self._hass, DOMAIN + "_event", fire)
+        suffix = "_household" if self._config.key.startswith(DOMAIN + ".detector_") else "_event"
+        return async_dispatcher_connect(self._hass, DOMAIN + suffix, fire)
 
 
 async def async_get_triggers(hass):

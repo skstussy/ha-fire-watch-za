@@ -1338,3 +1338,36 @@ def test_review9_patch151(browser):
     }""")
     assert all(results.values()), results
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1366, 2560])
+def test_review9_command10(browser, width):
+    page = browser.new_page(viewport=dict(width=width, height=920), reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator(".alarm16").first.wait_for()
+    result = page.evaluate("""()=>{
+       const c=document.querySelector('fire-watch-za'),act=k=>c.click(k),q=s=>c.root.querySelector(s);
+       const a=c.data.detectors16.home,first=q(".alarm16");
+       const ok={tiles:c.root.querySelectorAll(".alarm16").length===3};
+       a[1].state="on";a[2].state="unavailable";c.update16();
+       ok.immediate=q(".alarm16")===first&&!!q('[data-state=on]')&&!!q('[data-state=unavailable]');
+       act('room16:0');ok.detail=!!q('#det16-0')&&q('#det16-0').innerText.includes('Phone alerts');
+       act('drill16');ok.silent=q('#drill16').innerText.includes("Fictional");
+       act('tab:1');c.playAt(c.data.now-3600);ok.history=!!q('.lane16')&&!!q('.alarm16[data-state=on]');
+       act("ghost16");ok.ghost=c.ghost16;
+       act("live");act("tab:8");ok.wind=q(".section16").innerText.includes('aligned');
+       act("tab:6");act("order16:gaps");ok.multi=!!q('.site16');
+       act('tab:0');c.snap.changes14=[[c.data.now-900,'none'],[c.data.now-600,'priority'],[c.data.now-100,'none']];c.render();
+       ok.peak=q(".visit15").innerText.includes('priority')&&q(".visit15").innerText.includes("Now · none");
+       c.data.demo=false;c._hass={user:{is_admin:true},states:{},connected:false};
+       c.update16();ok.offline=q(".strip16").textContent.includes("Disconnected");
+       c._hass.connected=true;c._hass.states[a[0].entity]={state:"on",attributes:{device_class:"smoke"},last_changed:new Date().toISOString()};
+       c.update16();ok.connected=!!q('.alarm16[data-state=on]');
+       c._hass.user.is_admin=false;c.update16();ok.private=!q('.alarm16');
+       return ok
+    }""")
+    assert [k for k, v in result.items() if not v] == []
+    assert not errors
+    page.close()
