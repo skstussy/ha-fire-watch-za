@@ -331,6 +331,7 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .days10 button.empty:after{content:"—"}.days10 button[aria-pressed=true]{outline:2px solid var(--blue)}
 .dock10{display:none}
 @container(max-width:700px){.dock10{display:flex;gap:5px;justify-content:center}.dock10 button{flex:1;min-height:42px}.keys10{font-size:11px}.frame.auto9 .tools9{gap:5px}}
+.keys10{grid-template-columns:repeat(4,minmax(0,1fr))}.balance10 span:last-child,.keys10 span:last-child{background:var(--line)}
 @keyframes wind10{to{stroke-dashoffset:-14}}
 @media(prefers-reduced-motion:no-preference){.path10{animation:wind10 .9s linear infinite}}
 @keyframes shift10{0%,100%{translate:0 0}33%{translate:3px -2px}66%{translate:-3px 2px}}

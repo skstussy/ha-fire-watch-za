@@ -6,6 +6,7 @@ from datetime import datetime
 from hashlib import sha256
 from statistics import median
 
+from . import assessment
 from .analytics import power
 from .const import DAY, SENSORS
 from .model import SAST, position
@@ -101,6 +102,7 @@ def rank(p, s, state, live, t, fresh):
                 conflict=conflict,
                 passes=rows[-16:],
                 count=len(rows),
+                last_received=max(v["received"] for v in rows),
                 fresh=any(tuple(r[:4]) in fresh for r, _, _ in items),
             )
         )
@@ -123,6 +125,46 @@ def windows(s, t):
         else:
             result.append(dict(start=h["time"], end=h["time"] + HOUR, point=h["point"]))
     return [r for r in result if r["end"] - r["start"] >= 7200 and r["end"] > t]
+
+
+def overlap(p, s, state, live, t):
+    """Retain the final hour only with the original source and fresh supporting inputs."""
+    last = state.pop("overlap_tail", None)
+    if (
+        s["support_grade"] == "insufficient"
+        or s["same_unknown"]
+        or (p.get("require_local") and (s["local"] or 0) < p.get("local_threshold", 35))
+    ):
+        return []
+    result = windows(s, t)
+    current = t - t % HOUR
+    hour = next((x for x in s["hours"] if x["time"] == current), None)
+    if (
+        last
+        and hour
+        and last["end"] == current + HOUR
+        and last["hour"]["time"] == current - HOUR
+        and not any(x["start"] <= t for x in result)
+    ):
+        bearing = next(
+            (
+                angle
+                for r, km, angle in live
+                if r[:4] == last["point"] and 0 <= t - r[0] <= 21600 and 0.5 <= km <= 25
+            ),
+            None,
+        )
+        if (
+            bearing is not None
+            and min((x.get("pm") or 0) for x in (last["hour"], hour)) >= s["review_limit"]
+            and assessment.level([last["hour"], hour], bearing, s.get("disagreement")) == "supported"
+        ):
+            state["overlap_tail"] = last
+            result.insert(0, {k: v for k, v in last.items() if k != "hour"})
+            return result
+    if hour and result and result[0]["start"] <= t:
+        state["overlap_tail"] = dict(result[0], hour=hour)
+    return result
 
 
 def household(s, state, p, t):
@@ -220,6 +262,7 @@ def latency(items, t):
 
 def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
     records = rank(p, s, state, live, t, fresh)
+    s["_all_ranked"] = records
     s["ranked"] = records[:20]
     top = records[0] if records else {}
     score = top.get("score", 0)
@@ -245,11 +288,7 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
     if not available:
         s["wind_now"] = "unknown"
     s["review_limit"] = p["threshold"]
-    s["coincidence"] = (
-        windows(s, t) if s["support_grade"] != "insufficient" and not s["same_unknown"] else []
-    )
-    if p.get("require_local") and (s["local"] or 0) < p.get("local_threshold", 35):
-        s["coincidence"] = []
+    s["coincidence"] = overlap(p, s, state, live, t)
     first = next(iter(s["coincidence"]), {})
     start = s["coincidence_at"] = first.get("start")
     s["coincidence_length"] = (first["end"] - start) // 60 if start else None

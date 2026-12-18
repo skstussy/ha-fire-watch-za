@@ -95,6 +95,7 @@ def compare(s, state, t, edge):
             support=k.count("supported"),
             conflict=k.count("conflict"),
             surface=k.count("possible"),
+            unknown=k.count("unknown"),
         )
         for a, k in sorted(by_hour.items())
     ]
@@ -158,6 +159,8 @@ def lifecycle(desk, s, state, t, edge, emit):
             if c["last"] - c["first"] >= 1800
             else "new"
         )
+    records = s.pop("_all_ranked", s["ranked"])
+    s["priority_total"] = sum(r["score"] >= 7 for r in records) if s["relevance"] is not None else None
     top = s["ranked"][:20]
     s["case_age"] = s["pass_total"] = s["span_km"] = s["distance_change"] = None
     s["open_reviews"] = sum(c.get("phase") == "under review" for c in cases.values())
@@ -179,11 +182,14 @@ def lifecycle(desk, s, state, t, edge, emit):
     if set(SENSORS).intersection(s["failed"]):
         s["pending_reviews"] = None
         return
+    for x in records:
+        c = cases.get(x["id"], {})
+        if c.get("star") and not c.get("archived"):
+            received = x.get("last_received") or max(v["received"] for v in x["passes"])
+            s["pending_reviews"] += int(c.get("ack_until", 0) < received)
     for x in top:
         key = x["id"]
-        c = cases.get(key, {})
         old = previous.get(key)
-        latest = x["passes"][-1]
         delta = old.get("delta") if old else None
         if old and x["fresh"]:
             delta = round(x["km"] - old["km"], 2)
@@ -199,8 +205,6 @@ def lifecycle(desk, s, state, t, edge, emit):
             emit("zone_review")
         if any(b["at"] - a["at"] >= 10800 for a, b in pairwise(x["passes"])):
             s["split_candidates"].append(key)
-        if c.get("star") and c.get("ack_until", 0) < latest["received"]:
-            s["pending_reviews"] += 1
         current[key] = dict(km=x["km"], score=x["score"], agreement=x["agreement"], delta=delta)
     state["active_cases"] = current
     edge("pending_review", s["pending_reviews"] > 0)
@@ -223,9 +227,6 @@ def evaluate(p, desk, s, state, t, edge, emit):
     rooms(p, s, state, t, edge)
     compare(s, state, t, edge)
     lifecycle(desk, s, state, t, edge, emit)
-    s["priority_total"] = (
-        sum(r["score"] >= 7 for r in s["ranked"]) if s["relevance"] is not None else None
-    )
     s["disagreement_angle"] = s["outlook"][0].get("shear")
     s["storage_free"] = round(100 * (1 - min(1, s.get("storage_load", 0))), 1)
     edge("budget_low", s["storage_free"] <= 2)

@@ -1,5 +1,6 @@
 """Evidence, cases and preferences. All times are UTC seconds unless labelled SAST."""
 
+import itertools
 from collections import defaultdict
 from datetime import datetime
 from hashlib import sha256
@@ -227,6 +228,18 @@ def air_history(s, state, t, purifier):
     start, value = state.setdefault("purifier_base", [t, a])
     if t - start > 21600:
         state["purifier_base"] = [t, a]
+    if "indoor" in s["particles"]:
+        samples = [ts for ts, _ in history["indoor"] if ts >= start - 1800]
+        if (
+            not samples
+            or samples[0] > start
+            or t - samples[-1] > 1800
+            or any(b - a > 1800 for a, b in itertools.pairwise(samples))
+        ):
+            state["purifier_base"] = [t, a]
+            return None
+        if len(samples) < 2:
+            return None
     return 900 <= t - start <= 21600 and value - a >= 5
 
 
@@ -335,14 +348,19 @@ def update_cases(desk, state, s, items, t, days, emit):
             sources=sorted(set(g["sources"] + old.get("sources", []))),
             peak=max((v for v in (old.get("peak"), g["peak"]) if v is not None), default=None),
         )
+    trails = defaultdict(set)
     for r, _, _ in items:
         if t - r[0] > DAY:
             break
         ident = state.get("members", {}).get(sha256(str(r[:4]).encode()).hexdigest()[:16])
         if ident in cases:
-            trail = cases[ident].setdefault("passes", [])
-            if r[:6] not in trail and (len(trail) < 96 or r[0] > trail[0][0]):
-                cases[ident]["passes"] = sorted([*trail, r[:6]])[-96:]
+            trails[ident].add(tuple(r[:6]))
+    for ident, points in trails.items():
+        case = cases[ident]
+        points.update(map(tuple, case.get("passes", [])))
+        if len(points) > 4096:
+            case["partial"] = True
+        case["passes"] = [list(row) for row in sorted(points)[-4096:]]
     for c in cases.values():
         c["passes"] = [r for r in c.get("passes", []) if r[0] >= t - days * DAY]
         c["status"] = (

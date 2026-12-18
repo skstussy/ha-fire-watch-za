@@ -197,7 +197,7 @@ def test_conflicting_evidence_and_forecast_performance():
     state = dict(scores=dict(pm=[[NOW - 3600, 3], [NOW, -5]], direction=[[NOW, 5]]))
     edges = {}
     studio.compare(s, state, NOW, edges.__setitem__)
-    assert s["balance"] == [dict(at=NOW, support=1, conflict=1, surface=1)]
+    assert s["balance"] == [dict(at=NOW, support=1, conflict=1, surface=1, unknown=0)]
     assert edges["mixed_winds"] and edges["overlap_short"] and s["remaining_overlap"] == 6
     assert s["pm_bias"] == -1 and s["verification_table"][0]["mae"] == 4
     assert s["verification_table"][1]["bias"] is None

@@ -51,8 +51,8 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
      const s=this.snap;
      return panel("Wind agreement","wind",`<div class="tilebox9">${badge("Direction spread",fmt(s.disagreement_angle,"°"))}${badge("Overlap left",fmt(s.remaining_overlap," min"))}${badge("Aligned pixels",s.aligned_sources?.length??"—")}</div>
        <p>Hourly pixel counts by wind evidence · Up to 32 observations · Tap a column to inspect the forecast</p>
-       <div class="balance10">${(s.balance||[]).map((r,i)=>`<button data-do="flow10:${i}" aria-label="${tm(r.at)} · ${r.support} supported · ${r.conflict} conflict · ${r.surface} possible"><b>${tm(r.at)}</b><span>${r.support}</span><span>${r.conflict}</span><span>${r.surface}</span></button>`).join("")||"No eligible observations"}</div>
-       <div class="keys10"><span>Supported</span><span>Conflict</span><span>Surface only</span></div><p>Wind direction only. Neither smoke arrival nor fire spread is verified.</p>`)+super.windLab()
+       <div class="balance10">${(s.balance||[]).map((r,i)=>`<button data-do="flow10:${i}" aria-label="${tm(r.at)} · ${r.support} supported · ${r.conflict} conflict · ${r.surface} possible · ${r.unknown||0} unknown"><b>${tm(r.at)}</b><span>${r.support}</span><span>${r.conflict}</span><span>${r.surface}</span><span>${r.unknown||0}</span></button>`).join("")||"No eligible observations"}</div>
+       <div class="keys10"><span>Supported</span><span>Conflict</span><span>Surface only</span><span>Unknown</span></div><p>Wind direction only. Neither smoke arrival nor fire spread is verified.</p>`)+super.windLab()
    }
    verify9(){
      const units={pm:"µg/m³",direction:"°",wind:"km/h",temperature:"°C"};
@@ -111,17 +111,17 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
      label(n?"Forecast direction · "+tm(f.time)+" · No plume model":"No visible aligned pixels",w/2,76)
    }
    resetImages10(){
-     this.generation10=(this.generation10||0)+1;this.images10={};this.imageStatus10=""
+     this.requests10={};this.images10={};this.imageStatus10=""
    }
    snapshot10(key){
      if(!layers[key]||this.data.demo||!this.bounds10||this.past)return;
      const {left,top,s,w,h}=this.bounds10,size=40075016.68557849;
      const bbox=[left-.5,.5-top-h/s,left+w/s-.5,.5-top].map(x=>(x*size).toFixed(2)).join(",");
-     const scale=Math.min(1,1280/Math.max(w,h)),image=new Image(),gen=this.generation10=(this.generation10||0)+1;
+     const scale=Math.min(1,1280/Math.max(w,h)),image=new Image(),gen=Symbol();(this.requests10??={})[key]=gen;
      const params=new URLSearchParams({service:"WMS",version:"1.1.1",request:"GetMap",layers:layers[key][0],styles:"",srs:"EPSG:3857",bbox,width:Math.round(w*scale),height:Math.round(h*scale),format:"image/png"});
      const done=ok=>{
-       clearTimeout(timeout);if(gen!==this.generation10)return;
-       this.generation10++;
+       clearTimeout(timeout);if(gen!==this.requests10[key])return;
+       delete this.requests10[key];
        this.imageStatus10=ok?layers[key][1]:"Image unavailable · Check connection or zoom";
        if(ok)this.images10={...this.images10,[key]:{image,left,top,s,w,h}};
        this.render()
@@ -165,7 +165,7 @@ export function studioDesk(Base,{btn,esc,fmt,stamp,tm,title,localize}){
      return items.filter(([t])=>t<=this.data.now&&t>=this.data.now-this.retention*86400).sort((a,b)=>b[0]-a[0]).slice(0,32)
    }
    replay9(){
-     return panel("Playback studio","clock",`<div class="tools9">${go("known10",this.received?"First receipt":"What was known then?",this.received)}${go("seen10","Observation time",!this.received)}</div>
+     return panel("Playback studio","clock",`${this.only9&&this.desk.cases?.[this.replayId9]?.partial?"<b>Partial investigation history · storage limit reached</b>":""}<div class="tools9">${go("known10",this.received?"First receipt":"What was known then?",this.received)}${go("seen10","Observation time",!this.received)}</div>
        <p>${this.received?"Satellite pixels appear on first local receipt.":"Late arrivals are shown at their observation time."} Saved conditions are hourly. Case membership uses current groupings.</p>
        <div class="chips9">${this.chapters10.map(([t,label],i)=>go("chapter10:"+i,label+" · "+stamp(t))).join("")}</div>`)+super.replay9()
    }

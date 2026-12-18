@@ -914,3 +914,15 @@ def test_review9_studio_imagery_single_request_and_late_result(browser):
        return !c.images10.before&&requests.length===1&&url.hostname==="mapproxy.terrascope.be"&&url.searchParams.get("bbox").split(",").every(x=>Number.isFinite(+x))&&url.searchParams.get("layers").includes("2020")
     }""")
     p.close()
+
+
+def test_review9_both_years_in_flight(browser):
+    p = browser.new_page()
+    p.goto(build().as_uri())
+    assert p.evaluate("""()=>{const c=document.querySelector("fire-watch-za");c.click("context10");
+      const requests=[];window.Image=class {set src(v){requests.push(this)}};
+      c.data.demo=false;c.render=()=>{};
+      c.snapshot10("before");c.snapshot10("after");requests[1].onload();requests[0].onload();
+      return !!(c.images10?.after&&c.images10?.before)
+    }""")
+    p.close()

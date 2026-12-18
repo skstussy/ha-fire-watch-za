@@ -104,7 +104,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    get diagnostics8(){
      return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
-       forecast_pairs:this.snap.verification_count,version:"1.0.0"}
+       forecast_pairs:this.snap.verification_count,version:"1.0.1"}
    }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
@@ -311,7 +311,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
        case "redact9":this.redact9();return true;
        case "window9":{
          const row=this.snap.coincidence[+b];this.click("tab:0");this.band9=true;
-         this.hour6=this.forecast.findIndex(h=>h.time===row.start);this.map.fit(false);break
+         this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===row.start));this.map.fit(false);break
        }
        case "pan9":{
          for(const m of this.comparisonMaps){
