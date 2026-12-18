@@ -591,6 +591,18 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
  .alarm16 svg,.alarm16 time{display:none}
  .alarm16 b{font-size:12px}.alarm16 em{display:block;margin:0}
 }
+@container(max-width:960px){
+ .frame.cc14 .board>.stack:first-child>.tools9:first-child{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;overflow-x:auto;scrollbar-width:thin;scroll-snap-type:x proximity;min-width:0;max-width:100%;padding:2px}
+ .frame.cc14 .board>.stack:first-child>.tools9:first-child button{flex:none;min-height:40px;scroll-snap-align:start;white-space:nowrap}
+}
+@container(min-width:601px) and (max-width:960px){
+ .frame.cc14 .strip16{flex-wrap:nowrap;padding:4px 8px}
+ .frame.cc14 .strip16 .mast16{display:grid;flex:0 0 auto;gap:2px;font-size:11px}
+ .frame.cc14 .strip16 .alarm16{padding:4px 8px;min-height:44px;gap:6px}
+ .frame.cc14 .strip16 .alarm16 em{display:inline}
+ .frame.cc14 .strip16 .alarm16 time{display:none}
+ .frame.cc14 .strip16 .alarm16 svg{display:block;width:24px;height:24px}
+}
 :host(:fullscreen) .strip16{padding:3px;flex-wrap:nowrap}
 :host(:fullscreen) .strip16 .alarm16{min-width:65px;min-height:32px;padding:2px 4px}
 :host(:fullscreen) .strip16 .mast16{flex:0 0 auto}
