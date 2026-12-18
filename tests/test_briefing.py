@@ -1,0 +1,124 @@
+"""Case continuity, smoke evidence and isolated decision exercises."""
+
+from copy import deepcopy
+
+import pytest
+from test_watch import NOW, ROW, P
+
+from custom_components.ha_fire_watch_za import briefing as b
+from custom_components.ha_fire_watch_za import watchdesk as d
+
+
+def evidence():
+    point = ROW[:4]
+    return dict(
+        support_grade="moderate",
+        wind_complete=True,
+        failed=[],
+        review_limit=35,
+        outlook=[dict(time=NOW + i * 3600, pm=45) for i in range(6)],
+        corridors=[dict(point=point, path=[[NOW, "supported", 37, 3]])],
+        aligned_sources=[
+            dict(
+                point=point,
+                km=2,
+                bearing=270,
+                profile=[[NOW + i * 3600, "supported"] for i in range(5)],
+            )
+        ],
+        local=10,
+        room_max=45,
+        hotspots=[dict(weekday=[1, 1, 1, 0, 0, 0, 0])],
+        ranked=[dict(id="x", score=8, supported_km=3, last_received=NOW)],
+    )
+
+
+def test_contiguous_same_pixel_and_real_hours():
+    s = evidence()
+    assert b.windows(s)[0]["end"] == NOW + 6 * 3600
+    assert b.windows(s)[0]["width"] == 37
+    s["outlook"][2]["pm"] = 10
+    assert [(r["start"], r["end"]) for r in b.windows(s)] == [
+        (NOW, NOW + 7200),
+        (NOW + 10800, NOW + 21600),
+    ]
+    s["aligned_sources"][0]["profile"][0][1] = "conflict"
+    assert b.windows(s)[0]["start"] == NOW + 10800
+    s["outlook"][3]["pm"] = None
+    assert b.windows(s) is None
+
+
+@pytest.mark.parametrize(
+    "bad", [dict(failed=["N20"]), dict(wind_complete=False), dict(support_grade="conflicting")]
+)
+def test_gaps_are_unknown(bad):
+    assert b.windows(evidence() | bad) is None
+
+
+def test_chronicle_platform_and_restart():
+    c = {}
+
+    def batch(platform, offset, peak):
+        r = [*ROW, peak]
+        r[0] += offset
+        r[5] = platform
+        return (r, 2, 270)
+
+    items = [batch("A", 0, 4), batch("B", 900, 45)]
+    b.chronicle(c, items, 0)
+    assert c["comparison"] is None
+    items.append(batch("A", 1800, 12))
+    b.chronicle(c, items, 0)
+    assert c["comparison"]["mw"] == 8
+    assert len(c["sequence"]) == 3
+    b.chronicle(c, [], ROW[0] + 1)
+    assert len(c["sequence"]) == 2 and c["comparison"] is None
+
+
+def test_hold_interruption_acknowledgement_and_real_gap():
+    s = evidence()
+    case = dict(star=True, last=NOW)
+    desk = dict(cases={"x": case})
+    state = {}
+    events = []
+
+    def tick(dt):
+        b.evaluate(P, desk, s, state, NOW + dt, lambda *_: None, events.append, False)
+
+    tick(0)
+    tick(900)
+    assert not events
+    tick(1200)
+    tick(1500)
+    tick(1800)
+    tick(2100)
+    assert events == ["review_held"]
+    assert s["room_difference"] == 35 and s["hotspots"][0]["suggestion"] == "recurring"
+    case["ack_until"] = NOW
+    tick(2400)
+    assert not state["sustained12"] and s["held_reviews"] == 0
+    case.pop("ack_until")
+    tick(2700)
+    s["failed"] = ["N21"]
+    tick(3000)
+    assert s["held_reviews"] is None and not state["sustained12"]
+
+
+@pytest.mark.parametrize("exercise", ["rising", "interrupted", "missing"])
+def test_exercise_does_not_mutate_or_send(exercise):
+    state = {"samples9": [[NOW]], "signal": {"old": 1}}
+    old = deepcopy(state)
+    result = d.simulate(
+        P | {"phones": []},
+        dict(exercise=exercise, km=10, pm=0, support=False, repeat=0, hold=15),
+        state,
+    )
+    assert state == old and result["samples"] == 56 and result["timeline"]
+    if exercise == "missing":
+        assert result["unknown"] and not result["hits"]
+    else:
+        assert len(result["hits"]) == 1
+        assert (
+            result["hits"][0][0] - result["timeline"][0][0]
+            == (8 if exercise == "interrupted" else 5) * 300
+        )

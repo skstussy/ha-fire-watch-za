@@ -7,6 +7,12 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 REVIEW = {
+    "joint_pixels": ("Pixels with overlapping wind and PM2.5", None, "weather-windy"),
+    "joint_minutes": ("Minutes until first overlap", "min", "clock-outline"),
+    "room_difference": ("Highest indoor minus outdoor PM2.5", "µg/m³", "home"),
+    "observation_gaps": ("Cases without observations for six hours", None, "clock-alert"),
+    "delayed_batches": ("Delayed passes in last day", None, "satellite-variant"),
+    "held_reviews": ("Sustained priority reviews", None, "timer"),
     "reversal": ("Surface reversals in six hours", None, "weather-windy"),
     "upper_flip": ("Upper wind reversals in six hours", None, "weather-windy"),
     "support_pairs": ("Supported hour pairs", None, "weather-windy"),
@@ -125,6 +131,9 @@ async def async_setup_entry(hass, entry, async_add_entities):
             rt.options["forecast"]
             or key
             in (
+                "observation_gaps",
+                "delayed_batches",
+                "room_difference",
                 "relevant_count",
                 "latest_delay",
                 "instrument_count",

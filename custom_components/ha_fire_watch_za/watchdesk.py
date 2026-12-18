@@ -6,7 +6,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, horizon, observatory, review, studio
+from . import assessment, briefing, horizon, observatory, review, studio
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -14,6 +14,9 @@ from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position, quiet
 
 SIGNALS = {
+    "joint_start": "Supported wind and elevated forecast PM2.5 coincide, exposure unverified",
+    "review_held": "Followed priority case supported for 15 minutes, fire unconfirmed",
+    "room_contrast": "Elevated indoor PM2.5 exceeds outdoor reading by at least 10",
     "wind_flip": "Opposing surface winds within six hours",
     "aloft_flip": "Upper wind reversal within six hours",
     "thin_support": "Only one supported alignment pair",
@@ -382,6 +385,7 @@ def update_cases(desk, state, s, items, t, days, emit):
             sources=sorted(set(g["sources"] + old.get("sources", []))),
             peak=max((v for v in (old.get("peak"), g["peak"]) if v is not None), default=None),
         )
+    batches = defaultdict(list)
     trails = defaultdict(set)
     for r, _, _ in items:
         if t - r[0] > DAY:
@@ -389,6 +393,8 @@ def update_cases(desk, state, s, items, t, days, emit):
         ident = state.get("members", {}).get(sha256(str(r[:4]).encode()).hexdigest()[:16])
         if ident in cases:
             trails[ident].add(tuple(r[:6]))
+            if len(r) > 7:
+                batches[ident].append((r, None, None))
     for ident, points in trails.items():
         case = cases[ident]
         points.update(map(tuple, case.get("passes", [])))
@@ -397,6 +403,7 @@ def update_cases(desk, state, s, items, t, days, emit):
         case["passes"] = [list(row) for row in sorted(points)[-4096:]]
     for c in cases.values():
         c["passes"] = [r for r in c.get("passes", []) if r[0] >= t - days * DAY]
+        briefing.chronicle(c, batches.get(c.get("id"), []), t - days * DAY)
         c["status"] = (
             "interrupted"
             if set(SENSORS).intersection(s["failed"])
@@ -501,6 +508,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
     studio.evaluate(p, desk, s, state, t, edge, emit)
     observatory.evaluate(p, desk, s, state, t, live, edge, emit)
+    briefing.evaluate(p, desk, s, state, t, edge, emit, initial)
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -904,7 +912,39 @@ def simulate(p, item, state):
     unknown = 0
     last = None
     breakdown = defaultdict(int)
-    for t, *values in state.get("samples9", []):
+    samples = state.get("samples9", [])
+    scenario = item.get("exercise")
+    if scenario:
+        if scenario not in ("rising", "missing", "interrupted"):
+            raise ValueError
+        samples = []
+        start = 1704081600
+        for i in range(56):
+            on = i >= 2 and (scenario != "interrupted" or i != 4)
+            dist = min(1, r["km"]) if on else r["km"] + 1
+            incomplete = on and scenario == "missing"
+            readings = dict(
+                rule_distance=dist,
+                same_km=dist,
+                same_unknown=incomplete,
+                failed=list(SENSORS) if incomplete else [],
+                wind_complete=not incomplete,
+                assessment="incomplete" if incomplete else "supported",
+                local=None if incomplete else 60,
+                indoor=55,
+                pm=65,
+                wind=30,
+                direction=270,
+                watch_distance=dist,
+                watch_supported_km=dist,
+            )
+            if incomplete:
+                readings.update(
+                    rule_distance=None, watch_distance=None, watch_supported_km=None, same_km=None
+                )
+            samples.append([start + i * 300, *[readings[k] for k in assessment.FIELDS]])
+    timeline = []
+    for t, *values in samples:
         if last is not None and t - last > 600:
             prev = {k: v for k, v in prev.items() if k.startswith("sent_")}
         last = t
@@ -918,13 +958,23 @@ def simulate(p, item, state):
             breakdown["outside criteria"] += 1
         else:
             breakdown["hold or unchanged"] += 1
+        reason = status or (
+            "schedule"
+            if not assessment.scheduled(r, t)
+            else "outside criteria"
+            if assessment.condition(r, s) is False
+            else "hold or unchanged"
+        )
+        if not timeline or timeline[-1][1] != reason:
+            timeline.append([t, reason])
         if status == "unknown":
             unknown += 1
         if status in ("matched", "cooldown"):
             hits.append([t, "quiet" if status == "matched" and quiet(p, t) else status])
     return dict(
         breakdown=dict(breakdown),
-        samples=len(state.get("samples9", [])),
+        samples=len(samples),
+        timeline=timeline[-32:],
         unknown=unknown,
         hits=hits[-32:],
         total=len(hits),

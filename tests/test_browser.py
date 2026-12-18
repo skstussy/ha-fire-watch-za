@@ -1070,3 +1070,45 @@ def test_no_phone_simulator(browser):
     page.locator('[data-do="simulate7"]').click(timeout=4000)
     assert page.locator("#simulation7").inner_text()
     page.close()
+
+
+@pytest.mark.parametrize("width", [390, 1360])
+def test_review9_briefing12(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 940})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(5000)
+    page.goto(build().as_uri())
+    page.locator(".banner12").wait_for()
+
+    def click(action):
+        page.locator(f'[data-do="{action}"]').first.click()
+
+    click("compact12")
+    assert page.locator(".mini12").count() == 1
+    click("compact12")
+    click("layers11")
+    click("overlay12:Wind")
+    click("overlay12:Power")
+    click("tab:8")
+    assert page.locator(".rail12 button").count() == 6
+    click("tab:7")
+    page.locator("#case12").wait_for()
+    page.locator('[data-do^="caseplay12:"]').first.click()
+    card = 'document.querySelector("fire-watch-za")'
+    assert page.evaluate(f"{card}.only9.size") > 0
+    page.locator("#name12").fill("Observed pass")
+    page.locator("#memo12").fill("<test>")
+    click("mark12")
+    click("recall12:0")
+    assert "Known by cursor" in page.locator("#compare12").inner_text()
+    click("forget12:0")
+    click("tab:3")
+    click("keep12")
+    click("draft12:0")
+    click("try12:missing")
+    assert "no messages" in page.locator("#trial12").inner_text()
+    click("tab:4")
+    assert "System readiness" in page.locator(".frame").inner_text()
+    assert not errors
+    page.close()

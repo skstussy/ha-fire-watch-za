@@ -1705,6 +1705,36 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "joint_start": {
+      "name": "Ondersteunde wind en hoë voorspelde PM2.5 oorvleuel, blootstelling onbevestig",
+      "description": "Ondersteunde wind en hoë voorspelde PM2.5 oorvleuel, blootstelling onbevestig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "review_held": {
+      "name": "Gevolgde prioriteitsgeval vir 15 minute ondersteun, brand onbevestig",
+      "description": "Gevolgde prioriteitsgeval vir 15 minute ondersteun, brand onbevestig.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "room_contrast": {
+      "name": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10",
+      "description": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -2014,6 +2044,24 @@
       },
       "watch_distance": {
         "name": "Naaste gevolgde ondersoek"
+      },
+      "joint_pixels": {
+        "name": "Piksels met oorvleuelende wind en PM2.5"
+      },
+      "joint_minutes": {
+        "name": "Minute tot eerste oorvleueling"
+      },
+      "room_difference": {
+        "name": "Hoogste binnenshuise minus buitelug PM2.5"
+      },
+      "observation_gaps": {
+        "name": "Gevalle sonder waarnemings vir ses uur"
+      },
+      "delayed_batches": {
+        "name": "Vertraagde waarnemings in laaste dag"
+      },
+      "held_reviews": {
+        "name": "Volgehoue prioriteitsoorsigte"
       }
     },
     "binary_sensor": {
@@ -2376,7 +2424,10 @@
         "sample_ready": "Een dag se rigtingvergelykings voltooi",
         "capacity_watch": "Minder as tien persent waarnemingsruimte",
         "service_watch": "Bronsukses onder negentig persent",
-        "multi_pending": "Drie gevolgde ondersoeke verg hersiening"
+        "multi_pending": "Drie gevolgde ondersoeke verg hersiening",
+        "joint_start": "Ondersteunde wind en hoë voorspelde PM2.5 oorvleuel, blootstelling onbevestig",
+        "review_held": "Gevolgde prioriteitsgeval vir 15 minute ondersteun, brand onbevestig",
+        "room_contrast": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10"
       }
     },
     "retention": {

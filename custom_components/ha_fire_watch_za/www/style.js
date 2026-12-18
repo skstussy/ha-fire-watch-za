@@ -424,4 +424,14 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .handle11{display:none}.masked11{min-height:220px}.cc11 .hours11 small{white-space:normal}
 @container(max-width:700px){.handle11{display:block}.frame.cc11 .board .side.raised11{position:fixed;inset:auto 5px 68px;z-index:100;max-height:70svh;overflow:auto;background:var(--base);box-shadow:0 -15px 40px #0007;border-radius:18px}}
 @media(orientation:landscape) and (max-height:520px){.cc11 .map{height:78svh}.cc11 .board .side.raised11{max-height:65svh}}
+.frame.cc11.auto9 .status8{order:0}.frame .banner12{order:-6;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;padding:17px 21px;border:1px solid #3a5263;border-radius:18px;color:#f4f6fc;background:radial-gradient(ellipse at 73% 120%,#8e4434,transparent 52%),linear-gradient(115deg,#0c2132,#1b3847 56%,#102133);box-shadow:inset 3px 0 #69decd;margin:0}
+.frame .banner12.bad12{box-shadow:inset 4px 0 #ffc073}
+.banner12 svg{pointer-events:none;position:absolute;right:9%;height:100%;width:49%;z-index:-1;opacity:.8;mask-image:linear-gradient(90deg,transparent,#000 47%,transparent)}
+.frame .banner12 h2{color:inherit;letter-spacing:-.035em;font-size:clamp(21px,2.4cqw,32px);font-weight:670;line-height:1.18;margin:5px 0}
+.frame .banner12 small{font-size:11px;color:#a6e6e2;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.banner12 span{font-size:13px;color:#efe4d9}.frame .banner12 .ghost{background:#142d41;color:white;border-color:#688590}
+.frame .banner12.mini12{padding:9px 16px}.mini12 span{display:none}.frame .mini12 h2{font-size:18px}
+.split12,.rail12{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.rail12{grid-template-columns:repeat(6,minmax(0,1fr))}
+.rail12 button{display:grid;padding:9px 0;gap:4px;justify-content:center;min-width:0;font-variant-numeric:tabular-nums}.rail12 span{color:var(--blue);font-size:19px;line-height:1.25}.rail12 .lit12{border-color:var(--orange);box-shadow:inset 0 3px var(--orange)}
+@container(max-width:660px){.frame .banner12{padding:13px}.banner12 svg{right:0;width:64%;opacity:.35}.banner12 button,.rail12 button{min-height:44px}.frame .rail12{grid-template-columns:repeat(3,minmax(0,1fr))}.split12 small{overflow-wrap:anywhere}}
 `;

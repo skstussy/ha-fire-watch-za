@@ -748,3 +748,18 @@ multi_pending:
     place:
       selector:
         text:
+joint_start:
+  fields:
+    place:
+      selector:
+        text:
+review_held:
+  fields:
+    place:
+      selector:
+        text:
+room_contrast:
+  fields:
+    place:
+      selector:
+        text:

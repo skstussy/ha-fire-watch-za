@@ -1,8 +1,18 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.1.2** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.2.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.2.0
+
+Werk die integrasie by, herbegin Home Assistant en herlaai die paneel. Die oorsig wys plaaslike hitte, ontbrekende data en windondersteuning. Kies die kompakte uitleg of skakel krag, ouderdom, wind, eiendom, herhaling en dekking afsonderlik op die kaart aan. Die blaaier onthou jou keuses.
+
+Die gevalverkenner vergelyk tot 64 groepe per geval. Vergelyk slegs dieselfde platform en instrument. Kies ’n tyd vir terugspeel. Die tellings onderskei waarneming van plaaslike ontvangs. Historiese weergapings bly oop. Boekmerke en notas bly in die blaaierprofiel. Die privaat verslag sluit notas in. Verwyder dit op gedeelde toestelle.
+
+Die rookpaneel verg vereenselwigbare wind vir dieselfde pixel en verhoogde voorspelde PM2.5 vir albei opeenvolgende ure. Pyle wys wind op drie hoogtes. Geen rookbron of brandverspreiding word bevestig nie. Die binnenshuise vergelyking beheer geen toestel nie.
+
+Die toetssentrum gebruik gestoorde of denkbeeldige lesings sonder aflewering. Bewaar ses konsepte sonder ontvangers. Drie nuwe snellers dek oorvleueling, ’n volgehoue prioriteitsgeval van 15 minute en hoë binnenshuise deeltjies. Ses nuwe sensors is by verstek af. Raadpleeg die stelselgereedheid vir kapasiteit en die volgende poging na ’n onderbreking. [Volledige besonderhede](MANUAL.md#using-v120).
 
 ## Nuut in 1.1.2
 
@@ -14,7 +24,7 @@ Die volskermkaart vul nou die ruimte bo die tydlyn. Die speelknoppie, spoed en t
 
 ## Nuut in 1.1.0
 
-Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 150 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v112).
+Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 153 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v120).
 
 ### Wind, rook en afspeel
 

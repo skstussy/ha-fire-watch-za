@@ -172,6 +172,8 @@ class Watch:
     def __init__(self, hass, entry, client, store, data, now, dispatch):
         self.dispatch = dispatch
         self.hass, self.entry, self.client, self.store = hass, entry, client, store
+        self.boot12 = int(time())
+        self.first12 = None
         self.options = entry.options
         self.places = {p["id"]: p for p in self.options["places"]}
         self.boundaries = {
@@ -794,6 +796,8 @@ class Watch:
             )
             snap["hotspots"] = repeated_cells(items)
             snap["integrity_gap"] = bool(self.gaps)
+            if self.first12 is None:
+                self.first12 = t
             snap["storage_load"] = len(self.rows) / self.max_rows
             last = [self.delivery.get(key, {}).get(phone) for phone in p.get("phones", [])]
             snap["notify_health"] = (
@@ -987,6 +991,7 @@ class Watch:
                         snap.get("pm10"),
                         snap["same_unknown"],
                         dict(
+                            levels=snap["outlook"][0]["levels"],
                             weather=[snap.get(k) for k in ("temperature", "humidity", "gust", "rain")],
                             groups=[
                                 [r["id"], r["score"], r["km"], r["count"]] for r in snap["ranked"][:8]
@@ -1656,6 +1661,9 @@ class Watch:
             now=t,
             revision=self.revision,
             cap=self.max_rows,
+            started=self.boot12,
+            first_evaluation=self.first12,
+            recent_rows=bisect_right(self.rows, -(t - DAY), key=lambda r: -r[0]),
             desks={
                 k: desk.public_desk(self.desks.get(k, {}), p, admin) for k, p in self.places.items()
             },
