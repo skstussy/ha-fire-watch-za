@@ -6,7 +6,7 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import assessment
+from . import assessment, studio
 from . import watchdesk as desk
 from .analytics import measurement, power
 from .const import DAY, DOMAIN, SENSORS
@@ -254,6 +254,9 @@ class Watch:
         for k, p in self.places.items():
             d = self.desks[k]
             d["rules"] = [r for r in d.get("rules", []) if r["phone"] in p.get("phones", [])]
+            for r in d["rules"]:
+                if r.get("also"):
+                    r["also"] = [x for x in r["also"] if x in p.get("phones", [])]
             d["devices"] = {a: v for a, v in d.get("devices", {}).items() if a in p.get("phones", [])}
         self.max_rows = min(self.options.get("row_limit", 150000), 250000 if self.days > 30 else 75000)
         self.archive = {
@@ -906,6 +909,11 @@ class Watch:
             snap["growth_rate"] = (
                 round(sum(full_days) / len(full_days) / 1e6, 4) if len(full_days) >= 2 else None
             )
+            checks = [v for ts, _, v in self.coverage if 0 <= t - ts < DAY]
+            snap["provider_percent"] = round(100 * sum(checks) / len(checks), 1) if checks else None
+            snap["_case_delay"] = {
+                i: c["delay"] for i, c in settings.get("cases", {}).items() if c.get("delay")
+            }
             desk.evaluate_desk(
                 p,
                 settings,
@@ -920,6 +928,7 @@ class Watch:
                 self.days,
                 (purifiers or {}).get(key),
             )
+            snap.pop("_case_delay", None)
             # Send the live decision basis consistently across all dashboard views.
             snap["smoke"] = snap.get("decision_smoke")
             assessment.sample(self.states[key], snap, t, self.history, self.days)
@@ -960,6 +969,7 @@ class Watch:
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
+            snap["calendar"] = studio.calendar(self.archive[key], p, t)
             results[key] = snap
             snap.pop("_schedule", None)
             snap.pop("_repeats", None)
@@ -1364,7 +1374,7 @@ class Watch:
                                 r
                                 for r in selected_rules
                                 if mode == "all"
-                                and r["phone"] == phone
+                                and (r["phone"] == phone or phone in r.get("also", []))
                                 and (not r["support"] or p.get("smoke_enabled", True))
                             ]
                             lines = [*chosen.values(), *filtered]
@@ -1380,6 +1390,9 @@ class Watch:
                                 ]
                             )
                             if rule_hits:
+                                labels = [r["label"] for r in rule_hits if r.get("label")]
+                                if labels:
+                                    lines.append(" · ".join(labels))
                                 lines.append(
                                     items.get(
                                         "rule_match",

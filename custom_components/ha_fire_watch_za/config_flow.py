@@ -76,6 +76,8 @@ def place_schema(hass, p):
                 "farm",
                 "vineyard",
                 "smallholding",
+                "forest",
+                "industrial",
                 "reserve",
                 "holiday",
                 "business",
@@ -288,7 +290,7 @@ class Manage(config_entries.OptionsFlowWithReload):
         return await self.async_step_place()
 
     async def async_step_add(self, user_input=None):
-        if len(self.places) >= 12:
+        if len(self.places) >= 20:
             return self.async_abort(reason="limit")
         self.place = {"id": uuid4().hex, "name": ""}
         return await self.async_step_place()

@@ -473,3 +473,128 @@ limit_watch:
     place:
       selector:
         text:
+room_diverge:
+  fields:
+    place:
+      selector:
+        text:
+cleaner_review:
+  fields:
+    place:
+      selector:
+        text:
+indoor_cycle:
+  fields:
+    place:
+      selector:
+        text:
+outdoor_cycle:
+  fields:
+    place:
+      selector:
+        text:
+air_review:
+  fields:
+    place:
+      selector:
+        text:
+vent_review:
+  fields:
+    place:
+      selector:
+        text:
+mixed_winds:
+  fields:
+    place:
+      selector:
+        text:
+several_supported:
+  fields:
+    place:
+      selector:
+        text:
+overlap_short:
+  fields:
+    place:
+      selector:
+        text:
+angle_error:
+  fields:
+    place:
+      selector:
+        text:
+speed_error:
+  fields:
+    place:
+      selector:
+        text:
+temperature_error:
+  fields:
+    place:
+      selector:
+        text:
+particle_error:
+  fields:
+    place:
+      selector:
+        text:
+shorter_range:
+  fields:
+    place:
+      selector:
+        text:
+extra_instrument:
+  fields:
+    place:
+      selector:
+        text:
+case_priority:
+  fields:
+    place:
+      selector:
+        text:
+zone_review:
+  fields:
+    place:
+      selector:
+        text:
+pending_review:
+  fields:
+    place:
+      selector:
+        text:
+link_review:
+  fields:
+    place:
+      selector:
+        text:
+split_review:
+  fields:
+    place:
+      selector:
+        text:
+watched_gap:
+  fields:
+    place:
+      selector:
+        text:
+pattern_review:
+  fields:
+    place:
+      selector:
+        text:
+budget_low:
+  fields:
+    place:
+      selector:
+        text:
+archive_error:
+  fields:
+    place:
+      selector:
+        text:
+poor_coverage:
+  fields:
+    place:
+      selector:
+        text:

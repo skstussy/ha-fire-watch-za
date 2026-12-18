@@ -148,7 +148,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
       return super.hotspots()+(!cells.length?"":`<section class="card pad">${title("Recurring sources","radar")}
        ${cells.map((c,i)=>form("#"+(i+1)+" · "+c.days+" days · "+(c.unusual?"Unusual hour · ":"")+esc(c.classification||"unknown"),`<p>Mon → Sun · ${(c.weekday||[]).join(" / ")}</p><div class="miniBars6">${(c.hours||[]).map((v,j)=>`<i style="height:${Math.max(3,100*v/Math.max(1,...c.hours))}%" title="${j}:00 · ${v}"></i>`).join("")}</div>
        <small>00:00 → 23:00 SAST · ${c.point[1]}, ${c.point[2]}</small>
-       ${this.admin?select("class6"+i,"Personal classification",["unknown","industrial","agriculture","other"].map(k=>[k,k]),c.classification)+go("class6:"+i,"Save"):""}`)).join("")}
+       ${this.admin?select("class6"+i,"Personal classification",["unknown","industrial","agriculture","landfill","power","recurring","other"].map(k=>[k,k]),c.classification)+go("class6:"+i,"Save"):""}`)).join("")}
        ${this.admin&&areas.length?form("Temporary exclusion polygon",`<p>Suppress ordinary repeats only at known cells within a saved area. New cells, high confidence and increased FRP bypass this filter. Unrelated heat can share a cell.</p><div class="form6">${select("area6","Named area",areas.map(a=>[a.name,a.name]))}${number("until6","Hours",1,168,6)}${go("exclude6","Apply exclusion")}</div>`):""}
        ${(this.desk.exclusions||[]).map(a=>`<p>${esc(a.name)} · ${stamp(a.until)}</p>`).join("")}${this.desk.exclusions?.length?go("clear6","Clear exclusions"):""}</section>`)
    }
@@ -168,7 +168,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
    propertyDetails(){
      const mode=this.desk.mode;
      return super.propertyDetails()+(!this.admin?"":`<section class="card pad">${title("Monitoring profiles","pin")}<div class="form6">
-       ${select("profile6","Property · radius · cooldown",[["home","Home · 25 km · 60 min"],["holiday","Holiday · 40 km · 120 min"],["farm","Farm · 50 km · 30 min · low"],["vineyard","Vineyard · 30 km · 30 min · low"],["reserve","Nature reserve · 75 km · 30 min · low"],["business","Commercial · 20 km · 60 min"],["remote","Remote · 100 km · 60 min · low"]],this.place.estate_type)}
+       ${select("profile6","Property · radius · cooldown",[["home","Home · 25 km · 60 min"],["holiday","Holiday · 40 km · 120 min"],["smallholding","Smallholding · 35 km · 30 min"],["forest","Forest edge · 20 km · 20 min"],["industrial","Industrial · 15 km · 60 min"],["school","School · 25 km · 30 min"],["farm","Farm · 50 km · 30 min · low"],["vineyard","Vineyard · 30 km · 30 min · low"],["reserve","Nature reserve · 75 km · 30 min · low"],["business","Commercial · 20 km · 60 min"],["remote","Remote · 100 km · 60 min · low"]],this.place.estate_type)}
        ${go("preset6","Apply profile")}</div><p>Replaces radius, cooldown and sensitivity. Profiles marked low include low-confidence heat.</p>
        <div class="form6">${select("mode6","Temporary mode",[["normal","Normal"],["away","Away · 60 min"],["holiday","Holiday · 120 min"],["high","High monitoring · 10 min · low"]],mode?.until>this.data.now?mode.name:"normal")}${number("duration6","Hours",1,720,24)}${go("mode6","Set mode")}</div>
        <p>${mode?.until>this.data.now?esc(mode.name)+" · "+stamp(mode.until):"Normal"} · Provider intervals stay unchanged.</p></section>`)

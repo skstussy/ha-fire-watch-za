@@ -5,7 +5,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, horizon, review
+from . import assessment, horizon, review, studio
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -13,6 +13,31 @@ from .intelligence import boundary_distance
 from .model import SAST, clock, outlook_windows, position, quiet
 
 SIGNALS = {
+    "room_diverge": "Room particle spread reached 15",
+    "cleaner_review": "Indoor particles rose during purifier operation",
+    "indoor_cycle": "Repeated indoor elevations within six hours",
+    "outdoor_cycle": "Repeated outdoor elevations within six hours",
+    "air_review": "Indoor particles rising with elevated outdoor readings",
+    "vent_review": "Outdoor particles elevated while inside is lower",
+    "mixed_winds": "Different pixels have conflicting wind support",
+    "several_supported": "Multiple pixels have simultaneous wind support",
+    "overlap_short": "Last thirty minutes of forecast overlap",
+    "angle_error": "Mean wind direction error reached 45 degrees",
+    "speed_error": "Mean wind speed error reached 10 km/h",
+    "temperature_error": "Mean temperature error reached four degrees",
+    "particle_error": "Mean PM2.5 error reached 15",
+    "shorter_range": "Fresh observation at least two kilometres closer",
+    "extra_instrument": "Investigation gained another instrument",
+    "case_priority": "New evidence raised a case to priority",
+    "zone_review": "New investigation during a zone hit",
+    "pending_review": "Watched investigation needs acknowledgement",
+    "link_review": "Nearby investigations for comparison",
+    "split_review": "Three-hour gap within an investigation",
+    "watched_gap": "No recent observations for watched case",
+    "pattern_review": "Persistent source observed at unusual hour",
+    "budget_low": "Two percent observation capacity remaining",
+    "archive_error": "History integrity gap detected",
+    "poor_coverage": "Fewer than eighteen hours monitored",
     "rank_up": "Property review score increased",
     "priority_rank": "Priority observation for review",
     "cross_pass": "Multiple instruments within two hours",
@@ -72,6 +97,10 @@ SIGNALS = {
     "rule_match": "Saved notification rule matched",
 }
 PROFILES = {
+    "smallholding": (35, 30, False),
+    "forest": (20, 20, False),
+    "industrial": (15, 60, False),
+    "school": (25, 30, False),
     "home": (25, 60, False),
     "holiday": (40, 120, False),
     "farm": (50, 30, True),
@@ -80,7 +109,7 @@ PROFILES = {
     "business": (20, 60, False),
     "remote": (100, 60, True),
 }
-CLASSIFICATIONS = ("unknown", "industrial", "agriculture", "other")
+CLASSIFICATIONS = ("unknown", "industrial", "agriculture", "landfill", "power", "recurring", "other")
 MODES = {"normal": None, "away": (60, False), "holiday": (120, False), "high": (10, True)}
 
 
@@ -418,6 +447,7 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
         emit("delayed_pass")
     edge("storage_watch", s.get("storage_load", 0) >= 0.90)
     review.evaluate(p, s, state, items, live, fresh, t, days, edge, emit)
+    studio.evaluate(p, desk, s, state, t, edge, emit)
     s["evaluated"] = t
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
@@ -489,6 +519,23 @@ def save_rule(item, p, desk):
         if not (rule["speed"] or rule["regional"] or rule["from_hour"] != rule["to_hour"]):
             for k in ("from_hour", "to_hour", "speed", "regional", "outer_join", "weather_join"):
                 rule.pop(k)
+    recipients = item.get("also", [])
+    if type(recipients) is not list or len(recipients) > len(p["phones"]):
+        raise ValueError
+    extra = sorted(
+        {p["phones"][checked_number(n, 0, len(p["phones"]) - 1)] for n in recipients} - {rule["phone"]}
+    )
+    if extra:
+        rule["also"] = extra
+    weekdays = item.get("weekdays", [])
+    if type(weekdays) is not list or len(weekdays) > 7:
+        raise ValueError
+    if weekdays:
+        rule["weekdays"] = sorted({checked_number(day, 0, 6) for day in weekdays})
+    if item.get("label"):
+        if type(item["label"]) is not str or len(item["label"]) > 40:
+            raise ValueError
+        rule["label"] = item["label"].strip()
     rule["id"] = "rule_" + sha256(str(rule).encode()).hexdigest()[:12]
     if any(r["id"] == rule["id"] for r in desk.get("rules", [])):
         raise ValueError
@@ -501,6 +548,19 @@ def configure(item, p, desk, s, t):
     op = item["op"]
     if op in ("merge", "split", "archive", "classify", "discard"):
         horizon.case_change(desk, item)
+    elif op == "forget_cell":
+        del desk["classes"][item["id"]]
+    elif op == "watch_case":
+        case = desk["cases"][item["id"]]
+        action = item["value"]
+        if action == "ack":
+            case["ack_until"] = t
+        elif action in ("watch", "stop"):
+            case["star"] = action == "watch"
+        elif action == "cooldown":
+            case["delay"] = checked_number(item["minutes"], 0, 1440)
+        else:
+            raise ValueError
     elif op == "case":
         case = (desk.get("cases", {}) | desk.get("collections", {}))[item["id"]]
         name = item["name"]
@@ -574,18 +634,27 @@ def public_desk(desk, p, admin):
         return {
             "mode": desk.get("mode", {}),
             "cases": {
-                k: {a: b for a, b in v.items() if a not in ("name", "star", "archived", "category")}
+                k: {
+                    a: b
+                    for a, b in v.items()
+                    if a not in ("name", "star", "archived", "category", "ack_until", "delay", "phase")
+                }
                 for k, v in desk.get("cases", {}).items()
             },
         }
     phones = p.get("phones", [])
     return dict(
         result,
+        library=desk.get("classes", {}),
         policy=desk.get("policy", {}),
         devices=[desk.get("devices", {}).get(phone, {}) for phone in phones],
         exclusions=[dict(name=a["name"], until=a["until"]) for a in desk.get("exclusions", [])],
         rules=[
-            {k: v for k, v in a.items() if k != "phone"} | {"device": phones.index(a["phone"])}
+            {k: v for k, v in a.items() if k not in ("phone", "also")}
+            | {
+                "device": phones.index(a["phone"]),
+                "also": [phones.index(x) for x in a.get("also", []) if x in phones],
+            }
             for a in desk.get("rules", [])
             if a["phone"] in phones
         ],
@@ -681,16 +750,29 @@ def simulate(p, item, state):
     hits = []
     unknown = 0
     last = None
+    breakdown = defaultdict(int)
     for t, *values in state.get("samples9", []):
         if last is not None and t - last > 600:
             prev = {k: v for k, v in prev.items() if k.startswith("sent_")}
         last = t
         s = dict(zip(assessment.FIELDS, values, strict=True), evaluated=t)
         status = assessment.transition(r, s, prev, t)
+        if status is not None:
+            breakdown[status] += 1
+        elif not assessment.scheduled(r, t):
+            breakdown["schedule"] += 1
+        elif assessment.condition(r, s) is False:
+            breakdown["outside criteria"] += 1
+        else:
+            breakdown["hold or unchanged"] += 1
         if status == "unknown":
             unknown += 1
         if status in ("matched", "cooldown"):
             hits.append([t, "quiet" if status == "matched" and quiet(p, t) else status])
     return dict(
-        samples=len(state.get("samples9", [])), unknown=unknown, hits=hits[-32:], total=len(hits)
+        breakdown=dict(breakdown),
+        samples=len(state.get("samples9", [])),
+        unknown=unknown,
+        hits=hits[-32:],
+        total=len(hits),
     )

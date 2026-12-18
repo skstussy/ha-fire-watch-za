@@ -231,7 +231,7 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
-    from custom_components.ha_fire_watch_za import assessment, review, watchdesk
+    from custom_components.ha_fire_watch_za import assessment, review, studio, watchdesk
     from custom_components.ha_fire_watch_za.insights import vertical
     from custom_components.ha_fire_watch_za.model import nearby
 
@@ -257,6 +257,31 @@ def sample():
         review.evaluate(
             p, s, states[p["id"]], items, items, set(), t, 30, lambda *_: None, lambda *_: None
         )
+        s.update(history_percent=96, integrity_gap=False, storage_load=0.42, provider_percent=98)
+        s.setdefault("hotspots", [])
+        s.setdefault("areas", [])
+        studio.evaluate(p, d, s, states[p["id"]], t, lambda *_: None, lambda *_: None)
+        s["calendar"] = {
+            str((t + 7200) // 86400 - i): dict(
+                samples=24 if i else 15,
+                inside=i % 3,
+                outside=2 + i % 6,
+                wind=4 + i % 5,
+                combined=i % 4,
+                paired=20,
+                missing=int(i in (3, 9)),
+            )
+            for i in range(14)
+        }
+        s["verification_table"] = [
+            dict(metric=k, count=20, mae=e, bias=y)
+            for k, e, y in [
+                ("direction", 12, None),
+                ("temperature", 1.4, 0.5),
+                ("wind", 2.3, -0.6),
+                ("pm", 3.6, 1.1),
+            ]
+        ]
         s.update(
             history_percent=96,
             growth_rate=0.19,

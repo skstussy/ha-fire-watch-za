@@ -290,7 +290,11 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
                 why.append("wind")
             if p.get("smoke_enabled", True) and r["reasons"]["particles"] and prev["particles"] == 0:
                 why.append("particles")
-            if why and t - timers.get(r["id"], -86400) >= p["cooldown"] * 60:
+            if (
+                why
+                and t - timers.get(r["id"], -86400)
+                >= s.get("_case_delay", {}).get(r["id"], p["cooldown"]) * 60
+            ):
                 timers[r["id"]] = t
                 s["escalations"].append(dict(id=r["id"], why=why, km=r["km"]))
                 emit("case_escalation")

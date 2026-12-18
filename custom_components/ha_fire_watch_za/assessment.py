@@ -223,13 +223,23 @@ def assess(p, s, state, live, windows, t, edge, emit):
         emit("return_night")
 
 
+def scheduled(rule, t):
+    """An overnight shift belongs to the SAST day on which it began."""
+    day, hour = divmod(t // HOUR + 2, 24)
+    a, b = rule.get("from_hour", 0), rule.get("to_hour", 0)
+    if a != b and (hour - a) % 24 >= (b - a) % 24:
+        return False
+    if a > b and hour < b:
+        day -= 1
+    return not rule.get("weekdays") or (day + 3) % 7 in rule["weekdays"]
+
+
 def condition(rule, s):
     """Missing evidence cannot be used as a negative baseline."""
-    if rule.get("from_hour", 0) != rule.get("to_hour", 0):
+    if rule.get("weekdays") or rule.get("from_hour", 0) != rule.get("to_hour", 0):
         if s.get("evaluated") is None:
             return None
-        h = (s["evaluated"] // 3600 + 2) % 24
-        if (h - rule["from_hour"]) % 24 >= (rule["to_hour"] - rule["from_hour"]) % 24:
+        if not scheduled(rule, s["evaluated"]):
             return False
     same = rule.get("same", False)
     if same and s.get("same_unknown"):

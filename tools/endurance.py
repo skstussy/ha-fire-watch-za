@@ -1,0 +1,107 @@
+"""Accelerated seven-day schedule. No wall-clock stability or device claims."""
+
+import asyncio
+import json
+import sys
+from pathlib import Path
+from time import perf_counter
+from types import SimpleNamespace
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from custom_components.ha_fire_watch_za.runtime import Watch
+
+START = 1797508800
+
+
+class Memory:
+    async def async_save(self, value):
+        self.data = json.loads(json.dumps(value))
+
+
+async def main():
+    begin = perf_counter()
+    points = [
+        dict(
+            id=f"place{i}",
+            name=f"Test {i}",
+            location=dict(latitude=-30, longitude=20 + i / 2),
+            radius=25,
+            cooldown=30,
+            threshold=35,
+            phones=[],
+            alerts=[],
+            require_pm=False,
+            start="22:00",
+            end="06:00",
+        )
+        for i in range(20)
+    ]
+    entry = SimpleNamespace(
+        options=dict(
+            history=True, forecast=True, places=points, firms=60, weather=180, air=720, statistics=True
+        )
+    )
+    store = Memory()
+    w = None
+    outages = 0
+    for step in range(7 * 24 * 12):
+        t = START + step * 300
+        if step % 288 == 0:
+            if w:
+                await w.save()
+            w = Watch(
+                SimpleNamespace(),
+                entry,
+                SimpleNamespace(blocked={}),
+                store,
+                getattr(store, "data", {}),
+                t,
+                None,
+            )
+        for h in w.health.values():
+            h.update(ok=t, due=t + 3600, valid_until=t + 3600, error=None)
+        if step % 288 in (140, 141):
+            w.health["N20"]["error"] = "Test interruption"
+            outages += 1
+        fresh = set()
+        if step % 12 == 0:
+            incoming = [
+                [t, -30, p["location"]["longitude"] - 0.1, "N20", "high", "N20", "test", t, 8]
+                for p in points
+            ]
+            w.rows = incoming + w.rows
+            fresh = {tuple(v[:4]) for v in incoming}
+            hours = [
+                dict(
+                    time=t + i * 3600,
+                    direction=270,
+                    wind=15,
+                    dir80=270,
+                    wind80=22,
+                    pm=40 if i < 3 else 18,
+                )
+                for i in range(24)
+            ]
+            w.forecasts = {"weather": {p["id"]: hours for p in points}}
+        snaps, _ = w.evaluate(t, fresh, set(), {p["id"]: [t, 12 + step % 41] for p in points})
+        assert len(snaps) == 20
+        for s in snaps.values():
+            assert len(s["outlook"]) == 48
+            if "N20" in s["failed"]:
+                assert s["relevance"] is None
+            else:
+                assert s["ranked"]
+    await w.save()
+    assert all(len(v) == 168 for v in w.archive.values())
+    assert all(len(v["samples9"]) <= 577 for v in w.states.values())
+    print(
+        "2016 five-minute ticks, 40320 property evaluations, 6 restarts,",
+        outages,
+        "interrupted ticks. Seconds",
+        round(perf_counter() - begin, 2),
+    )
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -702,7 +702,7 @@ def test_blueprints_and_translation_contract():
 
     Loader.add_constructor("!input", lambda loader, node: loader.construct_scalar(node))
     paths = list((ROOT / "blueprints" / "automation" / "skstussy").glob("*.yaml"))
-    assert len(paths) == 7
+    assert len(paths) == 12
     for path in paths:
         bp = yaml.load(path.read_text("utf8"), Loader=Loader)
         assert bp["blueprint"]["domain"] == "automation"

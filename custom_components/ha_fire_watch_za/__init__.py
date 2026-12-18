@@ -173,6 +173,31 @@ async def async_setup_entry(hass, entry):
     await hass.config_entries.async_forward_entry_setups(
         entry, ["sensor", "binary_sensor", "switch", "number", "select", "button", "event"]
     )
+    from homeassistant.core import callback
+    from homeassistant.helpers import issue_registry as ir
+    from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+    @callback
+    def report():
+        for kind, issue in (
+            ("history_integrity", bool(rt.gaps or rt.truncated)),
+            ("source_outage", any(x.get("errors", 0) >= 3 for x in rt.health.values())),
+        ):
+            identity = f"{entry.entry_id}_{kind}"
+            if issue:
+                ir.async_create_issue(
+                    hass,
+                    DOMAIN,
+                    identity,
+                    is_fixable=False,
+                    severity=ir.IssueSeverity.WARNING,
+                    translation_key=kind,
+                )
+            else:
+                ir.async_delete_issue(hass, DOMAIN, identity)
+
+    entry.async_on_unload(async_dispatcher_connect(hass, DOMAIN + "_update", report))
+    report()
     entry.async_on_unload(hass.bus.async_listen("mobile_app_notification_action", rt.phone_action))
     entry.async_on_unload(async_track_time_interval(hass, rt.tick, timedelta(minutes=5)))
     entry.async_create_background_task(hass, rt.tick(), NAME + " refresh")
@@ -192,4 +217,8 @@ async def async_unload_entry(hass, entry):
 
 
 async def async_remove_entry(hass, entry):
+    from homeassistant.helpers import issue_registry as ir
+
+    for kind in ("history_integrity", "source_outage"):
+        ir.async_delete_issue(hass, DOMAIN, f"{entry.entry_id}_{kind}")
     await HistoryStore(hass, DOMAIN + "." + entry.entry_id).async_remove()

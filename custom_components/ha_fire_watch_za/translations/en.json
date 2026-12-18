@@ -193,7 +193,7 @@
       "dashboard": "Enter a dashboard path such as /lovelace/fire."
     },
     "abort": {
-      "limit": "A maximum of 12 locations is supported."
+      "limit": "A maximum of 20 locations is supported."
     }
   },
   "triggers": {
@@ -1146,6 +1146,256 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "room_diverge": {
+      "name": "Room particle spread reached 15",
+      "description": "Room particle spread reached 15.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "cleaner_review": {
+      "name": "Indoor particles rose during purifier operation",
+      "description": "Indoor particles rose during purifier operation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "indoor_cycle": {
+      "name": "Repeated indoor elevations within six hours",
+      "description": "Repeated indoor elevations within six hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "outdoor_cycle": {
+      "name": "Repeated outdoor elevations within six hours",
+      "description": "Repeated outdoor elevations within six hours.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "air_review": {
+      "name": "Indoor particles rising with elevated outdoor readings",
+      "description": "Indoor particles rising with elevated outdoor readings.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "vent_review": {
+      "name": "Outdoor particles elevated while inside is lower",
+      "description": "Outdoor particles elevated while inside is lower.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "mixed_winds": {
+      "name": "Different pixels have conflicting wind support",
+      "description": "Different pixels have conflicting wind support.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "several_supported": {
+      "name": "Multiple pixels have simultaneous wind support",
+      "description": "Multiple pixels have simultaneous wind support.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "overlap_short": {
+      "name": "Last thirty minutes of forecast overlap",
+      "description": "Last thirty minutes of forecast overlap.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "angle_error": {
+      "name": "Mean wind direction error reached 45 degrees",
+      "description": "Mean wind direction error reached 45 degrees.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "speed_error": {
+      "name": "Mean wind speed error reached 10 km/h",
+      "description": "Mean wind speed error reached 10 km/h.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "temperature_error": {
+      "name": "Mean temperature error reached four degrees",
+      "description": "Mean temperature error reached four degrees.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "particle_error": {
+      "name": "Mean PM2.5 error reached 15",
+      "description": "Mean PM2.5 error reached 15.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "shorter_range": {
+      "name": "Fresh observation at least two kilometres closer",
+      "description": "Fresh observation at least two kilometres closer.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "extra_instrument": {
+      "name": "Investigation gained another instrument",
+      "description": "Investigation gained another instrument.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "case_priority": {
+      "name": "New evidence raised a case to priority",
+      "description": "New evidence raised a case to priority.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "zone_review": {
+      "name": "New investigation during a zone hit",
+      "description": "New investigation during a zone hit.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pending_review": {
+      "name": "Watched investigation needs acknowledgement",
+      "description": "Watched investigation needs acknowledgement.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "link_review": {
+      "name": "Nearby investigations for comparison",
+      "description": "Nearby investigations for comparison.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "split_review": {
+      "name": "Three-hour gap within an investigation",
+      "description": "Three-hour gap within an investigation.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "watched_gap": {
+      "name": "No recent observations for watched case",
+      "description": "No recent observations for watched case.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "pattern_review": {
+      "name": "Persistent source observed at unusual hour",
+      "description": "Persistent source observed at unusual hour.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "budget_low": {
+      "name": "Two percent observation capacity remaining",
+      "description": "Two percent observation capacity remaining.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "archive_error": {
+      "name": "History integrity gap detected",
+      "description": "History integrity gap detected.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "poor_coverage": {
+      "name": "Fewer than eighteen hours monitored",
+      "description": "Fewer than eighteen hours monitored.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -1320,6 +1570,66 @@
       },
       "growth_rate": {
         "name": "Observation growth per day"
+      },
+      "open_reviews": {
+        "name": "Investigations under review"
+      },
+      "pending_reviews": {
+        "name": "Reviews awaiting acknowledgement"
+      },
+      "case_age": {
+        "name": "Leading investigation age"
+      },
+      "pass_total": {
+        "name": "Leading investigation passes"
+      },
+      "span_km": {
+        "name": "Latest observed pixel span"
+      },
+      "distance_change": {
+        "name": "Nearest observation change"
+      },
+      "remaining_overlap": {
+        "name": "Remaining overlap"
+      },
+      "indoor_episodes": {
+        "name": "Indoor rises in six hours"
+      },
+      "local_episodes": {
+        "name": "Outdoor rises in six hours"
+      },
+      "avg_recovery": {
+        "name": "Mean completed indoor episode"
+      },
+      "cleaner_change": {
+        "name": "Particle change during purifier operation"
+      },
+      "room_range": {
+        "name": "Room particle range"
+      },
+      "direction_mae": {
+        "name": "Mean absolute wind direction error"
+      },
+      "speed_mae": {
+        "name": "Mean absolute wind speed error"
+      },
+      "temp_mae": {
+        "name": "Mean absolute temperature error"
+      },
+      "pm_bias": {
+        "name": "Local particle forecast bias"
+      },
+      "storage_free": {
+        "name": "Observation capacity remaining"
+      },
+      "provider_percent": {
+        "name": "Successful checks in 24 hours"
+      },
+      "disagreement_angle": {
+        "name": "Maximum current directional shear"
+      },
+      "priority_total": {
+        "name": "Priority groups"
       }
     },
     "binary_sensor": {
@@ -1505,7 +1815,32 @@
           "ratio_watch": "Elevated indoor particles at least twice the outdoor reading",
           "delay_watch": "Latest pixel delay reached two hours",
           "history_watch": "Hourly monitoring coverage below ninety percent",
-          "limit_watch": "Observation storage reached ninety-five percent"
+          "limit_watch": "Observation storage reached ninety-five percent",
+          "room_diverge": "Room particle spread reached 15",
+          "cleaner_review": "Indoor particles rose during purifier operation",
+          "indoor_cycle": "Repeated indoor elevations within six hours",
+          "outdoor_cycle": "Repeated outdoor elevations within six hours",
+          "air_review": "Indoor particles rising with elevated outdoor readings",
+          "vent_review": "Outdoor particles elevated while inside is lower",
+          "mixed_winds": "Different pixels have conflicting wind support",
+          "several_supported": "Multiple pixels have simultaneous wind support",
+          "overlap_short": "Last thirty minutes of forecast overlap",
+          "angle_error": "Mean wind direction error reached 45 degrees",
+          "speed_error": "Mean wind speed error reached 10 km/h",
+          "temperature_error": "Mean temperature error reached four degrees",
+          "particle_error": "Mean PM2.5 error reached 15",
+          "shorter_range": "Fresh observation at least two kilometres closer",
+          "extra_instrument": "Investigation gained another instrument",
+          "case_priority": "New evidence raised a case to priority",
+          "zone_review": "New investigation during a zone hit",
+          "pending_review": "Watched investigation needs acknowledgement",
+          "link_review": "Nearby investigations for comparison",
+          "split_review": "Three-hour gap within an investigation",
+          "watched_gap": "No recent observations for watched case",
+          "pattern_review": "Persistent source observed at unusual hour",
+          "budget_low": "Two percent observation capacity remaining",
+          "archive_error": "History integrity gap detected",
+          "poor_coverage": "Fewer than eighteen hours monitored"
         }
       }
     }
@@ -1602,7 +1937,32 @@
         "ratio_watch": "Elevated indoor particles at least twice the outdoor reading",
         "delay_watch": "Latest pixel delay reached two hours",
         "history_watch": "Hourly monitoring coverage below ninety percent",
-        "limit_watch": "Observation storage reached ninety-five percent"
+        "limit_watch": "Observation storage reached ninety-five percent",
+        "room_diverge": "Room particle spread reached 15",
+        "cleaner_review": "Indoor particles rose during purifier operation",
+        "indoor_cycle": "Repeated indoor elevations within six hours",
+        "outdoor_cycle": "Repeated outdoor elevations within six hours",
+        "air_review": "Indoor particles rising with elevated outdoor readings",
+        "vent_review": "Outdoor particles elevated while inside is lower",
+        "mixed_winds": "Different pixels have conflicting wind support",
+        "several_supported": "Multiple pixels have simultaneous wind support",
+        "overlap_short": "Last thirty minutes of forecast overlap",
+        "angle_error": "Mean wind direction error reached 45 degrees",
+        "speed_error": "Mean wind speed error reached 10 km/h",
+        "temperature_error": "Mean temperature error reached four degrees",
+        "particle_error": "Mean PM2.5 error reached 15",
+        "shorter_range": "Fresh observation at least two kilometres closer",
+        "extra_instrument": "Investigation gained another instrument",
+        "case_priority": "New evidence raised a case to priority",
+        "zone_review": "New investigation during a zone hit",
+        "pending_review": "Watched investigation needs acknowledgement",
+        "link_review": "Nearby investigations for comparison",
+        "split_review": "Three-hour gap within an investigation",
+        "watched_gap": "No recent observations for watched case",
+        "pattern_review": "Persistent source observed at unusual hour",
+        "budget_low": "Two percent observation capacity remaining",
+        "archive_error": "History integrity gap detected",
+        "poor_coverage": "Fewer than eighteen hours monitored"
       }
     },
     "retention": {
@@ -1624,7 +1984,9 @@
         "holiday": "Holiday home",
         "business": "Business",
         "school": "School",
-        "remote": "Remote infrastructure"
+        "remote": "Remote infrastructure",
+        "forest": "Forest boundary",
+        "industrial": "Industrial"
       }
     },
     "profile": {
@@ -1633,6 +1995,16 @@
         "zones_smoke": "Zones and smoke",
         "off": "Off"
       }
+    }
+  },
+  "issues": {
+    "history_integrity": {
+      "title": "Fire Watch ZA history is incomplete",
+      "description": "Open Sources and review history gaps and storage capacity. Check backups before changing retention."
+    },
+    "source_outage": {
+      "title": "Fire Watch ZA source unavailable",
+      "description": "A source failed repeatedly. Check Sources for the next retry and provider details. Treat monitoring as incomplete."
     }
   }
 }

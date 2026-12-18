@@ -212,6 +212,9 @@ def failure(health, status, now, retry=""):
     n = health.get("errors", 0) + 1
     seconds = int(retry) if retry.isdigit() else date_seconds(retry) - now
     delay = max(seconds, min(DAY, 900 * 2 ** min(n - 1, 7)), 3600 if status == 429 else 0)
+    if n >= 3:
+        delay = max(delay, min(DAY, health.get("minutes", 60) * 60))
+        health["circuit_until"] = now + delay
     health.update(
         errors=n,
         error=f"HTTP {status}" if status else "Network or invalid response",
@@ -277,6 +280,10 @@ class Client:
             health["due"] = max(now + 3600, health["due"])
 
     async def fetch(self, source, places, health, now, history):
+        if health.get("circuit_until", 0) > now:
+            health["due"] = max(health.get("due", 0), health["circuit_until"])
+            return None
+        health.pop("circuit_until", None)
         started = monotonic()
         url, params = query(source, places, history, health["minutes"])
         group = "firms" if source in SENSORS else "open-meteo"

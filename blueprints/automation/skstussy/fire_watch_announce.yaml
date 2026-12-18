@@ -1,0 +1,30 @@
+blueprint:
+  name: Fire Watch ZA · Spoken household update
+  description: Select Priority groups for one property. Only run the chosen actions if the value stays above 0 for 2 minutes. Use your own notification schedule. Review observations with local authorities.
+  domain: automation
+  source_url: https://github.com/skstussy/ha-fire-watch-za/blob/main/blueprints/automation/skstussy/fire_watch_announce.yaml
+  input:
+    signal:
+      name: Priority groups
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              integration: ha_fire_watch_za
+    response:
+      name: Spoken household update actions
+      description: Choose the response explicitly. Integration quiet hours do not apply to separate automations.
+      selector:
+        action: {}
+triggers:
+  - trigger: numeric_state
+    entity_id: !input signal
+    above: 0
+    for:
+      minutes: 2
+conditions:
+  - condition: numeric_state
+    entity_id: !input signal
+    above: 0
+actions: !input response
+mode: single

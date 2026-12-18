@@ -242,7 +242,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    }
    compareDays(){
      const markup=super.compareDays();
-     return markup+panel("Playback tracks","play",`<div class="form6">${[0,1].map(i=>select("basis8"+i,"Track "+(i+1),[[0,"Acquisition"],[7,"Receipt"]],this.col8(i))+select("rate8"+i,"Speed",[[.25,"¼×"],[.5,"½×"],[1,"1×"],[2,"2×"],[4,"4×"]],this.rate8(i))).join("")}</div><p>Set each clock independently. Linking uses the first speed. Timeline positions progress smoothly. Only recorded observations are displayed.</p>`)
+     return markup+panel("Playback tracks","play",`<div class="form6">${[0,1].map(i=>select("basis8"+i,"Track "+(i+1),[[0,"Acquisition"],[7,"Receipt"]],this.col8(i))+select("rate8"+i,"Speed",[[.25,"¼×"],[.5,"½×"],[1,"1×"],[2,"2×"],[4,"4×"],[8,"8×"],[16,"16×"],[32,"32×"],[64,"64×"]],this.rate8(i))).join("")}</div><p>Set each clock independently. Linking uses the first speed. Timeline positions progress smoothly. Only recorded observations are displayed.</p>`)
    }
    rate8(i){return this.rates8?.[this.linked7?0:i]||1}
    col8(i){return this.columns8?.[i]??(this.received?7:0)}

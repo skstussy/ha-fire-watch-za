@@ -192,7 +192,7 @@
       "dashboard": "Voer ’n pad soos /lovelace/fire in."
     },
     "abort": {
-      "limit": "Hoogstens 12 plekke word ondersteun."
+      "limit": "Hoogstens 20 plekke word ondersteun."
     }
   },
   "triggers": {
@@ -1145,6 +1145,256 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "room_diverge": {
+      "name": "Deeltjieverskil tussen kamers bereik 15",
+      "description": "Deeltjieverskil tussen kamers bereik 15.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "cleaner_review": {
+      "name": "Binnedeeltjies styg tydens lugsuiwering",
+      "description": "Binnedeeltjies styg tydens lugsuiwering.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "indoor_cycle": {
+      "name": "Herhaalde binnestygings binne ses uur",
+      "description": "Herhaalde binnestygings binne ses uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "outdoor_cycle": {
+      "name": "Herhaalde buitestygings binne ses uur",
+      "description": "Herhaalde buitestygings binne ses uur.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "air_review": {
+      "name": "Binnedeeltjies styg saam met hoë buitelesings",
+      "description": "Binnedeeltjies styg saam met hoë buitelesings.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "vent_review": {
+      "name": "Hoë buitelesing met laer binnelesing",
+      "description": "Hoë buitelesing met laer binnelesing.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "mixed_winds": {
+      "name": "Windsteun verskil tussen beeldpunte",
+      "description": "Windsteun verskil tussen beeldpunte.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "several_supported": {
+      "name": "Gelyktydige windsteun vir meer as een beeldpunt",
+      "description": "Gelyktydige windsteun vir meer as een beeldpunt.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "overlap_short": {
+      "name": "Laaste dertig minute van voorspelde oorvleueling",
+      "description": "Laaste dertig minute van voorspelde oorvleueling.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "angle_error": {
+      "name": "Gemiddelde windrigtingfout bereik 45 grade",
+      "description": "Gemiddelde windrigtingfout bereik 45 grade.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "speed_error": {
+      "name": "Gemiddelde windspoedfout bereik 10 km/h",
+      "description": "Gemiddelde windspoedfout bereik 10 km/h.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "temperature_error": {
+      "name": "Gemiddelde temperatuurfout bereik vier grade",
+      "description": "Gemiddelde temperatuurfout bereik vier grade.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "particle_error": {
+      "name": "Gemiddelde PM2.5-fout bereik 15",
+      "description": "Gemiddelde PM2.5-fout bereik 15.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "shorter_range": {
+      "name": "Nuwe waarneming minstens twee kilometer nader",
+      "description": "Nuwe waarneming minstens twee kilometer nader.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "extra_instrument": {
+      "name": "Nog ’n instrument vir hierdie ondersoek",
+      "description": "Nog ’n instrument vir hierdie ondersoek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "case_priority": {
+      "name": "Nuwe bewyse verhoog ’n ondersoek se prioriteit",
+      "description": "Nuwe bewyse verhoog ’n ondersoek se prioriteit.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "zone_review": {
+      "name": "Nuwe ondersoek tydens ’n sonewaarneming",
+      "description": "Nuwe ondersoek tydens ’n sonewaarneming.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pending_review": {
+      "name": "Gemonitorde ondersoek wag op erkenning",
+      "description": "Gemonitorde ondersoek wag op erkenning.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "link_review": {
+      "name": "Nabygeleë ondersoeke vir vergelyking",
+      "description": "Nabygeleë ondersoeke vir vergelyking.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "split_review": {
+      "name": "Drie uur onderbreking in ’n ondersoek",
+      "description": "Drie uur onderbreking in ’n ondersoek.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "watched_gap": {
+      "name": "Geen onlangse waarnemings vir gemonitorde geval",
+      "description": "Geen onlangse waarnemings vir gemonitorde geval.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "pattern_review": {
+      "name": "Aanhoudende bron op ongewone uur waargeneem",
+      "description": "Aanhoudende bron op ongewone uur waargeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "budget_low": {
+      "name": "Twee persent waarnemingsruimte oor",
+      "description": "Twee persent waarnemingsruimte oor.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "archive_error": {
+      "name": "Geskiedenisgaping waargeneem",
+      "description": "Geskiedenisgaping waargeneem.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "poor_coverage": {
+      "name": "Minder as agtien uur gemonitor",
+      "description": "Minder as agtien uur gemonitor.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -1319,6 +1569,66 @@
       },
       "growth_rate": {
         "name": "Waarnemingsgroei per dag"
+      },
+      "open_reviews": {
+        "name": "Ondersoeke onder hersiening"
+      },
+      "pending_reviews": {
+        "name": "Hersienings wag op erkenning"
+      },
+      "case_age": {
+        "name": "Ouderdom van hoofondersoek"
+      },
+      "pass_total": {
+        "name": "Bane vir hoofondersoek"
+      },
+      "span_km": {
+        "name": "Jongste beeldpuntspan"
+      },
+      "distance_change": {
+        "name": "Afstandsverandering"
+      },
+      "remaining_overlap": {
+        "name": "Oorblywende oorvleueling"
+      },
+      "indoor_episodes": {
+        "name": "Binnestygings in ses uur"
+      },
+      "local_episodes": {
+        "name": "Buitestygings in ses uur"
+      },
+      "avg_recovery": {
+        "name": "Gemiddelde voltooide binnetydperk"
+      },
+      "cleaner_change": {
+        "name": "Deeltjieverandering tydens suiwering"
+      },
+      "room_range": {
+        "name": "Deeltjiereeks tussen kamers"
+      },
+      "direction_mae": {
+        "name": "Gemiddelde absolute windrigtingfout"
+      },
+      "speed_mae": {
+        "name": "Gemiddelde absolute windspoedfout"
+      },
+      "temp_mae": {
+        "name": "Gemiddelde absolute temperatuurfout"
+      },
+      "pm_bias": {
+        "name": "Plaaslike deeltjievoorspellingsafwyking"
+      },
+      "storage_free": {
+        "name": "Waarnemingsruimte oor"
+      },
+      "provider_percent": {
+        "name": "Suksesvolle toetse in 24 uur"
+      },
+      "disagreement_angle": {
+        "name": "Grootste huidige rigtingsverskil"
+      },
+      "priority_total": {
+        "name": "Prioriteitsgroepe"
       }
     },
     "binary_sensor": {
@@ -1504,7 +1814,32 @@
           "ratio_watch": "Hoë binnedeeltjies minstens dubbel die buitelesing",
           "delay_watch": "Jongste beeldpuntvertraging bereik twee uur",
           "history_watch": "Uurlikse dekking onder negentig persent",
-          "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent"
+          "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent",
+          "room_diverge": "Deeltjieverskil tussen kamers bereik 15",
+          "cleaner_review": "Binnedeeltjies styg tydens lugsuiwering",
+          "indoor_cycle": "Herhaalde binnestygings binne ses uur",
+          "outdoor_cycle": "Herhaalde buitestygings binne ses uur",
+          "air_review": "Binnedeeltjies styg saam met hoë buitelesings",
+          "vent_review": "Hoë buitelesing met laer binnelesing",
+          "mixed_winds": "Windsteun verskil tussen beeldpunte",
+          "several_supported": "Gelyktydige windsteun vir meer as een beeldpunt",
+          "overlap_short": "Laaste dertig minute van voorspelde oorvleueling",
+          "angle_error": "Gemiddelde windrigtingfout bereik 45 grade",
+          "speed_error": "Gemiddelde windspoedfout bereik 10 km/h",
+          "temperature_error": "Gemiddelde temperatuurfout bereik vier grade",
+          "particle_error": "Gemiddelde PM2.5-fout bereik 15",
+          "shorter_range": "Nuwe waarneming minstens twee kilometer nader",
+          "extra_instrument": "Nog ’n instrument vir hierdie ondersoek",
+          "case_priority": "Nuwe bewyse verhoog ’n ondersoek se prioriteit",
+          "zone_review": "Nuwe ondersoek tydens ’n sonewaarneming",
+          "pending_review": "Gemonitorde ondersoek wag op erkenning",
+          "link_review": "Nabygeleë ondersoeke vir vergelyking",
+          "split_review": "Drie uur onderbreking in ’n ondersoek",
+          "watched_gap": "Geen onlangse waarnemings vir gemonitorde geval",
+          "pattern_review": "Aanhoudende bron op ongewone uur waargeneem",
+          "budget_low": "Twee persent waarnemingsruimte oor",
+          "archive_error": "Geskiedenisgaping waargeneem",
+          "poor_coverage": "Minder as agtien uur gemonitor"
         }
       }
     }
@@ -1601,7 +1936,32 @@
         "ratio_watch": "Hoë binnedeeltjies minstens dubbel die buitelesing",
         "delay_watch": "Jongste beeldpuntvertraging bereik twee uur",
         "history_watch": "Uurlikse dekking onder negentig persent",
-        "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent"
+        "limit_watch": "Waarnemingsberging bereik vyf-en-negentig persent",
+        "room_diverge": "Deeltjieverskil tussen kamers bereik 15",
+        "cleaner_review": "Binnedeeltjies styg tydens lugsuiwering",
+        "indoor_cycle": "Herhaalde binnestygings binne ses uur",
+        "outdoor_cycle": "Herhaalde buitestygings binne ses uur",
+        "air_review": "Binnedeeltjies styg saam met hoë buitelesings",
+        "vent_review": "Hoë buitelesing met laer binnelesing",
+        "mixed_winds": "Windsteun verskil tussen beeldpunte",
+        "several_supported": "Gelyktydige windsteun vir meer as een beeldpunt",
+        "overlap_short": "Laaste dertig minute van voorspelde oorvleueling",
+        "angle_error": "Gemiddelde windrigtingfout bereik 45 grade",
+        "speed_error": "Gemiddelde windspoedfout bereik 10 km/h",
+        "temperature_error": "Gemiddelde temperatuurfout bereik vier grade",
+        "particle_error": "Gemiddelde PM2.5-fout bereik 15",
+        "shorter_range": "Nuwe waarneming minstens twee kilometer nader",
+        "extra_instrument": "Nog ’n instrument vir hierdie ondersoek",
+        "case_priority": "Nuwe bewyse verhoog ’n ondersoek se prioriteit",
+        "zone_review": "Nuwe ondersoek tydens ’n sonewaarneming",
+        "pending_review": "Gemonitorde ondersoek wag op erkenning",
+        "link_review": "Nabygeleë ondersoeke vir vergelyking",
+        "split_review": "Drie uur onderbreking in ’n ondersoek",
+        "watched_gap": "Geen onlangse waarnemings vir gemonitorde geval",
+        "pattern_review": "Aanhoudende bron op ongewone uur waargeneem",
+        "budget_low": "Twee persent waarnemingsruimte oor",
+        "archive_error": "Geskiedenisgaping waargeneem",
+        "poor_coverage": "Minder as agtien uur gemonitor"
       }
     },
     "retention": {
@@ -1623,7 +1983,9 @@
         "holiday": "Vakansiehuis",
         "business": "Besigheid",
         "school": "Skool",
-        "remote": "Afgeleë infrastruktuur"
+        "remote": "Afgeleë infrastruktuur",
+        "forest": "Bosgrens",
+        "industrial": "Nywerheid"
       }
     },
     "profile": {
@@ -1632,6 +1994,16 @@
         "zones_smoke": "Sones en rook",
         "off": "Af"
       }
+    }
+  },
+  "issues": {
+    "history_integrity": {
+      "title": "Onvolledige Fire Watch ZA-geskiedenis",
+      "description": "Gaan gapings en berging onder Bronne na. Kontroleer rugsteune voordat jy die bewaringstyd verander."
+    },
+    "source_outage": {
+      "title": "Fire Watch ZA-bron onbeskikbaar",
+      "description": "’n Bron het herhaaldelik misluk. Gaan die volgende poging onder Bronne na. Monitering is onvolledig."
     }
   }
 }
