@@ -249,7 +249,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    stop(){super.stop();cancelAnimationFrame(this.animation8)}
    schedulePlayback(){
      clearInterval(this.playTimer);cancelAnimationFrame(this.animation8);
-     const events=this.pause8?[...this.entries.map(e=>e.time),...this.frames.filter((f,i,a)=>i&&f[16]&&f[16]!==a[i-1][16]).map(f=>f[0]),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
+     const events=this.pause8?[...this.decisions9.map(e=>e.time),...this.frames.filter((f,i,a)=>i&&f[16]&&f[16]!==a[i-1][16]).map(f=>f[0]),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
      const step=this.span*75, interval=700/this.speed;
      let last=performance.now();
      // Animate only the cursor between complete, overlapping observation windows.

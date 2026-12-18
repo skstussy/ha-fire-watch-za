@@ -128,6 +128,7 @@ def windows(s, t):
 def household(s, state, p, t):
     """Find threshold crossings in continuous readings. Never infer origin."""
     crossings = {}
+    completed = None
     for field, limit in (("local", "local_threshold"), ("indoor", "indoor_limit")):
         seq = state.get("air_history", {}).get(field, [])
         if s.get(field) is None or not seq:
@@ -140,9 +141,11 @@ def household(s, state, p, t):
                 crossings[field] = [b, None]
             if field in crossings and x >= p.get(limit, 35) > y:
                 crossings[field][1] = b
+                if field == "indoor":
+                    completed = (b - crossings[field][0]) // 60
     a, b = crossings.get("local"), crossings.get("indoor")
-    s["air_lag"] = (b[0] - a[0]) // 60 if a and b and 0 <= b[0] - a[0] <= 3 * HOUR else None
-    s["air_recovery"] = (b[1] - b[0]) // 60 if b and b[1] else None
+    s["air_lag"] = (b[0] - a[0]) // 60 if a and b and 0 < b[0] - a[0] <= 3 * HOUR else None
+    s["air_recovery"] = completed
     s["air_ratio"] = (
         round(s["indoor"] / s["local"], 2) if s["indoor"] is not None and s["local"] else None
     )
@@ -266,6 +269,14 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
             "regular timing" if frequent and clustered else "persistent" if frequent else "recurring"
         )
     previous = state.get("review", {})
+    timers = state["case_sent"] = {
+        k: v for k, v in state.get("case_sent", {}).items() if 0 <= t - v < 86400
+    }
+    comparable = s["support_grade"] != "insufficient" and (
+        s["local"] is not None or (not p.get("local_pm") and not state.get("local_seen"))
+    )
+    if s["local"] is not None:
+        state["local_seen"] = True
     s["escalations"] = []
     if available:
         for r in s["ranked"]:
@@ -279,12 +290,20 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
                 why.append("wind")
             if p.get("smoke_enabled", True) and r["reasons"]["particles"] and prev["particles"] == 0:
                 why.append("particles")
-            if why:
+            if why and t - timers.get(r["id"], -86400) >= p["cooldown"] * 60:
+                timers[r["id"]] = t
                 s["escalations"].append(dict(id=r["id"], why=why, km=r["km"]))
                 emit("case_escalation")
-            if r["fresh"] and r["count"] > prev["count"]:
+            if r["fresh"] and any(
+                not any(
+                    src == part["sensor"] and abs(at - part["at"]) <= 600
+                    for src, at in prev.get("pass_keys", [])
+                )
+                and any(q[3] == part["sensor"] and 0 <= q[0] - part["at"] <= 600 for q in fresh)
+                for part in r["passes"]
+            ):
                 emit("new_pass")
-            if r["score"] > prev["score"]:
+            if comparable and prev.get("score") is not None and r["score"] > prev["score"]:
                 emit("rank_up")
             if r["fresh"] and r["trend"] == "more":
                 emit("pixel_rise")
@@ -293,17 +312,24 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
         state["review"] = {
             r["id"]: dict(
                 km=r["km"],
-                score=r["score"],
+                score=r["score"] if comparable else previous.get(r["id"], {}).get("score"),
+                pass_keys=[[v["sensor"], v["at"]] for v in r["passes"]],
                 count=r["count"],
                 span=r["passes"][-1]["span"],
-                wind=r["reasons"]["wind"] if s["support_grade"] != "insufficient" else None,
-                particles=r["reasons"]["particles"] if s["local"] is not None else None,
+                wind=r["reasons"]["wind"]
+                if s["support_grade"] != "insufficient"
+                else previous.get(r["id"], {}).get("wind"),
+                particles=r["reasons"]["particles"]
+                if s["local"] is not None and s["support_grade"] != "insufficient"
+                else previous.get(r["id"], {}).get("particles"),
             )
             for r in s["ranked"]
         }
-        edge("priority_rank", score >= 7)
+        if comparable:
+            edge("priority_rank", score >= 7)
         edge("cross_pass", any(r["agreement"] > 1 for r in records))
-        edge("near_rank", s["relevant_km"] is not None and s["relevant_km"] <= 5)
+        if comparable:
+            edge("near_rank", s["relevant_km"] is not None and s["relevant_km"] <= 5)
         edge(
             "persistent_pattern",
             any(h["pattern"] != "recurring" for h in s.get("hotspots", [])),

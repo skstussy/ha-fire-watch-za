@@ -174,7 +174,8 @@ def assess(p, s, state, live, windows, t, edge, emit):
         diff = sum(abs(a[1]) for a in scores[-3:]) - sum(abs(a[1]) for a in scores[-6:-3])
         s["pm_error_trend"] = "increasing" if diff > 3 else "decreasing" if diff < -3 else "steady"
     if s["support_grade"] != "insufficient":
-        edge("strong_support", s["support_grade"] == "strong")
+        if s.get("local") is not None and s.get("peak") is not None:
+            edge("strong_support", s["support_grade"] == "strong")
         edge(
             "conflicting_levels",
             any(x["level"] == "conflict" or x.get("current_conflict", False) for x in rows),

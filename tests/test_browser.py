@@ -847,3 +847,18 @@ def test_review9_private_download(browser):
     p.set_content(html)
     assert "Wind km/h" in p.locator("pre").inner_text()
     p.close()
+
+
+def test_specific_case_playback_ignores_unrelated_decisions(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    result = page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za"),t=c.data.now,id=c.ranked9[0].id;
+      c.click("review9");
+      c.data.journal=[{case:"other",place:c.place.id,time:t-1,events:{otherEvent:true}},
+      {case:id,place:c.place.id,time:t-9,events:{myEvent:true}}];
+      const html=c.replay9();
+      return html.includes("myEvent")&&!html.includes("otherEvent")
+    }""")
+    assert result
+    page.close()

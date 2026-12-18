@@ -104,7 +104,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
    }
    get diagnostics8(){
      return {...super.diagnostics8,monitoring_percent:this.snap.history_percent,mb_per_day:this.snap.growth_rate,
-       forecast_pairs:this.snap.verification_count,version:"0.9.0"}
+       forecast_pairs:this.snap.verification_count,version:"0.9.1"}
    }
    health5(){
      return panel("Satellite timing","clock",`<div class="pass9 four9"><b>Source</b><b>Passes</b><b>Lag</b><b>Interval</b>${(this.snap.pass_stats||[]).map(s=>`<span>${esc(s.name)}</span><span>${s.n}</span><span>${fmt(s.delay," min")}</span><span>${fmt(s.interval," min")}</span>`).join("")}</div>
@@ -131,8 +131,11 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
        <div class="tilebox9">${["Summer","Autumn","Winter","Spring"].map((m,i)=>badge(m,counts[i+1]??"—")).join("")}</div>
        <small>Approximate 2020 boundaries · MDB / OCHA ROSEA via geoBoundaries · CC BY 3.0 IGO · simplified</small>`)+markup
    }
+   get decisions9(){
+     return this.only9?this.entries.filter(e=>e.case===this.replayId9||e.escalation?.some(x=>x.id===this.replayId9)):this.entries
+   }
    replay9(){
-     const f=this.archived,latest=this.entries.filter(x=>x.time<=this.end).sort((a,b)=>b.time-a.time)[0];
+     const f=this.archived,latest=this.decisions9.filter(x=>x.time<=this.end).sort((a,b)=>b.time-a.time)[0];
      const samples=this.frames.filter(x=>x[0]<=this.end&&x[0]>this.end-86400);
      const past=Array.from({length:24},(_,i)=>samples.find(x=>Math.floor(x[0]/3600)===Math.floor(this.end/3600)-23+i));
      return panel("At the cursor","clock",`<div class="tools9">${this.only9?go("all9","Show all observations",true):""}${go("redact9","Redacted replay")}</div>
@@ -301,7 +304,7 @@ export function reviewDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
        }
        case "review9":{
          const points=[...(this.desk.cases?.[chosen.id]?.passes||[]),chosen.point];
-         this.click("tab:1");this.span=24;this.only9=new Set(points.map(key9));this.cursor=this.data.now;
+         this.click("tab:1");this.span=24;this.replayId9=chosen.id;this.only9=new Set(points.map(key9));this.cursor=this.data.now;
          this.map.focus(chosen.point[1],chosen.point[2],10);break
        }
        case "all9":this.only9=null;break;

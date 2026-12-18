@@ -340,7 +340,9 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     prev = state.setdefault("signal", {})
 
     def emit(key):
-        if not initial and t - state["last"].get(key, -DAY) >= p["cooldown"] * 60:
+        if not initial and (
+            key == "case_escalation" or t - state["last"].get(key, -DAY) >= p["cooldown"] * 60
+        ):
             events[key] = (
                 SIGNALS[key]
                 + ". "
@@ -681,7 +683,7 @@ def simulate(p, item, state):
     last = None
     for t, *values in state.get("samples9", []):
         if last is not None and t - last > 600:
-            prev = {}
+            prev = {k: v for k, v in prev.items() if k.startswith("sent_")}
         last = t
         s = dict(zip(assessment.FIELDS, values, strict=True), evaluated=t)
         status = assessment.transition(r, s, prev, t)
