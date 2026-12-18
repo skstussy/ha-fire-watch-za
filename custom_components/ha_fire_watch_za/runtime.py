@@ -6,7 +6,7 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import assessment, flows14, mission, studio
+from . import assessment, flows14, inspector15, mission, studio
 from . import intelligence14 as intel
 from . import watchdesk as desk
 from .analytics import measurement, power
@@ -367,6 +367,7 @@ class Watch:
         self.health = {}
         self.audit = [a for a in data.get("audit", []) if a["place"] in self.places][:200]
         self.client.blocked = data.get("blocked", {})
+        self.calendar15 = data.get("calendar15", {})
         self.coverage14 = data.get("coverage14", data.get("coverage", []))[:]
         self.stats14 = {}
         self.coverage = data.get("coverage", [])
@@ -427,6 +428,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                calendar15=self.calendar15,
                 coverage14=self.coverage14,
                 truncated=self.truncated,
             )
@@ -1170,6 +1172,7 @@ class Watch:
                 ][-24:]
                 changed = True
                 self.coverage.append([t, source, content is not None and not unavailable(h, t)])
+                inspector15.record_poll(self.calendar15, t, source, content, self.coverage[-1][-1])
                 self.coverage14.append(self.coverage[-1])
                 self.coverage14 = [v for v in self.coverage14 if 0 <= t - v[0] < 30 * DAY][-30000:]
                 if content is None:
@@ -1696,7 +1699,9 @@ class Watch:
     def plan14(self, t, messages):
         for key, p in self.places.items():
             d = self.desks[key]
-            candidates = flows14.step(d, p, self.snap, t, not self.warm14)
+            transitions = []
+            candidates = flows14.step(d, p, self.snap, t, not self.warm14, transitions)
+            inspector15.inspect(self, p, t, transitions)
             if not candidates:
                 continue
             clocks = d.setdefault("device_clock14", {})
@@ -1801,7 +1806,7 @@ class Watch:
             return "policy"
         if (
             t - d.get("device_clock14", {}).get(phone, {}).get(name, -DAY)
-            < d["stages14"][name]["cooldown"] * 60
+            < d.get("stages14", {}).get(name, {}).get("cooldown", 60) * 60
         ):
             return "cooldown"
         return None
@@ -1939,6 +1944,10 @@ class Watch:
             storage_bytes=sum(v[1] for v in getattr(self.store, "index", {}).values()),
             days=self.days,
             archive=self.history_slice(t, hours, place),
+            calendar15=self.calendar15,
+            sensors15={k: inspector15.readiness(self.hass, p, t) for k, p in self.places.items()}
+            if admin
+            else {},
             stats14=self.stats14,
             recovered14=getattr(self.store, "recovered14", []),
             coverage=self.coverage,

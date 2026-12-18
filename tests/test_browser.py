@@ -1258,3 +1258,44 @@ def test_review9_command8(browser, width, layout):
     )
     assert not errors
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1366, 2560])
+def test_review9_command9(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 920}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+    page.locator(".visit15").first.wait_for()
+
+    def check(code):
+        return page.evaluate(
+            """()=>{const c=document.querySelector('fire-watch-za'),act=a=>c.click(a),q=s=>c.root.querySelector(s),all=s=>[...c.root.querySelectorAll(s)];"""
+            + code
+            + "}"
+        )
+
+    assert check("""const b=q('.visit15 button');b.focus();if(c.root.activeElement!==b)return false;
+       act('size15');act('size15');if(q('.frame').dataset.size15!=='2')return false;act('size15');
+       return !!q('svg #dawn15') && getComputedStyle(q('.visit15')).animationName==='none'""")
+    if width < 760:
+        assert check(
+            """act('drawer15');return q('.map .drawer15').getBoundingClientRect().height>0&&!!q('.drawer15 div')"""
+        )
+    assert check("""act('tab:8');act('source15:0');act('forecast14:3');
+       if(all('.levels15 strong').length!==3||all('.axis15 button').length!==18)return false;
+       act('revision15:0');return q('.axis15').innerText.includes('Outdoor')""")
+    assert check("""const time=c.data.now-3600;
+       c.desk.inspect15=[{time,stage:'review',case:c.files12[0].id,mode:'live',result:'matched',inputs:{pm:40},routes:[[1,'eligible'],[2,'policy']]}];
+       c.data.journal=[{...c.data.journal[0],id:'evt',place:c.place.id,time,stages14:[[1,['review','observe'],null]],events:{stage14:'Review'},status:'accepted',attempts:[[1,true]],ack11:{1:time+300}}];
+       act('tab:3');act('inspect15:0');
+       const result=q('.decision15').innerText;
+       if(!result.includes('Accepted')||!result.includes('policy')||!result.includes('review + observe'))return false;
+       act('drill15');if(!q('#drill15').innerText.includes('read only'))return false;
+       act('replay15');return c.end===time&&c.received&&!!c.only9&&!!q('#four14')&&q('#evidence15').innerText.includes('40')""")
+    assert check("""act('live');if(c.past||c.selected15)return false;
+       c.data.calendar15={20000:{N20:[10,9,7,null,null,null]}};
+       act('tab:4');act('archive15');if(!q('#archive15').innerText.includes('read only'))return false;
+       for(const i of [0,1,3,4,6,7,8,12]){act('tab:'+i);if(document.documentElement.scrollWidth>innerWidth+1)return false}return true""")
+    assert not errors
+    page.close()

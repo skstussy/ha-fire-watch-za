@@ -439,6 +439,7 @@ def build():
             "observatory.js",
             "mission.js",
             "command8.js",
+            "command9.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

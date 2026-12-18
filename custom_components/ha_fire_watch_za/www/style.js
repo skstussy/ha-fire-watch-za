@@ -504,4 +504,41 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 @container(max-width:415px){.frame.cc14 .content>.pulse13{order:0!important}.frame.cc14 .situation14 button{padding:8px;min-height:74px;gap:4px}.frame.cc14 .situation14 button:last-child{min-height:52px}}
 @container(max-width:600px){.cc14 .situation14{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cc14 .situation14 button{padding:11px;min-height:88px}.cc14 .situation14 button:last-child{grid-column:1/-1;min-height:70px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center}.cc14 .forecast14{grid-template-columns:repeat(6,minmax(0,1fr))}.cc14 .tree14{padding:6px}.cc14 .quad14{grid-template-columns:1fr}.cc14 .tree14 label{flex-basis:100%}}
 
+.frame .visit15{order:-4;display:flex;align-items:center;gap:10px;margin:-3px 0 10px;flex-wrap:wrap}
+.visit15 button:first-child{display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:transparent;border:0;text-align:left;white-space:normal;height:auto;color:var(--dim)}
+.visit15 b,.levels15 small{color:#ff975e;font-weight:750;letter-spacing:.09em;text-transform:uppercase;font-size:10px}
+.visit15>div{margin-left:auto}
+.frame.cc14 .situation14 button{background:linear-gradient(115deg,color-mix(in srgb,var(--ink14) 9%,transparent),transparent 78%),var(--panel);overflow:hidden}
+.frame.cc14 .situation14 button:after{position:absolute;top:10px;right:14px;font-size:15px;content:"◆";color:var(--ink14)}
+.frame.cc14 .situation14 button:nth-child(2):after{content:"◈"}.frame.cc14 .situation14 button:nth-child(3):after{content:"▲"}.frame.cc14 .situation14 button:nth-child(4):after{content:"◎"}.frame.cc14 .situation14 button:nth-child(5):after{content:"▣"}
+.frame.cc14 .situation14 button:before{width:38%;left:0}
+.frame.cc14 .summit13{box-shadow:0 10px 38px #0002}
+.report15{min-width:0;overflow:hidden}.report15 pre{white-space:pre-wrap;max-width:280px;overflow-wrap:anywhere}
+.report15 meter{width:100px;accent-color:#37b6af}
+.report15 small,.report15 p,.decision15 small{color:var(--dim);line-height:1.56}
+.track15,.axis15{display:flex;overflow-x:auto;gap:6px;scrollbar-width:thin;padding:8px 0 12px;align-items:stretch}
+.track15 button{flex-shrink:0}
+.axis15 :is(button,div){display:grid;grid-template-rows:repeat(5,26px);align-items:center;min-width:54px;flex:1;height:auto;padding:6px 2px;font-size:13px;text-align:center}
+.axis15>div{position:sticky;left:0;flex:0 0 74px;background:var(--panel);z-index:1;color:var(--dim);text-align:left}
+.axis15 button.next15{border-color:#e58f5a75;background:#e58f5a12}.axis15 button.before15{background:#65d8d912}
+.axis15 .status15{color:#48b5ae}.axis15 .next15 .status15{color:#f99a62}
+.axis15 button span:first-of-type{background:linear-gradient(0deg,#eb884435 var(--pm15),transparent var(--pm15));line-height:25px}
+.levels15{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.levels15>div,.facts15>span{border:1px solid #7798b339;background:#8093b00e;border-radius:12px;padding:12px;overflow-wrap:anywhere}
+.levels15 strong{display:block;font-size:clamp(17px,2vw,26px);line-height:1.8}
+.levels15 i{display:inline-block;font-style:normal;color:#4dc6b4}
+.facts15{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 14px}.facts15 span{padding:6px 10px}
+.drawer15{display:none}
+.cc14[data-size15="1"]{--scale15:16px}.cc14[data-size15="2"]{--scale15:19px}
+.cc14:is([data-size15="1"],[data-size15="2"]) :is(p,td,summary,button:not(.ico),.card small,.situation14 span,.situation14 small,select,label){font-size:var(--scale15);line-height:1.4;white-space:normal;height:auto;min-height:1.5em;overflow-wrap:anywhere}
+.cc14 :focus-visible{outline:3px solid #34c0ed;outline-offset:-3px}
+@media(max-width:760px){
+ .frame .visit15{gap:2px;margin:0 0 6px}.visit15>button:first-child{display:grid;gap:1px;max-width:67%;font-size:11px;padding:3px}
+ .frame.cc14 .situation14 button:after{display:none}
+ .frame .map .drawer15{display:flex;flex-wrap:wrap;gap:4px;position:absolute;z-index:6;left:10px;bottom:42px;max-width:calc(100% - 75px);padding:4px;background:#0a1929ee;border:1px solid #68889a70;border-radius:13px;color:#fff;pointer-events:auto;box-shadow:0 4px 15px #0004}
+ .drawer15 button{flex:1;font-size:11px;min-height:42px;min-width:0;padding:4px;color:#fff;background:#2a3b4f}
+ .drawer15>div{padding:4px;width:100%}
+ .levels15>div{padding:6px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.cc14 *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 `;

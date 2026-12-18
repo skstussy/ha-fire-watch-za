@@ -54,6 +54,7 @@ class HistoryStore:
         self.slots = {}
         self.rows = None
         self.recovered14 = []
+        self.recoveries15 = []
         self.mirrors = set()
         self.backups = {}
 
@@ -74,6 +75,7 @@ class HistoryStore:
         self.backups = data.get("backup_slots", {})
         self.slots = data.get("slots", {})
         self.recovered14.clear()
+        self.recoveries15 = data.get("recoveries15", [])[-90:]
         self.mirrors = set(data.get("mirrors", [])) & data.get("parts", {}).keys()
         self.index = data.get("parts", {})
         if self.index:
@@ -96,7 +98,12 @@ class HistoryStore:
                             try:
                                 await self.store(suffix(d, self.slots)).async_save(backup)
                             except OSError:
-                                pass
+                                status = "memory only"
+                            else:
+                                status = "restored"
+                            from time import time
+
+                            self.recoveries15 = [*self.recoveries15, [int(time()), d, status]][-90:]
                             continue
                     data.setdefault("gaps", []).append(d)
                     self.index[d] = ["invalid", 0]
@@ -144,6 +151,7 @@ class HistoryStore:
             {
                 **data,
                 "parts": index,
+                "recoveries15": self.recoveries15,
                 "schema": SCHEMA,
                 "slots": slots,
                 "mirrors": sorted(mirrors),
@@ -157,6 +165,42 @@ class HistoryStore:
         self.slots = slots
         for name in retired:
             await self.store(name).async_remove()
+
+    async def preview15(self):
+        """Verify both active generations without writing files or changing the manifest."""
+
+        location = getattr(self.store(), "path", None)
+
+        def usage():
+            import re
+            from pathlib import Path
+
+            if not location:
+                return None
+            path = Path(location)
+            pattern = re.compile(re.escape(path.name) + r"(?:\.\d+(?:\.next)?(?:\.mirror)?)?")
+            try:
+                return sum(f.stat().st_size for f in path.parent.iterdir() if pattern.fullmatch(f.name))
+            except OSError:
+                return None
+
+        async def valid(day, ending):
+            try:
+                part = await self.store(ending).async_load()
+            except OSError, ValueError:
+                return False
+            return await self.hass.async_add_executor_job(verified, part, day, self.index[day])
+
+        parts = []
+        for d in sorted(self.index, key=int, reverse=True):
+            primary = await valid(d, suffix(d, self.slots))
+            mirror = await valid(d, suffix(d, self.backups) + ".mirror") if d in self.mirrors else None
+            parts.append([d, primary, mirror])
+        return dict(
+            parts=parts,
+            bytes=await self.hass.async_add_executor_job(usage),
+            recovered=self.recoveries15,
+        )
 
     async def async_remove(self):
         data = migrate(await self.store().async_load())

@@ -96,6 +96,16 @@ def air(p, s, state, t):
             last=series[-1][1],
             runs=[(end - start) // 60 for start, end in runs[-6:]],
         )
+        row["cover15"] = sum(y[0] - x[0] for x, y in pairwise(series) if 0 < y[0] - x[0] <= 1800) // 60
+        row["return15"] = runs[-1][1] if runs else None
+        row["context15"] = next(
+            (
+                v[2:5]
+                for v in reversed(state.get("equipment11", []))
+                if runs and 0 <= runs[-1][1] - v[0] <= 1800 and 0 <= t - v[0] <= 6 * HOUR
+            ),
+            None,
+        )
         s["rooms14"].append(row)
         if key == "indoor" and recent:
             s["exposed14"] = row["minutes"]

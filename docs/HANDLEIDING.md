@@ -1,8 +1,18 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.4.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.5.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 1.5.0
+
+**Command Centre 9** wys veranderinge sedert die vorige besoek. Kies **Aa** vir groter teks. Die mobiele kaart se **Inspect** wys die ondersoek en die ouderdom van die waarneming.
+
+Onder **Alerts** wys **Decision inspector** die bewyse en die uitkoms per toestel. Aanvaarding deur Home Assistant bewys nie ontvangs nie. **Run silent drill** gebruik slegs denkbeeldige data sonder kennisgewings of outomatiserings. Vergelyk twee van agt gestoorde weergawes met **Keep A** en **Load B**. **Restore to shadow** skakel die reël se aktiewe roetes af.
+
+**Smoke** vergelyk wind op 10, 80 en 180 m, deeltjies en plaaslike metings. Die verskuiwing van ’n voorspelde drempel voorspel nie rook se aankomstyd nie. **History** wys latere waarnemings. **Air quality** wys ontbrekende of verouderde sensors en gemete tyd bo die grens. **Places** vergelyk dieselfde waarneming by verskillende eiendomme.
+
+Gebruik **Sources → Verify archive** om die twee afskrifte en moontlike herstel te sien. Die kontrole verander geen lêers nie. ’n Gaping beteken nie dat ’n brand geblus is nie. Herbegin Home Assistant en herlaai die kaart ná die opdatering.
 
 ## Nuut in 1.4.1
 

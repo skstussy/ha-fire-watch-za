@@ -46,7 +46,10 @@ async def async_setup(hass, config):
             "type": DOMAIN + "/dashboard",
             vol.Optional("action", default="read"): vol.In(
                 [
+                    "drill15",
+                    "archive15",
                     "backtest14",
+                    "compare15",
                     "simulate",
                     "read",
                     "places",
@@ -88,13 +91,23 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
-                if action == "backtest14":
-                    from .flows14 import backtest
+                if action == "drill15":
+                    from .inspector15 import drill
+
+                    connection.send_result(msg["id"], drill())
+                    return
+                if action == "archive15":
+                    async with rt.lock:
+                        report = await rt.store.preview15()
+                    connection.send_result(msg["id"], report)
+                    return
+                if action in ("backtest14", "compare15"):
+                    from .flows14 import backtest, compare15
 
                     connection.send_result(
                         msg["id"],
                         await hass.async_add_executor_job(
-                            backtest,
+                            compare15 if action == "compare15" else backtest,
                             msg["item"],
                             dict(rt.places),
                             {
@@ -102,6 +115,7 @@ async def async_setup(hass, config):
                                 for k, v in rt.states.items()
                             },
                             rt.places[msg["place"]],
+                            True,
                         ),
                     )
                     return

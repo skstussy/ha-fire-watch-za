@@ -59,6 +59,12 @@ async def test_install_reload_remove(tmp_path):
             await hass.async_block_till_done(wait_background_tasks=True)
             assert entry.state == ConfigEntryState.LOADED
             rt = entry.runtime_data
+            from custom_components.ha_fire_watch_za.inspector15 import drill
+
+            assert drill()[1]["queue"] == 1
+            assert rt.payload(admin=True)["sensors15"]
+            await rt.save()
+            assert (await rt.store.preview15())["bytes"] is not None
             optional = {
                 entity.key for entity in rt.entities if not entity.entity_registry_enabled_default
             }

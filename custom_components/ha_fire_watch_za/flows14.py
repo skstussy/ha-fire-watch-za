@@ -1,6 +1,7 @@
 """Local automation plans. Shadow evaluations cannot enqueue notifications."""
 
 from math import isfinite
+from time import time
 
 from . import assessment
 from .const import DAY, SENSORS
@@ -70,7 +71,7 @@ def check(tree, snapshots, t):
     return v >= tree["value"] if op == "gte" else v <= tree["value"]
 
 
-def backtest(tree, places, states, p):
+def backtest(tree, places, states, p, details=False):
     tree = validate(tree, places)
     grouped = {}
 
@@ -86,21 +87,41 @@ def backtest(tree, places, states, p):
     matches = suppressed = unknown = usable = gaps = 0
     last = None
     before = None
+    bins = {}
     for t, snaps in rows:
+        day = (t + 7200) // DAY
+        bucket = bins.setdefault(day, [0, 0, 0, 0])
+        if details and last is not None:
+            a = last
+            while a < t:
+                d = (a + 7200) // DAY
+                end = min(t, (d + 1) * DAY - 7200)
+                bins.setdefault(d, [0, 0, 0, 0])[1] += end - a
+                a = end
         v = check(tree, snaps, t)
         if last is not None and t - last > 600:
             gaps += 1
             before = None
         elif last is not None and v is not None and before is not None:
             usable += t - last
+            if details:
+                a = last
+                while a < t:
+                    d = (a + 7200) // DAY
+                    end = min(t, (d + 1) * DAY - 7200)
+                    bins[d][0] += end - a
+                    a = end
         if v is True and before is False:
             matches += 1
             suppressed += int(quiet(p, t))
+            bucket[2] += 1
+            bucket[3] += int(quiet(p, t))
         unknown += int(v is None)
         before = v
         last = t
     span = (rows[-1][0] - rows[0][0]) if rows else 0
     return dict(
+        **({"calendar15": [[d, *bins[d]] for d in sorted(bins)], "span15": span} if details else {}),
         samples=len(rows),
         matches=matches,
         quiet=suppressed,
@@ -113,10 +134,16 @@ def backtest(tree, places, states, p):
 
 def configure(item, p, desk, places):
     if item["op"] == "tree14":
-        if item.get("tree") is None:
+        new = validate(item["tree"], places) if item.get("tree") is not None else None
+        versions = desk.setdefault("versions15", [])
+        for at, tree in ((None, desk.get("tree14")), (int(time()), new)):
+            if tree and (not versions or versions[-1][1] != tree):
+                versions.append([at, tree])
+        desk["versions15"] = versions[-8:]
+        if new is None:
             desk.pop("tree14", None)
         else:
-            desk["tree14"] = validate(item["tree"], places)
+            desk["tree14"] = new
         desk.get("previous14", {}).pop("custom", None)
         desk.get("shadow14", {}).pop("custom", None)
         desk.pop("live14", None)
@@ -162,6 +189,8 @@ def configure(item, p, desk, places):
 
 def view(desk, phones):
     return dict(
+        versions15=desk.get("versions15", []),
+        inspect15=desk.get("inspect15", []),
         tree14=desk.get("tree14"),
         links14=desk.get("links14", {}),
         trace14=desk.get("trace14", []),
@@ -176,7 +205,7 @@ def view(desk, phones):
     )
 
 
-def step(desk, p, snaps, t, initial):
+def step(desk, p, snaps, t, initial, transitions=None):
     """Return live candidates. Delivery policy and per-target clocks belong to routing."""
     if not desk.get("stages14") and not desk.get("tree14"):
         return []
@@ -256,7 +285,16 @@ def step(desk, p, snaps, t, initial):
                 reason = "cooldown"
             else:
                 decisions.append((name, LABELS[i], case))
+        if transitions is not None:
+            transitions.append((t, name, mode, reason, case))
         trace.append([t, name, mode, reason])
     desk["trace14"] = trace[-72:]
     desk["last14"] = t
     return decisions
+
+
+def compare15(item, places, states, p, details=True):
+    trees = item["trees"]
+    if not isinstance(trees, list) or len(trees) not in (1, 2):
+        raise ValueError
+    return [backtest(x, places, states, p, details) for x in trees]

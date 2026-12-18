@@ -235,8 +235,8 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        const out=this.root.getElementById("result14");
        if(this.data.demo){out.textContent="Requires retained Home Assistant samples";return}
        try{
-          const rows=await Promise.all([this.base14,this.tree14].filter(Boolean).map(item=>this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"backtest14",place:this.place.id,item})));
-          out.innerHTML=table(["Draft","Samples","Matches","Quiet","Unknown","Usable min","Gaps","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,r.minutes,r.gaps,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"
+          const rows=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"compare15",place:this.place.id,item:{trees:[this.base14,this.tree14].filter(Boolean)}});
+          out.innerHTML=table(["Draft","Samples","Matches","Quiet","Unknown","Usable min","Gaps","Matches/day"],rows.map((r,i)=>[i===rows.length-1?"Current":"Kept",r.samples,r.matches,r.quiet,r.unknown,r.minutes,r.gaps,fmt(r.daily,"",1)]))+"<small>Condition changes before cooldown and device policies · No messages sent.</small>"+this.coverage15(rows)
        }catch{out.textContent="Check inputs and available places"}
     }
     async change(el){

@@ -1,3 +1,4 @@
+import { command9 } from "./command9.js";
 import { situationDesk } from "./command8.js";
 import { missionDesk } from "./mission.js";
 import { observatoryDesk } from "./observatory.js";
@@ -1278,7 +1279,8 @@ class ReviewBase extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,titl
 class StudioBase extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class ObservationBase extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
-class FireWatch extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
+class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
+class FireWatch extends command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1320,7 +1322,7 @@ class Editor extends HTMLElement {
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
     ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"],["influence","Smoke influence"],["investigation","Investigation timeline"],["matrix","Property matrix"],["rooms","Room air quality"],["confidence","Forecast confidence"],["briefing","Fire Watch briefing"]])}
-  ${menu("display14","Command Centre 8",[["command","Command Centre"],["everyday","Everyday"],["situation","Situation Room"]])}
+  ${menu("display14","Command Centre 9",[["command","Command Centre"],["everyday","Everyday"],["situation","Situation Room"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>
