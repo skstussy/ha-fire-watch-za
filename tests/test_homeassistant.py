@@ -132,7 +132,8 @@ async def test_install_reload_remove(tmp_path):
             remove()
             assert await entries.async_reload(entry.entry_id)
             await hass.async_block_till_done(wait_background_tasks=True)
-            assert entry.runtime_data.audit[0]["reason"] == "Alert acknowledged"
+            assert entry.runtime_data.audit[0]["event"] == "delivery_failed"
+            assert entry.runtime_data.audit[1]["reason"] == "Alert acknowledged"
             assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
             assert entry.runtime_data.areas[key] == rt.areas[key]
             assert entry.runtime_data.places[key]["radius"] == 42

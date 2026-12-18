@@ -9,7 +9,7 @@ from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
 from .intelligence import boundary_distance
-from .model import SAST, outlook_windows, position
+from .model import SAST, clock, outlook_windows, position
 
 SIGNALS = {
     "earlier": "Exposure window moved earlier",
@@ -163,7 +163,7 @@ def recurrence(s, items, desk, fresh):
         h.update(
             classification=desk.get("classes", {}).get(key, "unknown"), weekday=[0] * 7, hours=[0] * 24
         )
-    for r, _, _ in items:
+    for r, _, _ in reversed(items):
         h = by_cell.get(cell(r))
         if h:
             when = datetime.fromtimestamp(r[0], SAST)
@@ -237,13 +237,14 @@ def update_cases(desk, state, s, items, t, days, emit):
         )
     for r, _, _ in items:
         if t - r[0] > DAY:
-            continue
+            break
         ident = state.get("members", {}).get(sha256(str(r[:4]).encode()).hexdigest()[:16])
         if ident in cases:
             trail = cases[ident].setdefault("passes", [])
             if r[:6] not in trail and (len(trail) < 96 or r[0] > trail[0][0]):
                 cases[ident]["passes"] = sorted([*trail, r[:6]])[-96:]
     for c in cases.values():
+        c["passes"] = [r for r in c.get("passes", []) if r[0] >= t - days * DAY]
         c["status"] = (
             "interrupted"
             if set(SENSORS).intersection(s["failed"])
@@ -291,9 +292,24 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
 
     s["outlook"], windows = outlook(p, s, live, t)
     if not s["failed"] and s["wind_complete"]:
-        for k in sorted(revisions(prev.get("windows", []), windows[:48], t)):
+        prior = prev.get("windows", [])
+        # A window ending at the last available forecast hour was right-censored.
+        # Seeing one more forecast hour is not a change to the old forecast.
+        complete = [w for w in prior if w["end"] < prev.get("horizon", 0)]
+        for k in sorted(revisions(prior, windows[:48], t)):
+            if k == "extended" and k not in revisions(complete, windows[:48], t):
+                continue
             emit(k)
+            if k in events and windows:
+                window = next(
+                    (w for w in windows[:48] if k in revisions(prev.get("windows", []), [w], t)), None
+                )
+                if window:
+                    events[k] += (
+                        f" {window['km']} km · {clock(window['start'])}–{clock(window['end'])} SAST."
+                    )
         prev["windows"] = windows[:48]
+        prev["horizon"] = s["hours"][-1]["time"] + 3600
     edge("purifier_drop", air_history(s, state, t, purifier))
     edge("pm_split", abs(s["pm_gap"]) >= 15 if s["pm_gap"] is not None else None)
     edge(
@@ -313,10 +329,24 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     s["rule_hits"] = []
     s["rule_distance"] = min((km for r, km, _ in live if t - r[0] <= 21600), default=None)
     for rule in desk.get("rules", []):
+        if (
+            (rule["pm"]
+            and s["local"] is None)
+            or (rule["support"]
+            and s["assessment"] == "incomplete")
+            or (s["rule_distance"] is None
+            and set(SENSORS).intersection(s["failed"]))
+        ):
+            continue
         on = match(rule, s["rule_distance"], s["assessment"] == "supported", s["local"])
         if on and prev.get(rule["id"]) is False and not initial:
-            s["rule_hits"].append(rule["id"])
-            emit("rule_match")
+            stamp = prev.get("sent_" + rule["id"], -DAY)
+            if t - stamp >= p["cooldown"] * 60:
+                s["rule_hits"].append(rule["id"])
+                prev["sent_" + rule["id"]] = t
+                events["rule_match"] = (
+                    f"Saved notification rule matched. Heat {s['rule_distance']:.1f} km. Fire unconfirmed."
+                )
         prev[rule["id"]] = on
     edge("test_due", any(v.get("due", t + 1) <= t for v in desk.get("devices", {}).values()))
 

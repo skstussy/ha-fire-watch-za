@@ -229,12 +229,29 @@ def sample():
         local_time=t - 200,
         indoor_time=t - 100,
     )
+    from custom_components.ha_fire_watch_za import watchdesk
     from custom_components.ha_fire_watch_za.insights import vertical
+    from custom_components.ha_fire_watch_za.model import nearby
 
-    for s in snap.values():
+    desks = {}
+    for p in places:
+        s = snap[p["id"]]
+        d = desks[p["id"]] = {}
+        items = list(nearby(p, rows))
+        s.setdefault("failed", [])
+        s["outlook"], _ = watchdesk.outlook(p, s, items, t)
+        s["pairs"] = watchdesk.corroboration(items[:12], p, set())
+        watchdesk.update_cases(d, {}, s, items, t, 30, lambda k: None)
+        s["pm_gap"] = -13
         s["assessment"] = vertical(s)
         s["particles"] = {
-            k: dict(value=v, time=t - 270, mean=v - 2, trend="steady")
+            k: dict(
+                value=v,
+                means=[[v, 3], [v - 2, 9], [v - 1, 42]],
+                time=t - 270,
+                mean=v - 2,
+                trend="steady",
+            )
             for k, v in zip(
                 ("local", "indoor", "pm10_out", "pm10_in", "room2", "room3"),
                 (22, 9, 34, 16, 11, 8),
@@ -243,6 +260,7 @@ def sample():
         }
     return dict(
         demo=True,
+        desks=desks,
         journal=[
             dict(
                 place="home",
@@ -274,10 +292,11 @@ def sample():
                     i % 5 == 0,
                     {},
                     snap["home"]["profile"],
-                    "possible",
+                    "supported" if i % 5 == 0 else "possible",
                     area,
                     [],
                     {},
+                    13.9 if i % 5 == 0 else None,
                 ]
                 for i in range(165, -1, -1)
             ]
@@ -315,7 +334,15 @@ def build():
         line.replace("export const ", "const ")
         .replace("export class ", "class ")
         .replace("export function ", "function ")
-        for name in ["outline.js", "locale.js", "style.js", "map.js", "views.js", "fire-watch.js"]
+        for name in [
+            "outline.js",
+            "locale.js",
+            "style.js",
+            "map.js",
+            "views.js",
+            "desk.js",
+            "fire-watch.js",
+        ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()
         if not line.startswith("import ")
     )

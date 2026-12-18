@@ -1,3 +1,4 @@
+import { consoleViews } from "./desk.js";
 import { views } from "./views.js";
 import { outlines } from "./outline.js";
 import { localize } from "./locale.js";
@@ -85,6 +86,7 @@ const tabs = [
   ["Places","pin"],["Activity","radar"],["Smoke","air"],["Fire danger","sun"],["Provinces","map"],["Drill","play"],["Air quality","air"],["Analytics","radar"],
 ];
 const names = {
+  ...{"earlier":"Exposure window moved earlier","extended":"Exposure window extended","corroborated":"Multiple satellites observed nearby heat","case_created":"Investigation created","case_updated":"Investigation updated","pm_split":"Indoor and outdoor PM2.5 diverged","purifier_drop":"Indoor PM2.5 declined while purifier ran","source_change":"Recurring source changed","delivery_failed":"Notification service failed","test_due":"Device test overdue","aligned_rise":"Particles rose during wind alignment","rule_match":"Saved notification rule matched"},
   ...{"multilevel":"Multiple wind levels aligned","aloft":"Elevated wind changed","stronger":"Wind alignment strengthened","ended":"Forecast alignment ended","pass_seen":"New satellite pass observed","returned":"Nearby heat reappeared","power_jump":"Higher pixel FRP","buffer":"Heat inside property buffer","multiple":"New heat near multiple places","indoor_rise":"Indoor PM2.5 rising rapidly","coarse":"Outdoor PM10 elevated","dry_period":"Personal dry period reached","degraded":"Monitoring coverage degraded","integrity":"History integrity problem","recovered":"All configured sources recovered"},
   area:"Named area",station_lost:"Station unavailable",alignment:"Local wind alignment",divergence:"Wind disagreement",rising:"Rapid PM2.5 rise",approaching:"Approaching window",
   weather_watch:"Weather thresholds", property:"Property heat",zone:"Zone heat",ack:"Acknowledged",overdue:"Reminder",briefing:"Morning briefing",indoor:"Indoor PM2.5",
@@ -106,7 +108,7 @@ function shareRead(hass,cmd){
   if(!reads.has(id))reads.set(id,hass.callWS(cmd).finally(()=>setTimeout(()=>reads.delete(id),500)));
   return reads.get(id)
 }
-class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,names,warn,ok}) {
+class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,names,warn,ok}) {
   constructor() {
     super();
     this.root = this.attachShadow({ mode: "open" });
@@ -133,7 +135,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
         this.stop();
         if (!this.past) {
           this.cursor = +e.target.value;this.tab=1;this.ensureHistory();
-          this.root.querySelector(".forecast-layer")?.remove();
+          this.root.querySelector(".forecast-layer")?.remove();this.root.querySelector(".hero6")?.remove();
           this.root.querySelector(".overview")?.remove();
         }
         this.playAt(+e.target.value);
@@ -218,8 +220,9 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     if(action==="read" && (this.drawing||this.tab===11||this.root.activeElement?.matches("input:not([type=range]),textarea")))return;
     this.pending = true;
     try {
-      const windowHours=this.tab===1||this.tab===7||this.tab===13||this.past
-        ?this.retention*24:Math.max(24,Math.min(2160,Math.ceil(this.span)));
+      const wide=this.tab===1||this.tab===7||this.tab===13||this.tab===3&&!this.openId||this.past;
+      const target=wide?this.retention*24:Math.max(24,Math.min(2160,Math.ceil(this.span)));
+      const windowHours=action==="read"&&wide&&target>168&&(this.data?.window||0)<168?168:target;
       const cmd = { type: "ha_fire_watch_za/dashboard", action,window:windowHours };
       if (this.data)cmd.place=context?.place??this.place.id;
       if(action==="boundary") cmd.boundary=row;
@@ -230,7 +233,10 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       const d = await shareRead(this._hass,cmd);
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
       if (!d.rows) d.rows = d.size==null?this.data.rows:this.data.rows.slice(0,d.size);
-      if(d.rows.length<d.size){this.again=true;d.window=-1}
+      if(d.rows.length<d.size){
+        if(this.repairing6)throw Error("Incomplete response");
+        this.repairing6=true;this.again=true;d.window=-1
+      }else this.repairing6=false;
       for(const frames of Object.values(d.archive||{})){
         let last=[[],[]];
         for(const f of frames){
@@ -239,7 +245,12 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
           else last=[f[10],f[11]];
         }
       }
+      if(d.rows.length>=5000){
+        if(this.data?.revision===d.revision&&this.data?.rows?.length===d.rows.length&&this.data.sorted)d.sorted=this.data.sorted;
+        else d.sorted=await this.order6(d.rows)
+      }
       this.data = d;
+      if(windowHours<target&&d.window>=windowHours&&d.days>7)this.again=true;
       this.offline=false;
       if(action==="boundary"||action==="area"){this.drawing=null;this.zoneEdit=null}
       if(!this.linkChecked){
@@ -252,7 +263,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       this.error = null;
       if (action !== "read")
         this.message = {
-          saws:"SAWS index status only · no automated warnings",boundary:"Boundary updated",mute: "Muted for 24 hours",
+          desk:row?.op==="test"?"Test accepted":"Settings updated",saws:"SAWS index status only · no automated warnings",boundary:"Boundary updated",mute: "Muted for 24 hours",
           clear: "Mutes cleared",
           test: "Test sent",
           refresh: "Refresh checked against provider limits",
@@ -298,10 +309,10 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     const col=this.past&&this.received?7:0;
     if(this.indexRows!==this.data.rows||this.indexCol!==col){
       this.indexRows=this.data.rows;this.indexCol=col;
-      this.ordered=[...this.data.rows].sort((a,b)=>b[col]-a[col]);
+      this.ordered=this.data.sorted?.[col?1:0]?.length===this.data.rows.length?Array.from(this.data.sorted[col?1:0],i=>this.data.rows[i]):[...this.data.rows].sort((a,b)=>b[col]-a[col]);
     }
     const after=t=>{let l=0,h=this.ordered.length;while(l<h){const m=(l+h)>>1;if(this.ordered[m][col]>t)l=m+1;else h=m}return l};
-    this.visible=this.ordered.slice(after(to),after(from)).filter(r=>this.layers[r[3]]&&this.matchesRow(r));
+    this.visible=this.ordered.slice(after(to),after(from)).filter(r=>this.layers[r[3]]&&this.matchesRow(r)&&this.showRow6(r));
     this.repeatCells=new Set();
     if(this.layers.repeat){
       const seen=new Map();
@@ -479,7 +490,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     } else if (a === "tab") {
       this.stop();
       this.tab = +b;this.tracked=null;this.drawing=null;this.zoneEdit=null;this.reconstruction=null;
-      if(this.tab===1||this.tab===7||this.tab===13)this.ensureHistory();
+      if(this.tab===1||this.tab===7||this.tab===13||this.tab===3&&!this.openId)this.ensureHistory();
       if(this.tab===11)this.scenario=0;else if(this.lastDrill){queueMicrotask(()=>this.read())}this.lastDrill=this.tab===11;
       this.expanded=false;
       this.popup = false;
@@ -537,8 +548,8 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     } else if (a === "alertrow") {
       this.tab = 0;
       this.select(
-        this.data.rows.find((r) => r.slice(0, 4).join() === this.snap.smoke.row.slice(0, 4).join()) ||
-          this.snap.smoke.row,
+        this.data.rows.find((r) => r.slice(0, 4).join() === (this.snap.decision_smoke||this.snap.smoke).row.slice(0, 4).join()) ||
+          (this.snap.decision_smoke||this.snap.smoke).row,
       );
       return;
     }
@@ -813,7 +824,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
         bins[Math.min(47, Math.floor((r[col] - min) / (75 * this.span)))]++;
     const max = Math.max(...bins, 1);
     return `<section class="card timeline">${title("Detection playback", "clock", `<div class="switch">${[1,3,6,12,24,48,72,168,336,720,1440,2160].filter(n=>n<=this.retention*24).map((n) => btn("span:" + n, null, n + " hours", this.span === n ? "active" : "", n >= 168 ? n/24+"d" : n + "h")).join("")}</div>`)}
-   ${this.past?this.historyTools()+`<div class="toolbar"><span class="caps">Time basis</span><div class="switch">${btn("basis:0",null,"Satellite time",!this.received?"active":"","Observed")}${btn("basis:1",null,"First local receipt",this.received?"active":"","Received")}</div></div>`:""}<div class="chart"><div class="bars">${bins.map((v, i) => `<i title="${v} observations" style="height:${v ? Math.max(12, (100 * v) / max) : 4}%;opacity:${(i + 1) / 48 > (this.end - min) / (this.span * 3600) ? 0.26 : 1}"></i>`).join("")}</div><input type="range" id="scrub" aria-label="Historical observations in SAST" min="${min}" max="${this.data.now}" step="${this.span * 75}" value="${this.end}"></div>
+   ${this.past?this.historyTools()+`<div class="toolbar"><span class="caps">Time basis</span><div class="switch">${btn("basis:0",null,"Satellite time",!this.received?"active":"","Observed")}${btn("basis:1",null,"First local receipt",this.received?"active":"","Received")}</div></div>`:""}<div class="chart"><div class="bars">${bins.map((v, i) => `<i title="${v} observations" style="height:${v ? Math.max(12, (100 * v) / max) : 4}%;opacity:${(i + 1) / 48 > (this.end - min) / (this.span * 3600) ? 0.26 : 1}"></i>`).join("")}</div><input type="range" id="scrub" aria-label="Historical observations in SAST" min="${min}" max="${this.data.now}" step="1" value="${this.end}"></div>
    <div class="ticks">${[0, 1, 2, 3, 4].map((n) => `<span>${n === 4 ? "Now" : (this.span > 24 ? day : tm)(min + 900 * n * this.span)}</span>`).join("")}</div>
    <div class="toolbar"><div class="row switch-time">${this.timeButtons()}</div><select aria-label="Playback speed" id="speed">${[1, 2, 4, 8].map((n) => `<option value="${n}" ${n === this.speed ? "selected" : ""}>${n}×</option>`).join("")}</select><strong class="stamp">${stamp(this.end)}</strong>${btn("live", null, "Return to live", "blue", this.past ? "Go live" : "Live")}</div><div class="passbar">${btn("pass:prev","prev","Previous nearby pass","","Earlier pass")}${btn("pass:next","next","Next nearby pass","","Later pass")}${btn("loop","refresh","Loop playback",this.loop?"accent":"",this.loop?"Loop on":"Loop")}${this.past?btn("download:csv",null,"Export nearby observations to CSV","","CSV")+btn("download:geojson",null,"Export nearby observations to GeoJSON","","GeoJSON"):""}</div></section>`;
   }
@@ -954,7 +965,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     return rows.length?`<p>${rows.filter(a=>a[2]).length} of ${rows.length} successful checks · up to 7 days · all places</p>`:"";
   }
   headlines(){
-    const s=this.snap, w=s.windows?.[0];
+    const s=this.snap, w=Object.hasOwn(s,"decision_smoke")?s.decision_smoke:s.windows?.[0];
     const tiles=[
       ["radar","Nearby heat",fmt(s.count),fmt(s.group_count)+" groups · 24h",7],
       ["pin","Nearest",fmt(s.distance," km",1),s.bearing? s.bearing+" · "+s.age+" min ago":"No recent reading",7],
@@ -1017,7 +1028,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
   }
   wind() {
     const s = this.snap,
-      q = s.smoke;
+      q = Object.hasOwn(s,"decision_smoke")?s.decision_smoke:s.smoke;
     return `<section class="card pad wind">${title("Wind & smoke", "wind", q ? warn("Possible") : s.possible === false ? ok("No match") : warn("Unknown"))}
    <div class="reading"><div><div class="big">${fmt(s.wind)} <small>km/h</small></div><h3 class="blue">From ${direction(s.direction)} · ${fmt(s.direction, "°")}</h3><p>Gusts ${fmt(s.gust, " km/h")}</p></div>
     <svg class="compass" viewBox="-60 -60 120 120" role="img" aria-label="Arrow points downwind">
@@ -1192,6 +1203,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
     const last = Math.min(...["N20", "N21", "MODIS"].map((k) => d.health[k]?.ok || 0));
     const notes = [
       this.error,
+      (this.saved.plans||[]).some(p=>p.review&&p.review<=date(d.now).slice(0,10))?"Household plan review due":"",
       this.offline?"Offline · last update "+stamp(d.now)+" SAST":"",
       this.message,
       d.gaps?.length?"History gap · "+d.gaps.map(v=>day(v*86400)).join(", "):"",
@@ -1208,7 +1220,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
       !Object.keys(d.snap).length ? "Waiting for the first provider checks…" : "",
     ].filter(Boolean);
     this.map.resize?.disconnect();
-    this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
+    this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.overlay?.still||this.config.reduced?"still6":""} ${this.overlay?.vision||this.config.accessible?"vision6":""} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
    <header><img src="${this.asset("mark.svg")}" alt=""><div class="grow"><h1>Fire Watch <span>ZA</span></h1><small>${d.demo ? "Fictional sample · " : ""}FIRMS ${last ? tm(last) + " SAST" : "pending"}</small></div>
    ${this.config.widget?(this.drillDown?btn("returnWidget","prev","Back to card","ghost"):btn("tab:0","layers","Open dashboard","ghost")):""}
    ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : this.offline?warn("Offline") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
@@ -1224,6 +1236,7 @@ class FireWatch extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,pola
   }
 }
 
+class FireWatch extends consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1264,7 +1277,7 @@ class Editor extends HTMLElement {
     this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
-    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"]])}
+    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>
@@ -1287,7 +1300,7 @@ class Editor extends HTMLElement {
       ([k, v]) => `<label>${v}<input type="checkbox" data-layer="${k}" ${ls[k] ? "checked" : ""}></label>`,
     )
     .join("")}
-  <small>Street tiles share the viewed area with OpenStreetMap. GWIS requests use a national extent. Alert rules are managed in integration settings.</small>`;
+  <label>Reduced motion<input type="checkbox" name="reduced" ${c.reduced?"checked":""}></label><label>Colour-blind palette<input type="checkbox" name="accessible" ${c.accessible?"checked":""}></label><small>Street tiles share the viewed area with OpenStreetMap. GWIS requests use a national extent. Alert rules are managed in integration settings.</small>`;
     if((c.language||this.language)==="af")localize(this.root);
   }
 }
@@ -1295,7 +1308,7 @@ if (!customElements.get("fire-watch-za")) {
   customElements.define("fire-watch-za", FireWatch);
   customElements.define("fire-watch-za-editor", Editor);
   window.customCards = window.customCards || [];
-  for(const widget of ["overview","map","smoke","weather","properties","air","timeline"]){
+  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history"]){
     const type="fire-watch-za-"+widget;
     class MiniView extends FireWatch {
       static getStubConfig(){return {widget,theme:"auto",range:24}}

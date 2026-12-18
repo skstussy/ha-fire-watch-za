@@ -805,6 +805,8 @@ class Watch:
                 self.days,
                 (purifiers or {}).get(key),
             )
+            # Send the live decision basis consistently across all dashboard views.
+            snap["smoke"] = snap.get("decision_smoke")
             history = self.archive[key]
             if (not history or t // 3600 > history[-1][0] // 3600) and self.history:
                 history.append(
@@ -1012,7 +1014,9 @@ class Watch:
                 selected_rules = [
                     r for r in self.desks[key].get("rules", []) if r["id"] in snap["rule_hits"]
                 ]
-                point = (snap.get("decision_smoke") or {}).get("row") or snap.get("point")
+                point = snap.get("point") or (
+                    (snap.get("decision_smoke") or {}).get("row") if set(items) & SMOKE else None
+                )
                 case = next(
                     (
                         g["id"]
@@ -1037,7 +1041,7 @@ class Watch:
                         attempts=[],
                     )
                     self.journal.insert(0, record)
-                    if selected:
+                    if selected or selected_rules:
                         record["status"] = "quiet" if quiet(p, t) else "selected"
                 if state.get("snoozed", 0) > t:
                     if selected:
@@ -1051,34 +1055,7 @@ class Watch:
                     pending = state.pop("pending", [])
                     snap = self.snap[key]
                     digest = summary_lines(p, snap, state, pending)
-                    if selected_rules and "rule_match" in items:
-                        for phone in p.get("phones", []):
-                            rules = [r for r in selected_rules if r["phone"] == phone]
-                            if (
-                                not rules
-                                or self.preferences.get(key, {}).get(phone, "all") != "all"
-                                or p.get("profile") == "zones_smoke"
-                                or not delivery_allowed(
-                                    p, self.rules.get(key, {}).get(phone, {}), "rule_match", t
-                                )
-                            ):
-                                continue
-                            repeat = max(r["repeat"] for r in rules)
-                            messages.append(
-                                (
-                                    dict(
-                                        p,
-                                        phones=[phone],
-                                        _incident=record["id"],
-                                        _topics=[r["id"] for r in rules],
-                                        remind=repeat,
-                                    ),
-                                    items["rule_match"],
-                                    bool(repeat),
-                                    record,
-                                )
-                            )
-                    if digest or selected:
+                    if digest or selected or (selected_rules and "rule_match" in items):
                         record["digest"] = digest
                         grouped = {}
                         for phone in p.get("phones", []):
@@ -1103,7 +1080,17 @@ class Watch:
                             )
                             if not p.get("smoke_enabled", True):
                                 filtered = [line for line in filtered if line != "Possible smoke"]
+                            rule_hits = [
+                                r
+                                for r in selected_rules
+                                if mode == "all"
+                                and r["phone"] == phone
+                                and "rule_match" in items
+                                and (not r["support"] or p.get("smoke_enabled", True))
+                            ]
                             lines = [*chosen.values(), *filtered]
+                            if rule_hits:
+                                lines.append(items["rule_match"])
                             if not lines:
                                 continue
                             remind = bool(
@@ -1123,8 +1110,13 @@ class Watch:
                                     }
                                 )
                             )
-                            grouped.setdefault(("\n".join(lines), remind, topics), []).append(phone)
-                        for (text, remind, topics), targets in grouped.items():
+                            delay = max(
+                                [p.get("remind", 0) if remind else 0, *(r["repeat"] for r in rule_hits)]
+                            )
+                            topics = (*topics, *(r["id"] for r in rule_hits if r["repeat"]))
+                            grouped.setdefault(("\n".join(lines), delay, topics), []).append(phone)
+                        for (text, delay, topics), targets in grouped.items():
+                            remind = bool(delay)
                             messages.append(
                                 (
                                     dict(
@@ -1132,6 +1124,7 @@ class Watch:
                                         phones=targets,
                                         _incident=record["id"],
                                         _topics=list(topics),
+                                        remind=delay,
                                         _case=case
                                         if set(topics)
                                         & {
@@ -1217,6 +1210,7 @@ class Watch:
         if event.startswith("rule_"):
             return any(
                 r["id"] == event
+                and (not r["support"] or p.get("smoke_enabled", True))
                 and desk.match(r, s["rule_distance"], s["assessment"] == "supported", s["local"])
                 for r in self.desks[key].get("rules", [])
             )

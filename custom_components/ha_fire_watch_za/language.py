@@ -1,6 +1,20 @@
 """Afrikaans translations of generated alert text. Preserve measurements and times."""
 
 TERMS = {
+    "Earlier · ": "Vroeër · ",
+    "Check the dashboard.": "Gaan die paneel na.",
+    "Exposure window moved earlier": "Blootstellingstydperk begin vroeër",
+    "Exposure window extended": "Blootstellingstydperk verleng",
+    "Multiple satellites observed nearby heat": "Verskeie satelliete het nabygeleë hitte waargeneem",
+    "Investigation created": "Ondersoek geskep",
+    "Investigation updated": "Ondersoek bygewerk",
+    "Indoor and outdoor PM2.5 diverged": "PM2.5 binne en buite verskil",
+    "Indoor PM2.5 declined while purifier ran": "PM2.5 binne het tydens lugsuiwering gedaal",
+    "Recurring source changed": "Herhalende bron verander",
+    "Notification service failed": "Kennisgewingdiens het misluk",
+    "Device test overdue": "Toesteltoets agterstallig",
+    "Particles rose during wind alignment": "Deeltjies het tydens windbelyning gestyg",
+    "Saved notification rule matched": "Gestoorde kennisgewingreël pas",
     "Evening briefing": "Aandverslag",
     "Multiple wind levels aligned": "Verskeie windvlakke in lyn",
     "Elevated wind changed": "Wind hoër op het verander",

@@ -309,11 +309,13 @@ export class Atlas {
     const cx = X(loc.longitude),
       cy = Y(loc.latitude),
       r = km * card.place.radius;
+    const ring6=({mint:"#58ebc1",orange:"#ffad56"})[card.overlay?.ring]||"#83d2ffda";
     if(L.radius)for (const distance of card.snap.zones||[]){
       ctx.save();ctx.setLineDash([4,6]);ctx.strokeStyle="#ffd08c";ctx.beginPath();ctx.arc(cx,cy,km*distance,0,Math.PI*2);ctx.stroke();ctx.restore();
       if(distance*km>30)label(distance+" km",cx,cy+distance*km-6,"#ffd08c",11);
     }
     for(const area of (card.past?card.archived?.[11]:card.snap.areas)||[]){
+      if(card.overlay?.hidden?.includes(area.name))continue;
       const colour={blue:"#75cfff",green:"#71f5bb",purple:"#d0a2ff",amber:"#ffd173"}[area.color];
       ctx.save();ctx.beginPath();
       for(const [x,y] of area.ring)ctx.lineTo(X(x),Y(y));
@@ -324,20 +326,20 @@ export class Atlas {
       if(this.z>10)label(area.name,X(area.ring[0][0]),Y(area.ring[0][1])-10,colour,12);
     }
     const ring=card.drawing||(card.past?card.archived?.[10]:card.snap.boundary);
-    if(ring?.length){
+    if(ring?.length&&(!card.overlay?.hide||card.drawing)){
       ctx.save();ctx.beginPath();for(const [x,y] of ring)ctx.lineTo(X(x),Y(y));
       ctx.closePath();ctx.fillStyle="#60edc427";ctx.strokeStyle="#75ffcc";ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore();
       if(card.drawing)for(const [x,y] of ring)circle(X(x),Y(y),5,"#75ffcc");
     }
     if (L.radius) {
       ctx.setLineDash([6, 5]);
-      circle(cx, cy, r, "#56c3ff0d", "#83d2ffda", 1.5);
+      circle(cx, cy, r, "#56c3ff0d", ring6, 1.5);
       ctx.setLineDash([]);
       if (r > 75 && r < h) label(card.place.radius + " km", cx, cy + r - 8, "#a9dbff", 11);
     }
     const archived=card.past ? card.archived : null;
-    const angle=card.past ? archived?.[2] : card.snap.direction;
-    const speed=card.past ? archived?.[1] : card.snap.wind;
+    const opts=card.overlay||{};
+    const [speed,angle]=card.selectedWind||(card.past?[archived?.[1],archived?.[2]]:[card.snap.wind,card.snap.direction]);
     const flow=el.parentElement.querySelector(".flow");
     if(flow) {
       let markup="";
@@ -349,12 +351,18 @@ export class Atlas {
             const x=X(row[2]), y=Y(row[1]);
             if (Math.hypot(x-cx,y-cy)<km*.5 || Math.hypot(x-cx,y-cy)>km*25 || drawn.some(([a,b])=>Math.hypot(x-a,y-b)<22)) continue;
             drawn.push([x,y]);
+            const bearing=polar(card.place.location,row)[1];
+            const intersect=Math.abs((angle-bearing+540)%360-180)<=30;
+            if(intersect)circle(x,y,16,"#ffffff00","#be9ef9",2);
             const d=Math.min(230,km*12);
             markup += `<g transform="translate(${x} ${y}) rotate(${angle})">
               <path fill="url(#ember)" d="M0 0 L${-d*.5} ${d*.866} A${d} ${d} 0 0 0 ${d*.5} ${d*.866} Z"/>
               <path class="drift" d="M0 0 V${d*.93}"/></g>`;
             if(drawn.length>=16) break;
           }
+        }
+        if(L.wind&&!opts.still&&!card.config?.reduced){
+          markup+='<g transform="translate('+cx+' '+cy+') rotate('+angle+')" opacity=".78">'+Array.from({length:32},(_,n)=>'<circle class="mist6" fill="#b8f6ff" r="'+(n%3===0?1.8:1.2)+'" cx="'+((n*83)%340-170)+'" cy="0" style="animation-duration:'+Math.max(2,Math.min(10,90/speed+n%3))+'s;animation-delay:-'+(n%17)*.38+'s"/>').join("")+'</g>'
         }
         if (L.wind) markup+=`<g transform="translate(${cx} ${cy}) rotate(${angle})">${[-18,0,18].map(x=>`<path class="stream" d="M${x} -${Math.min(145,r)} V${Math.min(145,r)}"/>`).join("")}</g>`;
       }
@@ -396,7 +404,7 @@ export class Atlas {
         y = Y(row[1]);
       if (x < -20 || y < -20 || x > w + 20 || y > h + 20) continue;
       if(L.footprints&&row[9]&&row[10]&&km*row[9]>1){
-        ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle=card.past?"#89cfff":"#ffb55c";ctx.fillStyle="#fab7792a";
+        ctx.save();ctx.globalAlpha=(opts.density??30)/100;ctx.setLineDash([4,3]);ctx.strokeStyle=card.past?"#89cfff":"#ffb55c";ctx.fillStyle="#fab7792a";
         const box=[x-row[9]*km/2,y-row[10]*km/2,row[9]*km,row[10]*km];
         ctx.fillRect(...box);ctx.strokeRect(...box);ctx.restore()
       }
@@ -425,11 +433,12 @@ export class Atlas {
     }
     this.hits = [...groups.values()];
     for (const { x, y, rows, level } of this.hits) {
-      const c = card.past ? ["#bcdfff","#77c8ff","#4f9dff"][level] : colors[level],
+      const c = card.past ? ["#bcdfff","#77c8ff","#4f9dff"][level] : (opts.vision||card.config?.accessible?["#58c9fa","#f4db69","#e383ce"][level]:colors[level]),
         count = rows.length,
-        rad = L.frp?Math.min(24,6+Math.sqrt(rows.reduce((max,r)=>Math.max(max,r[8]??0),0))):count === 1 ? 6 : Math.min(21, 11 + 2 * Math.log(count));
+        rad = L.frp?Math.min(30,6+(opts.scale??100)/100*Math.sqrt(rows.reduce((max,r)=>Math.max(max,r[8]??0),0))):count === 1 ? 6 : Math.min(21, 11 + 2 * Math.log(count));
       ctx.save();
-      if(L.age)ctx.globalAlpha=Math.max(.42,1-(card.end-rows[0][0])/86400);
+      ctx.globalAlpha=(opts.opacity??100)/100;
+      if(L.age)ctx.globalAlpha*=Math.max(.42,1-(card.end-rows[0][0])/86400);
       if(L.repeat&&rows.some(r=>card.repeatCells?.has(r[1].toFixed(2)+","+r[2].toFixed(2))))circle(x,y,rad+9,"#ffffff00","#f8e68d",1.5);
       circle(x, y, rad + 6, c + "36");
       circle(x, y, rad + 1, "#161d21", "#10181f", 2);

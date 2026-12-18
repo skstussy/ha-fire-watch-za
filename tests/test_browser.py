@@ -389,7 +389,22 @@ def test_intelligence_views(browser, width, lang):
 
 
 @pytest.mark.parametrize(
-    "kind", ["overview", "map", "smoke", "properties", "weather", "air", "timeline"]
+    "kind",
+    [
+        "overview",
+        "map",
+        "smoke",
+        "properties",
+        "weather",
+        "air",
+        "timeline",
+        "status",
+        "compass",
+        "exposure",
+        "nearest",
+        "health",
+        "history",
+    ],
 )
 def test_modules(browser, kind):
     page = browser.new_page(viewport={"width": 390, "height": 900})
@@ -467,5 +482,73 @@ def test_actions_wait_for_refresh_and_keep_place(browser):
         if(calls.length!==1)return false;
         release();await Promise.all([read,ack,test]);
         return calls.map(a=>a[0]).join()==='read,ack,test'&&calls.every(a=>a[1]===place)&&c.message==='Test sent'
+    }""")
+    page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 820, 1366])
+def test_new_command_centre(browser, width, tmp_path):
+    page = browser.new_page(viewport={"width": width, "height": 920})
+    page.set_default_timeout(5000)
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+
+    def act(key):
+        page.evaluate("key=>document.querySelector('fire-watch-za').click(key)", key)
+        assert page.locator(".frame").evaluate("a=>a.scrollWidth<=a.clientWidth+1"), key
+
+    assert page.locator(".steps6 button").count() == 24
+    act("height6:2")
+    act("hour6:5")
+    act("layer6")
+    page.locator("#preset6").fill("My view")
+    page.locator("#still6").check()
+    act("store6")
+    act("layer6")
+    act("load6:0")
+    assert page.locator(".frame.still6").count()
+    act("tab:3")
+    act("preview6")
+    assert "transitions" in page.locator("#estimate6").inner_text()
+    act("tab:5")
+    page.locator("#pack6name").fill("Family")
+    page.locator("#pack6access").fill("<img src=x>")
+    act("planStore6")
+    assert not page.locator(".form6 img").count()
+    with page.expect_download() as pack:
+        act("pack6")
+    assert "Family" in pack.value.path().read_text(encoding="utf8")
+    act("tab:7")
+    assert page.locator("#case6").count()
+    act("tab:1")
+    act("session6")
+    act("zoom6:in")
+    act("resume6:0")
+    with page.expect_download() as event:
+        act("export6")
+    path = tmp_path / "private.html"
+    event.value.save_as(path)
+    page.goto(path.as_uri())
+    page.locator("button").click()
+    assert "observations" in page.locator("pre").inner_text()
+    assert not errors
+    page.close()
+
+
+def test_worker_and_virtual_scrolling(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator("canvas").first.wait_for()
+    assert page.evaluate("""async()=>{
+        const c=document.querySelector("fire-watch-za");
+        const r=c.near[0],now=c.data.now;
+        const rows=Array.from({length:150000},(_,i)=>[now-i,...r.slice(1,7),now-150000+i]);
+        const sorted=await c.order6(rows);
+        if(!sorted||sorted[0][0]!==0||sorted[1][0]!==149999)return false;
+        c.data.rows=rows.slice(0,3000);c.render();
+        const box=c.root.querySelector(".virtual6");box.scrollTop=5400;box.onscroll();
+        return box.querySelectorAll("button").length<=12&&box.querySelector('[data-do="select:100"]')!=null
     }""")
     page.close()

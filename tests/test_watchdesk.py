@@ -193,3 +193,44 @@ async def test_051_upgrade_keeps_records_and_reloads_cases():
     assert restored.notes["home"]["abc"] == "legacy"
     assert restored.archive["home"][0][1] == 1
     assert restored.rows == [ROW]
+
+
+@pytest.mark.parametrize(
+    "age,frp,confidence,lon,block",
+    [
+        (0, 10, "nominal", 24.9, True),
+        (3601, 10, "nominal", 24.9, False),
+        (50, 12, "nominal", 24.9, False),
+        (100, 10, "high", 24.9, False),
+        (23, 5, "nominal", 24.91, False),
+    ],
+)
+def test_exclusions_only_suppress_known_ordinary_pixels(age, frp, confidence, lon, block):
+    ring = [[24.8, -30.2], [25, -30.2], [25, -29.9], [24.8, -29.9]]
+    a = dict(areas=[dict(name="Field", ring=ring)], hotspots=[dict(point=ROW[:4], baseline=10)])
+    d = {}
+    desk.configure(dict(op="exclude", name="Field", hours=1), P, d, a, NOW)
+    r = [*ROW, frp]
+    r[2] = lon
+    r[4] = confidence
+    assert desk.excluded(d, (r, 1, 0), NOW + age) is block
+
+
+async def test_visual_rule_routing_no_duplicate_delivery():
+    from unittest.mock import patch
+
+    w = make_watch(None)
+    p = dict(P, phones=["mobile_app_one", "mobile_app_two"], alerts=["detection"])
+    w.places["home"] = p
+    for h in w.health.values():
+        h.update(ok=NOW, due=NOW + 20000)
+    desk.save_rule(dict(device=1, km=15, support=False, pm=0, repeat=15), p, w.desks["home"])
+    w.evaluate(NOW, set(), set(), {})
+    w.rows = [ROW]
+    with patch("custom_components.ha_fire_watch_za.runtime.time", return_value=NOW + 300):
+        await w.tick()
+        await w.tick()
+    w.notify.assert_awaited_once()
+    assert w.notify.call_args.args[0]["phones"] == ["mobile_app_two"]
+    assert w.notify.call_args.kwargs["remind"]
+    assert w.notify.call_args.args[0]["remind"] == 15
