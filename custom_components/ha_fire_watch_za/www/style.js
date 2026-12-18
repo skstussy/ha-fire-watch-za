@@ -198,4 +198,32 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .selected{animation:drawer6 .24s ease-out;max-height:75%;overflow:auto}
 @keyframes drawer6{from{transform:translateX(15px);opacity:.15}to{transform:translateX(0);opacity:1}}
 @media(prefers-reduced-motion:reduce){.selected{animation:none}}
+
+/* Horizon */
+.frame:not(.light){--base:#111315;--panel:#1b1e22;--soft:#292d33;--line:#34383e;--dim:#b7bcc4;--orange:#ffad63}
+.frame:not(.light) .hero6{background:radial-gradient(ellipse at 32% 118%,#94401a85,transparent 54%),linear-gradient(115deg,#331f1a,#1a1c23 49%,#222934);border-color:#674532}
+.frame.night7{--base:#060d21;--panel:#0d1831;--soft:#1a2c52;--line:#283c66;--orange:#69e9ff;--blue:#c9adff;--dim:#abbae0;--warm:#1f3352}
+.frame.night7 .hero6{background:radial-gradient(ellipse at 28% 120%,#6643af99,transparent 65%),linear-gradient(120deg,#121134,#112e4e);border-color:#43568d}
+.frame .hero6{border-radius:21px}.heroName6 h2{letter-spacing:-1.5px}
+.day7,.track7,.route7,.float7{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.day7{margin:6px 0}.day7 button{min-height:30px;padding:4px 8px;font-size:12px}.day7 .active{background:var(--orange);color:var(--base)}.day7 small{margin-left:auto}
+.tune7{order:-3}.tune7 summary,.tune7 label{font-size:12px;color:var(--dim)}.tune7 summary{width:max-content;cursor:pointer}.tune7[open]{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}.tune7 .row,.panel7 .row{flex-wrap:wrap}
+.frame .board[hidden],.dock7,.float7{display:none}.frame .board.compact7 .map{height:350px}.frame .board.large7{grid-template-columns:1fr}.board.large7 .map{height:75svh}
+.frame .compact7:not(.board){padding:6px;gap:3px}.frame .compact7 .headline{padding:6px}.frame .compact7 .comp6{max-width:105px}.frame .large7:not(.board){padding:24px;font-size:16px}.large7 .headline strong{font-size:30px}.frame .fold{order:8}
+.compare7{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:10px}.compare7 button{display:grid;justify-content:stretch;text-align:left;gap:10px;height:auto;min-width:0;padding:16px;background:var(--soft)}.compare7 strong{font-size:22px}.compare7 .here7{box-shadow:inset 0 0 0 1px var(--orange)}
+.spark7{display:flex;gap:1px}.spark7 i{flex:1;height:18px;background:var(--line)}.spark7 .supported{background:#c1a4ff}.spark7 .possible{background:#f2c16f}.spark7 .conflict{background:#ff8858}.spark7 .unknown{background:repeating-linear-gradient(120deg,var(--dim) 0 1px,transparent 1px 4px)}
+.route7{display:grid;margin:14px 0;border-left:2px dashed var(--orange);padding:14px 18px;background:linear-gradient(90deg,var(--soft),transparent)}
+.evidence7{padding:10px 0;border-top:1px solid #ffffff38;font-size:12px}.week7{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));align-items:end;text-align:center;font-size:11px;gap:5px;margin-bottom:15px}.week7 i{display:block;min-height:2px;background:linear-gradient(var(--orange),var(--warm));border-radius:4px}
+.track7 input{flex:1;min-width:90px;width:70%}.track7{margin-bottom:8px}.panel7 .tile6 strong small{display:block;font-size:11px;font-weight:500;white-space:normal}.panel7{overflow-wrap:anywhere}.panel7 p{margin:7px 0}
+:host(:fullscreen) .content>:not(.board),:host(:fullscreen) .board>.side,:host(:fullscreen) .board .stack>:not(.map),:host(:fullscreen) footer,:host(:fullscreen) .dock7{display:none}
+:host(:fullscreen) .content{padding:0}:host(:fullscreen) .frame .map{height:calc(100dvh - 4px);border-radius:0}
+:host(:fullscreen) .float7{display:flex;position:absolute;z-index:2;bottom:82px;left:12px;max-width:70%;padding:6px;border:1px solid #ffffff44;border-radius:14px;background:#07101ee8;color:white}
+@container(max-width:680px){
+.frame{overflow:clip}.dock7{display:flex;position:sticky;bottom:0;z-index:4;background:var(--panel);padding:6px 4px max(6px,env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.dock7 button{flex:1;flex-direction:column;gap:2px;padding:6px 0;font-size:10px;min-height:48px;border:0}
+.frame:not(.widget) button:not(.steps6 button,.windBar6,.markers6 button,.map button){min-height:42px}
+.frame .tune7 .pad{padding:4px}.tune7 .toolbar{gap:3px}.tune7 button{padding:4px 8px}
+.frame .day7 small{font-size:10px}.frame .banner{font-size:11px;max-height:108px;overflow:auto}
+.frame .steps6{gap:2px}.frame .steps6 button{min-height:34px}
+}
 `;

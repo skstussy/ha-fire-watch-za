@@ -1,3 +1,4 @@
+import { horizon } from "./horizon.js";
 import { consoleViews } from "./desk.js";
 import { views } from "./views.js";
 import { outlines } from "./outline.js";
@@ -86,6 +87,7 @@ const tabs = [
   ["Places","pin"],["Activity","radar"],["Smoke","air"],["Fire danger","sun"],["Provinces","map"],["Drill","play"],["Air quality","air"],["Analytics","radar"],
 ];
 const names = {
+  "shallow": "Shallow mixing layer and light wind", "veer": "Forecast wind varies sharply", "ventilation": "Ventilation indicator increased", "later_alignment": "Day two wind alignment possible", "pm_error": "Large outdoor particle forecast difference", "wind_error": "Large station direction forecast difference", "sustained": "Sustained indoor particle elevation", "clearing": "Sustained indoor particle recovery", "room_gap": "Room particle levels differ", "unusual_time": "Recurring heat at an unusual hour",
   ...{"earlier":"Exposure window moved earlier","extended":"Exposure window extended","corroborated":"Multiple satellites observed nearby heat","case_created":"Investigation created","case_updated":"Investigation updated","pm_split":"Indoor and outdoor PM2.5 diverged","purifier_drop":"Indoor PM2.5 declined while purifier ran","source_change":"Recurring source changed","delivery_failed":"Notification service failed","test_due":"Device test overdue","aligned_rise":"Particles rose during wind alignment","rule_match":"Saved notification rule matched"},
   ...{"multilevel":"Multiple wind levels aligned","aloft":"Elevated wind changed","stronger":"Wind alignment strengthened","ended":"Forecast alignment ended","pass_seen":"New satellite pass observed","returned":"Nearby heat reappeared","power_jump":"Higher pixel FRP","buffer":"Heat inside property buffer","multiple":"New heat near multiple places","indoor_rise":"Indoor PM2.5 rising rapidly","coarse":"Outdoor PM10 elevated","dry_period":"Personal dry period reached","degraded":"Monitoring coverage degraded","integrity":"History integrity problem","recovered":"All configured sources recovered"},
   area:"Named area",station_lost:"Station unavailable",alignment:"Local wind alignment",divergence:"Wind disagreement",rising:"Rapid PM2.5 rise",approaching:"Approaching window",
@@ -220,7 +222,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     if(action==="read" && (this.drawing||this.tab===11||this.root.activeElement?.matches("input:not([type=range]),textarea")))return;
     this.pending = true;
     try {
-      const wide=this.tab===1||this.tab===7||this.tab===13||this.tab===3&&!this.openId||this.past;
+      const wide=this.tab===1||this.tab===7||this.tab===10||this.tab===13||this.tab===3&&!this.openId||this.past;
       const target=wide?this.retention*24:Math.max(24,Math.min(2160,Math.ceil(this.span)));
       const windowHours=action==="read"&&wide&&target>168&&(this.data?.window||0)<168?168:target;
       const cmd = { type: "ha_fire_watch_za/dashboard", action,window:windowHours };
@@ -490,7 +492,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     } else if (a === "tab") {
       this.stop();
       this.tab = +b;this.tracked=null;this.drawing=null;this.zoneEdit=null;this.reconstruction=null;
-      if(this.tab===1||this.tab===7||this.tab===13||this.tab===3&&!this.openId)this.ensureHistory();
+      if(this.tab===1||this.tab===7||this.tab===10||this.tab===13||this.tab===3&&!this.openId)this.ensureHistory();
       if(this.tab===11)this.scenario=0;else if(this.lastDrill){queueMicrotask(()=>this.read())}this.lastDrill=this.tab===11;
       this.expanded=false;
       this.popup = false;
@@ -897,12 +899,12 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     if(!n||n.rows!==d.rows||n.hour!==Math.floor(d.now/3600)){
       const provinces=new Map();
       for(const [name,coords] of outlines){
-        if(!provinces.has(name))provinces.set(name,{name,count:0,peak:null,rings:[]});
+        if(!provinces.has(name))provinces.set(name,{name,count:0,prior:0,peak:null,rings:[]});
         const xs=coords.map(c=>c[0]),ys=coords.map(c=>c[1]);
         provinces.get(name).rings.push([Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys),coords]);
       }
       for(const [t,y,x,,,,,,power] of d.rows){
-        if(t<=d.now-86400||t>d.now)continue;
+        if(t<=d.now-172800||t>d.now)continue;
         for(const p of provinces.values()){
           let inArea=false;
           for(const [left,right,bottom,top,ring] of p.rings){
@@ -912,7 +914,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
               if((b>y)!==(e>y)&&x<(c-a)*(y-b)/(e-b)+a)inArea=!inArea;
             }
           }
-          if(inArea){p.count++;if(power!=null)p.peak=Math.max(p.peak||0,power);break}
+          if(inArea){if(t<=d.now-86400){p.prior++;break}p.count++;if(power!=null)p.peak=Math.max(p.peak||0,power);break}
         }
       }
       this.nationalRows={rows:d.rows,hour:Math.floor(d.now/3600),values:[...provinces.values()].sort((a,b)=>b.count-a.count)};
@@ -921,7 +923,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     const paths=list.map((p,i)=>`<path fill-rule="evenodd" stroke="#91a2a9" stroke-width="1.2" fill="rgba(255,128,57,${.09+.86*p.count/Math.max(1,list[0].count)})" d="${p.rings.map(([,,,,r])=>"M"+r.map(([x,y])=>[(x-15)*29,(-y-21)*33].join(",")).join("L")+"Z").join("")}"><title>${esc(p.name)} · ${p.count}</title></path>`).join("");
     return `<section class="card pad outlook">${title("South Africa","map",btn("country","map","National map","ghost","Open map"))}
     <div class="nation"><div><span class="eyebrow">LAST 24 HOURS</span><div class="big">${total.toLocaleString()} <small>satellite observations</small></div><svg role="img" aria-label="Provincial observation counts" viewBox="0 0 540 480">${paths}</svg></div>
-    <div>${list.map((p,i)=>`<button class="province" data-do="province:${i}"><span>${esc(p.name)}<small> · ${fmt(p.peak," MW",1)}</small></span><b>${p.count}</b><i style="width:${100*p.count/Math.max(1,list[0].count)}%"></i></button>`).join("")}</div></div>
+    <div>${list.map((p,i)=>`<button class="province" data-do="province:${i}"><span>${i+1}. ${esc(p.name)}<small> · ${(d.window||0)>=48||d.demo?"previous 24 h "+p.prior+" · Δ "+(p.count-p.prior)+" · ":"previous day unavailable · "}${fmt(p.peak," MW",1)}</small></span><b>${p.count}</b><i style="width:${100*p.count/Math.max(1,list[0].count)}%"></i></button>`).join("")}</div></div>
     <p>Cached heat observations and peak FRP. Counts include repeat passes and may include delayed sources. Simplified boundaries may misassign edge points. No count establishes safety. OCHA ROSEA and MDB via geoBoundaries · CC BY 3.0 IGO.</p></section>`;
   }
   propertyTools(){
@@ -1227,7 +1229,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
    <select id="mode" class="hide-sm" aria-label="Layout">${["command","mobile","wall"].map((v,i)=>`<option value="${v}" ${this.layout===v?"selected":""}>${["Command Centre","Mobile Watch","Wall Display"][i]}</option>`).join("")}</select><div class="location">${ico("pin", 16)}<select id="place" aria-label="Monitoring location">${d.places.map((p) => `<option value="${esc(p.id)}" ${this.place.id === p.id ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></div></header>
    <nav>${[0,8,7,1,9,12,6,13,10,2,3,4,5,11].map(i=>btn("tab:"+i,tabs[i][1],tabs[i][0],i===this.tab?"active":"",tabs[i][0])).join("")}</nav>
    ${notes.length ? `<div role="status" class="banner">${notes.map(esc).join(" · ")}</div>` : ""}
-   <div class="pending-action" role="status" aria-live="polite"></div><main class="content">${this.widget?this.moduleContent():`${this.tab===0&&!this.past?(this.minimal||this.config.compact?"":this.overview5())+this.headlines()+(this.minimal?"":this.briefing())+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
+   <div class="pending-action" role="status" aria-live="polite"></div><main class="content">${this.widget?this.moduleContent():`${this.tab===0&&!this.past?this.overview7()+btn("toggle",null,"Toggle overview","fold",this.minimal?"Show overview":"Collapse"):""}${this.tab < 2 ? `<div class="board"><div class="stack">${this.mapView()}${this.timeline()}${this.past ? this.compareDays() : this.summary()}</div><div class="stack side">${this.sidebar()}</div></div>` : [null, null, () => this.station()+this.weather(), () => this.alerts()+this.deliveryEditor(), () => this.health5()+this.satellite()+this.sources(), () => this.preparedness()+this.help(),()=>this.propertyDetails()+this.placesView(),()=>this.investigation()+this.activity()+this.hotspots(),()=>this.windLab()+this.outlook()+this.station(),()=>this.fireWeather()+this.weatherExtra(),()=>this.national(),()=>this.drill(),()=>this.household()+this.air(),()=>this.annual()][this.tab]()}`}</main>
    <footer><span>Heat detections are unconfirmed. Missing observations never mean a fire is out.</span><span class="footlinks">${link("https://firms.modaps.eosdis.nasa.gov/", "NASA FIRMS")}${link("https://open-meteo.com/", "Open-Meteo · CAMS")}</span></footer></div>`;
     const canvas = this.root.querySelector("canvas");
     if (canvas) this.map.attach(canvas);if(this.past)this.attachComparison();
@@ -1236,7 +1238,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   }
 }
 
-class FireWatch extends consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}){}
+class FireWatch extends horizon(consoleViews(FireWatchBase,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,title,tone}),{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1277,7 +1279,7 @@ class Editor extends HTMLElement {
     this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
-    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"]])}
+    ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>
@@ -1286,8 +1288,8 @@ class Editor extends HTMLElement {
   <label>High contrast<input type="checkbox" name="contrast" ${c.contrast?"checked":""}></label><label>Remember map view on this browser<input type="checkbox" name="remember" ${c.remember?"checked":""}></label>
   ${menu("theme", "Appearance", [
     ["auto", "Home Assistant"],
-    ["dark", "Dark"],
-    ["light", "Light"],
+    ["dark", "Ember Dark"],["night","Satellite Night"],
+    ["light", "Daylight"],
   ])}
   ${menu("range", "Playback window", [
     ["24", "24 hours"],
@@ -1308,7 +1310,7 @@ if (!customElements.get("fire-watch-za")) {
   customElements.define("fire-watch-za", FireWatch);
   customElements.define("fire-watch-za-editor", Editor);
   window.customCards = window.customCards || [];
-  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history"]){
+  for(const widget of ["overview","map","smoke","weather","properties","air","timeline","status","compass","exposure","nearest","health","history","corridor","accuracy","comparison"]){
     const type="fire-watch-za-"+widget;
     class MiniView extends FireWatch {
       static getStubConfig(){return {widget,theme:"auto",range:24}}

@@ -864,6 +864,7 @@ class Watch:
                         self.areas.get(key, []),
                         snap["particles"],
                         snap["rule_distance"],
+                        bool(set(SENSORS).intersection(snap["failed"])),
                     ]
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]

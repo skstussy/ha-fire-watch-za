@@ -242,6 +242,13 @@ def sample():
         s["outlook"], _ = watchdesk.outlook(p, s, items, t)
         s["pairs"] = watchdesk.corroboration(items[:12], p, set())
         watchdesk.update_cases(d, {}, s, items, t, 30, lambda k: None)
+        s["verification"] = dict(
+            pm=dict(count=18, mae=3.6, latest=[t - 1800, 2, 20, 22, t - 23400]),
+            direction=dict(count=22, mae=12, latest=[t - 1800, 8, 264, 272, t - 23400]),
+        )
+        s["rooms"] = {
+            k: dict(high=False, minutes=n) for k, n in [("indoor", 90), ("room2", 72), ("room3", 35)]
+        }
         s["pm_gap"] = -13
         s["assessment"] = vertical(s)
         s["particles"] = {
@@ -341,6 +348,7 @@ def build():
             "map.js",
             "views.js",
             "desk.js",
+            "horizon.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

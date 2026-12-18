@@ -1,8 +1,24 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 0.6.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 0.7.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
 
 Fire Watch ZA help jou om satellietwaarnemings, weerstoestande en moontlike rook in Suid-Afrika te monitor. Satelliethitte kan ook deur landbou of nywerhede veroorsaak word. Geen nuwe waarnemings beteken nooit dat ’n brand geblus is nie. Volg amptelike waarskuwings en die instruksies van nooddienste. Moenie vir ’n kennisgewing wag voordat jy op ’n noodgeval reageer nie.
+
+## Nuut in 0.7.0
+
+Kies **Dag 1** of **Dag 2** en dan ’n uur. Die 48 uur begin by die huidige uur in SAST. Dag twee is baie onseker en slegs vir beplanning. Die gewone rookpassing dek steeds ses uur. Geen aanwyser bevestig blootstelling, brandverspreiding of die einde van ’n brand nie.
+
+**Windkorridor** vergelyk die 10 m-wind by jou eiendom met beskikbare voorspellings by ander gestoorde plekke tussen die eiendom en die hittewaarneming. Die middelste 80% van die lyn tel. Die maksimum sywaartse afstand is 20% van die lengte, hoogstens 2 km. Pyle wys windaf. Modelle kan dieselfde sel gebruik. Geen ekstra navrae word gedoen nie. ’n Leë waarde beteken die meting ontbreek. Menghoogte maal windsnelheid in m/s gee ’n benaderde ventilasie-aanwyser.
+
+**Voorspellingsakkuraatheid** vergelyk ’n raming van vyf tot ses uur tevore met een vars buite-PM2.5- of stasielesing per uur. Die gemiddelde absolute fout dek hoogstens sewe dae. **Kamerneigings** wys tyd bo of onder die binnenshuise grens. ’n Gaping langer as 30 minute begin die telling oor.
+
+**Pas paneel aan** verander die kleurskema, volgorde en grootte van afdelings of versteek dit in dié blaaier. Gebruik die onderste kieslys of vee sywaarts op ’n foon. Vergelyk eiendomme op een skerm. Die volskermkaart het ’n opvoubare paneel. In die geskiedenis kan jy twee datums kies, elke tydwyser afsonderlik skuif, die wysers koppel en ses vergelykings plaaslik stoor. Die rou data moet steeds beskikbaar wees.
+
+**Bewysversamelings** laat administrateurs oorgange verdeel, saamvoeg, klassifiseer en argiveer. Kopieë verander geen outomatiese waarskuwings nie. Vergelyk week- en seisoentellings asook die provinsiale rangorde teenoor die vorige 24 uur. Onvolledige tydperke en herhaalde waarnemings beïnvloed tellings.
+
+**Simuleer reël** toets die afstand, wind en PM2.5 teen uurlikse geskiedenis sonder om boodskappe te stuur. Kies die herinnering waarop die rugsteuntoestel moet reageer, of skakel dit af. Die besluitgeskiedenis wys waarom boodskappe gestuur, uitgestel of teruggehou is. Diensaanvaarding bewys geen ontvangs nie. Gebruik **Stelseltoets** om stoorplek, sensors en instellings na te gaan, die indeks te herbou of plaaslike voorspellingsvergelykings te herstel.
+
+Die tien nuwe snellers dek ’n vlak menglaag, skerp windverandering, hoër ventilasie, windbelyning op dag twee, groot PM2.5- en windrigtingfoute, volgehoue hoë en herstellende binnenshuise vlakke, kamerverskille en hitte op ’n ongewone uur. Dit is plaaslike aanduidings. Raadpleeg die [Engelse tabel](MANUAL.md#audit-notifications-and-maintain-the-installation) vir presiese drempels.
 
 ## Nuut in 0.6.1
 
@@ -14,7 +30,7 @@ Maak eers ’n rugsteun. Werk deur HACS by, herbegin Home Assistant en herlaai d
 
 ### Wind en luggehalte
 
-Kies ’n uur op die strook en wissel tussen 10, 80 en 180 m. Die kompas wys waar die wind vandaan kom. Die bewegende punte dui die windrigting by die eiendom aan. Die sektor en merkers kan moontlike belyning aandui. Dit is geen waarneming van rook of voorspelling van brandverspreiding nie. ’n Vroeër of langer tydperk van minstens ’n uur vir dieselfde waarneming kan ’n kennisgewing veroorsaak. Die sesuurreël vir moontlike rook bly apart van die 24-uur-oorsig.
+Kies ’n uur op die strook en wissel tussen 10, 80 en 180 m. Die kompas wys waar die wind vandaan kom. Die bewegende punte dui die windrigting by die eiendom aan. Die sektor en merkers kan moontlike belyning aandui. Dit is geen waarneming van rook of voorspelling van brandverspreiding nie. ’n Vroeër of langer tydperk van minstens ’n uur vir dieselfde waarneming kan ’n kennisgewing veroorsaak. Die sesuurreël vir moontlike rook bly apart van die 48-uur-oorsig.
 
 Vergelyk PM2.5 binne en buite, PM10 en die gemiddelde oor 15 minute, een uur en ses uur. Die getal langs die gemiddelde wys hoeveel lesings beskikbaar was. Kies opsioneel ’n lugsuiweraar om veranderinge in binnenshuise lesings tydens gebruik te monitor. ’n Daling bewys geen oorsaak nie.
 
@@ -42,7 +58,7 @@ Herbegin Home Assistant en herlaai die paneel op elke toestel. Die volgende gesk
 
 **Geskiedenis.** Volg ’n groep, spring na ’n plaaslike tyd of besluit en vergelyk twee datums op dieselfde tyd. Kleur die merkers volgens ouderdom of verander hul grootte volgens FRP. ’n Pixel se oppervlakte is benaderd. Die kaart gebruik die gestoorde uurlikse grense waar beskikbaar. Administrateurs kan notas byvoeg. Hou verslae met koördinate privaat. Die kalender tel individuele waarnemings. ’n Leë dag kan ontbrekende data beteken.
 
-**Paneel en beheer.** Kies die volledige paneel of 13 afsonderlike kaarte. Die muurskerm kan elke 45 sekondes wissel. Op die Home Assistant-toestel kan jy die radius, wagtyd, deeltjiedrempel, sensitiwiteit en kennisgewings verander. Kies ekstra stil ure en ’n rugsteunfoon per toestel. Stel een tot drie herinnerings en ’n vervaltyd van 60 tot 240 minute in. Oggend- en aandverslae kan tot weeksdae of veranderings beperk word.
+**Paneel en beheer.** Kies die volledige paneel of 16 afsonderlike kaarte. Die muurskerm kan elke 45 sekondes wissel. Op die Home Assistant-toestel kan jy die radius, wagtyd, deeltjiedrempel, sensitiwiteit en kennisgewings verander. Kies ekstra stil ure en ’n rugsteunfoon per toestel. Stel een tot drie herinnerings en ’n vervaltyd van 60 tot 240 minute in. Oggend- en aandverslae kan tot weeksdae of veranderings beperk word.
 
 **Gereedheid.** Soek ’n munisipaliteit onder Hulp. Stoor die kontrolelys, persoonlike kontakte, bymekaarkomplek en volgende toetsdatum in die plaaslike blaaier. Druk ’n afskrif vir vanlyn gebruik. Die laaste volledige kontrole onder Bronne kan verouderd wees. Ontkoppelde skerms ontvang geen nuwe lesings nie.
 
@@ -81,10 +97,10 @@ Kies plaaslike sensors vir wind en rukwinde in km/h, m/s, mph of knope, windrigt
 
 Kies fone en waarskuwings per plek. Gebruik **Waarskuwings** om alle gekose gebeurtenisse, slegs sones en rook, of geen gewone boodskappe per toestel te kies. ’n Toetsboodskap gaan steeds na die ingestelde fone. Stel die paneelpad, stiltetyd in Suid-Afrikaanse tyd, oggendverslag en herinnering in. ’n Aanvaarde versoek waarborg geen aflewering op ’n foon nie.
 
-Erkenning op ’n foon kanselleer daardie toestel se herinnering. Met gedeelde erkenning word die ander fone se herinnerings vir dieselfde rekord ook gekanselleer. Erkenning op die paneel kanselleer alle herinnerings vir die rekord. Die sluimeropsie onderbreek direkte boodskappe vir die plek. Outomatiserings bly onafhanklik. Kies Fire Watch ZA in die visuele outomatiseringsredigeerder. Daar is 50 snellers, insluitend ’n ontbrekende stasielesing, windverskil, plaaslike windbelyning, vinnige deeltjiestyging, hitte in ’n benoemde gebied en ’n naderende rooktydperk.
+Erkenning op ’n foon kanselleer daardie toestel se herinnering. Met gedeelde erkenning word die ander fone se herinnerings vir dieselfde rekord ook gekanselleer. Erkenning op die paneel kanselleer alle herinnerings vir die rekord. Die sluimeropsie onderbreek direkte boodskappe vir die plek. Outomatiserings bly onafhanklik. Kies Fire Watch ZA in die visuele outomatiseringsredigeerder. Daar is 60 snellers, insluitend ’n ontbrekende stasielesing, windverskil, plaaslike windbelyning, vinnige deeltjiestyging, hitte in ’n benoemde gebied en ’n naderende rooktydperk.
 
 Kies ’n besluit en speel dit weer af. Wissel tussen satelliettyd en eerste plaaslike ontvangs. Die besluitrekord toon die beskikbare reëls en voorspelling tydens die besluit. Ouer gebeure het geen terugwerkende rekord nie. Boekmerke geniet voorkeur binne die perk van 200 besluite en die bewaartyd. Vergelyk datums op gekoppelde kaarte en voer die uurlikse waardes as JSON uit.
 
-Die standaardbewaring is sewe dae. Kies 14, 30, 60 of 90 dae vir langer terugspeel, of skakel dit af vir 24 uur. Die perk is 75 000 waarnemings vir tot 30 dae en 150 000 vir langer tydperke. Beskadigde dae word afgesonder. Die opsionele daaglikse tellings strek tot 90 dae of tot 365 dae met die jaaropsie. Beskerm uitvoerlêers en rugsteune wat jou ligging en sensorlesings bevat.
+Die standaardbewaring is sewe dae. Kies 14, 30, 60 of 90 dae vir langer terugspeel, of skakel dit af vir 24 uur. Die perk is 75 000 waarnemings vir tot 30 dae en tot 250 000 (standaard 150 000) vir langer tydperke. Beskadigde dae word afgesonder. Die opsionele daaglikse tellings strek tot 90 dae of tot 365 dae met die jaaropsie. Beskerm uitvoerlêers en rugsteune wat jou ligging en sensorlesings bevat.
 
 **Oefening** bied ses denkbeeldige voorbeelde. Die oefening stuur geen boodskappe en aktiveer geen outomatiserings nie. Werklike monitering gaan onafhanklik voort.

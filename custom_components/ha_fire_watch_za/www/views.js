@@ -69,7 +69,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
   }
   health5(){
    const d=this.data, last=d.last_good?.[this.place.id];
-   return `<section class="card pad">${title("System health","health",warn("v0.6.1"))}
+   return `<section class="card pad">${title("System health","health",warn("v0.7.0"))}
     <div class="metric5">${metric("Stored rows",(d.total??d.rows.length).toLocaleString())}${metric("Disk · daily files",fmt((d.storage_bytes||0)/1048576,"",2),"MiB")}${metric("Integrity gaps",d.gaps?.length||0)}${metric("Decisions",this.entries.length)}</div>
     ${Object.entries(d.health).map(([k,h])=>{
        const a=d.coverage.filter(r=>r[1]===k);
@@ -145,6 +145,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
       <div class="toolbar"><label>Quiet start<input type="time" id="start${i}" value="${esc(r.start||"00:00")}"></label>
       <label>Quiet end<input type="time" id="end${i}" value="${esc(r.end||"00:00")}"></label>
       <label>Backup<select id="backup${i}"><option value="-1">Off</option>${Array.from({length:this.place.targets},(_,j)=>j===i?"":`<option value="${j}" ${j===r.backup?"selected":""}>Device ${j+1}</option>`).join("")}</select></label>
+      <label>Backup on reminder<select id="escalate${i}">${Array.from({length:(this.place.repeat_limit||1)+1},(_,j)=>`<option value="${j}" ${j===(r.escalate??this.place.repeat_limit??1)?"selected":""}>${j||"Off"}</option>`).join("")}</select></label>
       ${btn("policy:"+i,null,"Save","primary","Save")}</div></details>`
     }).join("")}</section>`
   }
@@ -210,7 +211,7 @@ export function views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,n
         }
       }
     }else if(a==="policy"){
-      if(!this.data.demo){this.read("device",{index:+b,mode:this.data.modes[this.place.id][+b],start:q("start"+b).value,end:q("end"+b).value,backup:+q("backup"+b).value});return true}
+      if(!this.data.demo){this.read("device",{index:+b,mode:this.data.modes[this.place.id][+b],start:q("start"+b).value,end:q("end"+b).value,backup:+q("backup"+b).value,escalate:+q("escalate"+b).value});return true}
     }else if(a==="sequence"){
       clearInterval(this.exercise);this.scenario=0;
       this.exercise=setInterval(()=>{if(this.tab!==11||this.scenario>=5){clearInterval(this.exercise);return}this.scenario++;this.render()},3500)

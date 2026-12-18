@@ -24,6 +24,11 @@ def main():
             page.locator("fire-watch-za").screenshot(path=ROOT / "docs" / (name + ".png"))
 
         shot("dashboard")
+        page.evaluate("document.querySelector('fire-watch-za').setConfig({theme:'night'})")
+        page.locator('[data-do="hour6:24"]').first.click()
+        page.screenshot(path=ROOT / "docs" / "night.png")
+        page.evaluate("document.querySelector('fire-watch-za').setConfig({theme:'dark'})")
+        page.locator('[data-do="hour6:0"]').first.click()
         for index, name in [
             (12, "air"),
             (13, "analytics"),

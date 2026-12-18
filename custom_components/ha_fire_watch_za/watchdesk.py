@@ -297,9 +297,10 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
                 + ". "
                 + (
                     "Exposure unverified."
-                    if key in ("earlier", "extended", "aligned_rise")
+                    if key in ("earlier", "extended", "aligned_rise", "later_alignment")
                     else "Fire unconfirmed."
-                    if key in ("corroborated", "case_created", "case_updated", "source_change")
+                    if key
+                    in ("corroborated", "case_created", "case_updated", "source_change", "unusual_time")
                     else "Check the dashboard."
                 )
             )

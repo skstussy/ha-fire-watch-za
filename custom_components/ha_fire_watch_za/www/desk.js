@@ -35,12 +35,13 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
        <text y="15" font-size="12" fill="#82dfff" text-anchor="middle">${fmt(v," km/h")}</text></svg>`
    }
    ribbon6(full=false){
-     const hours=this.forecast;
+     const offset=(this.hour6||0)>=24?24:0,hours=this.forecast.slice(offset,offset+24);
      if(!hours.length)return '<p>Forecast unavailable</p>';
-     const h=hours[this.hour6||0]||hours[0];
+     const h=hours[(this.hour6||0)-offset]||hours[0];
      return `<div class="ribbon6">
-       <div class="row"><b>24-hour wind alignment</b><small>${tm(h.time)} SAST · ${labels[h.level]}</small></div>
-       <div class="steps6">${hours.map((v,i)=>`<button class="${v.level} ${h===v?'chosen':''}" data-do="hour6:${i}" aria-label="${tm(v.time)} · ${labels[v.level]}" title="${stamp(v.time)} · ${labels[v.level]}" style="--signal:${palette[v.level]}"></button>`).join("")}</div>
+       <div class="row"><b>48-hour wind alignment</b><small>${tm(h.time)} SAST · ${labels[h.level]}</small></div>
+       <div class="day7">${go("hour6:0","Day 1",null,offset?"ghost":"active")}${go("hour6:24","Day 2",null,offset?"active":"ghost")}<small>${offset?"High uncertainty":"Uncertainty increases with time"}</small></div>
+       <div class="steps6">${hours.map((v,i)=>`<button class="${v.level} ${h===v?'chosen':''}" data-do="hour6:${i+offset}" aria-label="${tm(v.time)} · ${labels[v.level]}" title="${stamp(v.time)} · ${labels[v.level]}" style="--signal:${palette[v.level]}"></button>`).join("")}</div>
        <div class="ticks">${[0,6,12,18,23].map(i=>`<span>${tm(hours[i]?.time)}</span>`).join("")}</div>
        ${full?`<div class="key6">${Object.entries(labels).map(([k,v])=>`<small><i style="background:${palette[k]}"></i> ${v}</small>`).join("")}</div>
        <div class="tiles6">${h.levels.map(([v,d],i)=>tile([10,80,180][i]+" m",direction(d)+" "+fmt(v," km/h"))).join("")}${tile("PM2.5",fmt(h.pm," µg/m³",1))}${tile("PM10",fmt(h.pm10," µg/m³",1))}</div>
@@ -145,7 +146,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
    hotspots(){
       const cells=this.snap.hotspots||[],areas=this.snap.areas||[];
       return super.hotspots()+(!cells.length?"":`<section class="card pad">${title("Recurring sources","radar")}
-       ${cells.map((c,i)=>form("#"+(i+1)+" · "+c.days+" days · "+esc(c.classification||"unknown"),`<p>Mon → Sun · ${(c.weekday||[]).join(" / ")}</p><div class="miniBars6">${(c.hours||[]).map((v,j)=>`<i style="height:${Math.max(3,100*v/Math.max(1,...c.hours))}%" title="${j}:00 · ${v}"></i>`).join("")}</div>
+       ${cells.map((c,i)=>form("#"+(i+1)+" · "+c.days+" days · "+(c.unusual?"Unusual hour · ":"")+esc(c.classification||"unknown"),`<p>Mon → Sun · ${(c.weekday||[]).join(" / ")}</p><div class="miniBars6">${(c.hours||[]).map((v,j)=>`<i style="height:${Math.max(3,100*v/Math.max(1,...c.hours))}%" title="${j}:00 · ${v}"></i>`).join("")}</div>
        <small>00:00 → 23:00 SAST · ${c.point[1]}, ${c.point[2]}</small>
        ${this.admin?select("class6"+i,"Personal classification",["unknown","industrial","agriculture","other"].map(k=>[k,k]),c.classification)+go("class6:"+i,"Save"):""}`)).join("")}
        ${this.admin&&areas.length?form("Temporary exclusion polygon",`<p>Suppress ordinary repeats only at known cells within a saved area. New cells, high confidence and increased FRP bypass this filter. Unrelated heat can share a cell.</p><div class="form6">${select("area6","Named area",areas.map(a=>[a.name,a.name]))}${number("until6","Hours",1,168,6)}${go("exclude6","Apply exclusion")}</div>`):""}
@@ -157,7 +158,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
       const d=this.desk, phones=Array.from({length:n},(_,i)=>[i,"Device "+(i+1)]);
       return `<section class="card pad">${title("Notification rules","bell")}
       <div class="form6">${number("distance6","Heat within km",1,this.place.radius,Math.min(this.place.radius,15))}${toggle("support6","Require multiple wind levels",true)}${number("particle6","Outdoor PM2.5 minimum · 0 disables",0,500,0)}${select("phone6","Send to",phones,0)}${number("repeat6","Reminder minutes · 0 disables",0,55,0)}</div>
-      <div class="toolbar">${go("preview6","Preview history","clock")}${go("saveRule6","Save rule","pin","primary")}</div><p id="estimate6" role="status">Only matching transitions send. Standard quiet hours and phone policies apply.</p>
+      <div class="toolbar">${go("preview6","Preview history","clock")}${go("simulate7","Simulate rule")}${go("saveRule6","Save rule","pin","primary")}</div><div id="simulation7" role="status"></div><p id="estimate6" role="status">Only matching transitions send. Standard quiet hours and phone policies apply.</p>
       ${(d.rules||[]).map(r=>`<div class="row divider"><span>${r.km} km · ${r.support?"Supported":"Any wind"} · PM2.5 ≥ ${r.pm} · Device ${r.device+1} · ${r.repeat} min</span>${go("delete6:"+r.id,"Remove","close")}</div>`).join("")}
       ${title("Device testing","bell")}
       ${phones.map(([i,name])=>{const v=d.devices?.[i]||{},e=v.elapsed||[];return form(name,`<div class="tiles6">${tile("Service accepted",stamp(v.accepted))}${tile("Failed",stamp(v.failed))}${tile("Acknowledged",stamp(v.ack))}${tile("Mean response",e.length?fmt(e.reduce((a,b)=>a+b,0)/e.length," s"):"—")}</div><p>Next test · ${stamp(v.due)}</p>${(v.tests||[]).map(([t,on])=>`<small>${stamp(t)} · ${on?"Accepted":"Failed"} </small>`).join("")}<div class="form6">${number("interval6"+i,"Test every days · 0 disables",0,365,v.interval||0)}${go("interval6:"+i,"Save")}${go("test6:"+i,"Send test","bell")}</div>

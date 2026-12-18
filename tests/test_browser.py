@@ -559,3 +559,95 @@ def test_worker_and_virtual_scrolling(browser):
         return box.querySelectorAll("button").length<=12&&box.querySelector('[data-do="select:100"]')!=null
     }""")
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 390, 820, 1366])
+def test_horizon_tools(browser, width):
+    page = browser.new_page(viewport={"width": width, "height": 920})
+    page.set_default_timeout(3500)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+    page.wait_for_selector(".hero6")
+
+    def act(action):
+        page.evaluate("action=>document.querySelector('fire-watch-za').click(action)", action)
+        assert page.locator(".frame").evaluate("f=>f.scrollWidth<=f.clientWidth+1"), action
+
+    act("hour6:24")
+    assert "High uncertainty" in page.locator(".day7").inner_text()
+    assert page.locator(".steps6 button").count() == 24
+    act("tab:8")
+    assert page.locator(".route7").count() == 1
+    assert "Forecast accuracy" in page.locator(".content").inner_text()
+    act("tab:6")
+    assert page.locator(".compare7 button").count() >= 2
+    act("tab:7")
+    assert page.locator("#case7").count()
+    act("archiveList7")
+    assert page.locator("#case7").count() == 0
+    act("tab:3")
+    act("simulate7")
+    assert "No messages sent" in page.locator("#simulation7").inner_text()
+    act("tab:1")
+    act("mark7:123")
+    assert page.locator("#minute70").input_value() == "123"
+    assert page.locator("#minute71").input_value() == "1439"
+    act("link7")
+    act("mark7:1950")
+    assert page.locator("#minute70").input_value() == "510"
+    act("saveCompare7")
+    act("mark7:30")
+    act("restore7:0")
+    assert page.locator("#minute71").input_value() == "510"
+    act("comparePlay7")
+    page.wait_for_timeout(130)
+    assert int(page.locator("#minute70").input_value()) > 510
+    act("tab:0")
+    page.locator(".tune7 summary").click()
+    page.locator("#scheme7").select_option("night")
+    assert page.locator(".night7").count()
+    page.locator("#size7places").select_option("large")
+    assert page.locator(".panel7.large7").count()
+    act("up7:4")
+    page.locator("#size7board").select_option("hidden")
+    assert not page.locator(".board").is_visible()
+    act("reset7")
+    assert page.locator(".board").is_visible()
+    assert not errors
+    page.close()
+
+
+@pytest.mark.parametrize(
+    "widget,selector", [("corridor", ".route7"), ("comparison", ".compare7"), ("accuracy", ".panel7")]
+)
+def test_comparison_cards(browser, widget, selector):
+    page = browser.new_page(viewport={"width": 380, "height": 700})
+    page.goto(build().as_uri())
+    page.evaluate(
+        "widget=>document.querySelector('fire-watch-za').setConfig({widget,theme:'night'})", widget
+    )
+    assert page.locator(selector).count()
+    assert page.locator(".frame").evaluate("a=>a.scrollWidth<=a.clientWidth+1")
+    page.close()
+
+
+def test_cross_property_wind_sampling(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.evaluate("""()=>{
+      const card=document.querySelector('fire-watch-za'),h=card.snap.outlook[0];
+      const {latitude,longitude}=card.place.location;
+      h.point=[card.data.now,latitude,longitude-.15,'N21'];
+      const station={id:"sample",name:"West garden",location:{latitude,longitude:longitude-.075}};
+      card.data.places.push(station);
+      card.data.snap.sample={outlook:[{time:h.time,levels:[[10,90]]}]};
+      card.click("tab:8")
+    }""")
+    assert "West garden" in page.locator(".route7").inner_text()
+    assert "Conflicting winds" in page.locator(".route7").inner_text()
+    page.evaluate("""()=>{
+      const c=document.querySelector('fire-watch-za');c.data.places.pop();c.render()
+    }""")
+    assert "West garden" not in page.locator(".route7").inner_text()
+    page.close()
