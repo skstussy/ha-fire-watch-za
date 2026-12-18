@@ -506,6 +506,11 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 
 .overview15{display:contents}
 @container(min-width:601px) and (max-width:960px){
+ .frame.cc14 nav{display:flex;overflow-x:auto;gap:16px;scrollbar-width:thin}
+ .frame.cc14 nav button{flex:0 0 auto;white-space:nowrap}
+ .frame.cc14[data-size15="0"]:not(.wall13) .pulse13{padding:8px 10px;gap:6px 12px;justify-content:space-between}
+ .frame.cc14[data-size15="0"]:not(.wall13) .strip13{order:2;flex:1 0 100%;width:100%;min-width:0}
+ .frame.cc14[data-size15="0"]:not(.wall13) .strip13 button{display:flex;align-items:center;justify-content:space-evenly;gap:2px;min-height:38px;padding:3px}
  .frame.cc14:not(.wall13) .overview15{display:grid;order:-4;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;gap:9px;margin-bottom:10px}
  .frame.cc14 .overview15 .situation14{grid-area:1/1/3/4;grid-template-columns:subgrid;grid-template-rows:subgrid;margin:0}
  .frame.cc14 .overview15 .situation14 button{min-height:84px;padding:9px 12px;gap:5px}

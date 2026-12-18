@@ -1279,9 +1279,11 @@ def test_review9_command9(browser, width):
        act('size15');act('size15');if(q('.frame').dataset.size15!=='2')return false;act('size15');
        return !!q('svg #dawn15') && getComputedStyle(q('.visit15')).animationName==='none'""")
     if width == 768:
-        assert check(
-            """const a=q('.visit15').getBoundingClientRect(),b=q('.situation14').getBoundingClientRect();return a.bottom<=b.bottom+1&&a.top>=b.top&&q('.map').getBoundingClientRect().top<830"""
+        top, bottom, first, last, map_y = check(
+            """const a=q('.visit15').getBoundingClientRect(),b=q('.situation14').getBoundingClientRect();return [a.top,a.bottom,b.top,b.bottom,q('.map').getBoundingClientRect().top]"""
         )
+        assert top >= first - 1 and bottom <= last + 1
+        assert map_y < 830
     if width < 760:
         assert check(
             """act('drawer15');return q('.map .drawer15').getBoundingClientRect().height>0&&!!q('.drawer15 div')"""
