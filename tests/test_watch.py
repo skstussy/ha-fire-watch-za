@@ -679,10 +679,11 @@ async def test_incremental_history_roundtrip_and_cleanup():
     rows = [ROW, [NOW - 86400, *ROW[1:]]]
     files[""] = {"rows": rows}
     await archive.async_save(await archive.async_load())
-    assert len(files) == 3
+    assert len(files) == 5
+    assert sum(k.endswith(".mirror") for k in files) == 2
     written.clear()
     await archive.async_save({"rows": [[NOW, *ROW[1:]], *rows]})
-    assert len(written) == 2
+    assert len(written) == 3
     assert len((await archive.async_load())["rows"]) == 3
     await archive.async_remove()
     assert not files

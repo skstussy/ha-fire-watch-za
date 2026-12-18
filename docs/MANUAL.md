@@ -1,8 +1,54 @@
 # Fire Watch ZA · User manual
 
-**Version 1.3.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.4.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.4.0
+
+![Command Centre 8 with fictional observations](command8.png)
+
+### Read the overview
+
+1. **Monitor** shows heat, smoke evidence, fire weather, household particles and monitoring. Select a tile to open the underlying evidence. The word Watch describes a local weather screening rule. Consult SAWS for official danger warnings.
+2. In the card editor choose **Command Centre 8**. Everyday simplifies Monitor, Command Centre keeps the investigation panel and Situation Room expands the map and readings. Existing compact, privacy and wall controls remain available.
+3. Map controls include terrain contrast, zoom-sensitive labels, selection rings, trails and a focused view. Reduced motion suppresses animated effects. The terrain control adjusts visibility of the existing basemap.
+4. On **History**, open **Activity timeline** to jump to retained satellite passes, changes in wind, particles or gusts, provider interruptions and alert decisions. Up to 256 recent events are shown. A pass with retained membership can centre the map. Other changes use the property view.
+
+### Explore wind and household conditions
+
+5. On **Smoke**, choose a contributing pixel, then select a forecast hour and 10, 80 or 180 metres on the map. The sector starts at that pixel and uses the property's forecast wind. Adjacent aligned hours use a 30° tolerance, with winds of at least 5 km/h. Wider sectors illustrate directional uncertainty. Calm, incomplete or conflicting conditions can limit interpretation. No arrival time, spread perimeter or observed plume is established.
+6. **Exposure outlook** has 48 hourly slots. Select a slot to inspect regional particles, wind, mixing height, agreement and ventilation. The first six hours can use recent heat evidence. Later bars provide planning context. Missing values are grey. Older scenario charts can assume continuing heat.
+7. Expand **Evidence completeness** for the five input checks. Each contributes 20 points. Completeness, agreement and direction stability describe inputs. None measures the probability of exposure.
+8. **Air quality** compares six hours of indoor and outdoor readings, paired threshold crossings, measured room episodes and recorded equipment state. Only consecutive high samples at most 30 minutes apart count as elevated minutes. Episode length ends at the next observed lower reading. Lag pairs use a two-hour window and cannot establish source or purifier effectiveness. Configure optional PM2.5 and equipment entities to populate these views. No device control is performed.
+
+### Review evidence
+
+9. **Activity** classifies up to 500 retained investigations per place by new or repeated observations, instrument evidence, following, gaps and interruptions. A gap over six hours never closes a case. No authoritative resolution feed is enabled.
+10. Compare peak and summed pixel MW, pixel counts, high confidence, spacing, distance and instrument history. A sum covers one platform pass with complete FRP readings. It does not measure energy or fire size. Sampling differences can change all of these measures.
+11. **Recurring source fingerprints** adds SAST hour distributions to the day, seasonal, recurrence and power comparisons. Labels are personal context. Unusual activity remains visible. Short observation periods cannot establish seasonal patterns.
+12. **Places** compares properties, recent common pixel identities and monitoring status. Select a property or its history. Shared evidence uses retained case membership, including lower-ranked cases. Partial histories can miss overlaps.
+
+### Replay and export
+
+13. Use **History → Event speed** to advance between changes. **Track camera** follows nearby observations. **Pause at events**, trails, fullscreen, keyboard playback and Go live work with the historical cursor. The recorded wind overlay only represents available samples.
+14. **Four views** links observed heat, heat received by the cursor time, recorded atmosphere and household conditions. Each map has independent zoom. Missing historical conditions remain unknown. A late delivery can legitimately change a later reconstruction.
+15. In an investigation, review **Preview and export evidence** and the privacy checkbox before saving JSON or a printable HTML report. Relative grids show up to 12 recent passes and 500 points per pass. Reports can include timestamps, source attribution, indicated gaps, wind, particles, milestones and decisions. Names and private annotations are opt-in. Even relative positions and timestamps can be identifying. Review the file before sharing.
+
+### Test a rule without a phone
+
+16. In **Alerts → Automation Studio 2.0**, stage settings apply to the destination property. Observe, review, elevated, significant and follow-up are independent rising conditions. Custom uses your saved group. Choose a 5–1,440 minute cooldown and targets. Direct notification requires existing phone events and eligible recipients. Quiet hours, snooze, full delivery and device policy apply. One message per recipient is preferred when stages coincide with standard alerts. Stage decisions are distinct from delivery receipts.
+17. **Companion action preview** configures the dashboard destination, acknowledgement and an optional place snooze or case action. Follow and case snooze require a linked case. A case snooze applies to case updates only. Configure your dashboard path in integration options. Actual buttons and launch behaviour depend on the phone.
+18. Build nested AND, OR and single-child NOT groups across places and SAST hours. Drag siblings or use arrows. Choose **Keep comparison**, change the draft and **Backtest**. Up to two days of retained samples are used. A missing input remains unknown unless another condition determines the result. A valid heat check without a matching pixel is a non-match. Gaps over ten minutes reset transitions. Daily frequency needs at least a day and excludes delivery policy. **Save in shadow mode** replaces the one saved group per destination and disables its direct stage. Review the last 72 stage decisions. Shadow mode sends nothing. Independent alerts are unaffected. Remove the group to end its automatic shadow evaluation.
+
+### Check service health
+
+19. **Sources** shows seven- and 30-day successful checks divided by attempted checks, recent latency, failures, HTTP 429 responses, latest valid retrieval and next scheduled check. Early windows are partial, with up to 30,000 checks overall and 720 rate limits per source. These are local measurements. See [source review](SOURCES.md) for coverage limits.
+20. The integration reuses unchanged calculations and indexes large observation sets. It verifies daily partitions during load. New or updated days get a private local mirror. A repaired day must match the active manifest's digest and size. Otherwise a gap remains and backfill can be requested. Primary observation bytes exclude the mirror and metadata. Allow approximately twice the indicated size plus overhead. Keep normal Home Assistant backups.
+
+Twelve optional entities are disabled by default. They cover supported particle overlap start and duration, forecast wind stability, evidence completeness, thermal and priority changes, elevated indoor minutes, crossing lag, current room episode duration, verification samples, seven-day provider success and 24-hour archive coverage. Missing inputs can leave them unavailable.
+
+Upgrade via Marketplace or HACS, restart Home Assistant, then refresh the dashboard. The card can reconnect automatically after startup. Home Assistant may briefly report a configuration error before it has registered the card. The Sources version comes from the running backend.
 
 ## Using v1.3.1
 
@@ -101,7 +147,7 @@ Open **History**, select a time range, then choose **Fullscreen replay**. Scrub 
 
 ### Upgrade checklist
 
-1. Back up Home Assistant, including its storage directory. Install v1.3.1 via HACS or the manual ZIP and restart Core. Refresh each dashboard resource in the browser and Companion App. Restore the matching backup before downgrading.
+1. Back up Home Assistant, including its storage directory. Install v1.4.0 via HACS or the manual ZIP and restart Core. Refresh each dashboard resource in the browser and Companion App. Restore the matching backup before downgrading.
 2. Existing selections remain in place. In **Devices & services → Fire Watch ZA → Configure**, review the sensors for each property and confirm quiet hours. Additional sensors start disabled. Activate individual measurements on each device as needed. A forecast-enabled entry exposes 31 optional readings added since v1.0. The integration now offers 153 visual triggers.
 3. Allow the new comparison and playback fields to accumulate. Old records without wind direction or followed-case data cannot reconstruct every rule. Missing observations remain unknown. See **Sources** for current limitations. A redacted diagnostic export excludes personal notes. Keep any private reports and saved workspaces on trusted devices.
 
@@ -158,14 +204,14 @@ Open **Analytics** for one-day, seven-day and 30-day sampled summaries. Use the 
 
 The eight additional blueprints below complement the twelve earlier templates. Choose the intended input sensors and actions explicitly. The morning template uses Home Assistant local time. Add independent quiet hours for your automation. Templates never control HVAC, doors or windows automatically without your selected actions.
 
-- [Wind reversal](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_reversal.yaml)
-- [Several properties](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_properties.yaml)
-- [Elevated room particles](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_infiltration.yaml)
-- [Purifier review](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_purifier_review.yaml)
-- [Forecast error](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_error.yaml)
-- [Review escalation](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_escalate.yaml)
-- [Missing room readings](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_lost_rooms.yaml)
-- [Morning briefing](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_morning.yaml)
+- [Wind reversal](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_reversal.yaml)
+- [Several properties](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_properties.yaml)
+- [Elevated room particles](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_infiltration.yaml)
+- [Purifier review](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_purifier_review.yaml)
+- [Forecast error](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_error.yaml)
+- [Review escalation](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_escalate.yaml)
+- [Missing room readings](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_lost_rooms.yaml)
+- [Morning briefing](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_morning.yaml)
 
 ## Using v1.0.1
 
@@ -177,7 +223,7 @@ Previously pruned data may be unavailable.
 
 ### Upgrade and recovery
 
-Make a complete Home Assistant backup before updating. Install through HACS or the v1.3.1 ZIP, restart Core and refresh every dashboard. Existing entity identifiers, selections and rule targets are retained. New optional sensors start disabled. Enable the readings you want from the device page. If older dashboard resources remain cached, refresh the browser or reset the Companion App frontend cache.
+Make a complete Home Assistant backup before updating. Install through HACS or the v1.4.0 ZIP, restart Core and refresh every dashboard. Existing entity identifiers, selections and rule targets are retained. New optional sensors start disabled. Enable the readings you want from the device page. If older dashboard resources remain cached, refresh the browser or reset the Companion App frontend cache.
 
 The local archive accepts older embedded rows and daily partitions. Changed days are written to alternate files before switching the index. A damaged day appears as a gap. Check **Settings → System → Repairs** and **Sources** for history or repeated provider errors. A recovery request may refill recent satellite rows but cannot reconstruct a missed local reading. Restore the matching backup before reverting to an older integration. Never delete individual storage files.
 
@@ -217,11 +263,11 @@ In **Alerts**, give a rule a name, set the primary device and choose additional 
 
 The 25 additional triggers and 20 optional sensors cover reviews, direction changes, air readings, forecast performance, archive limits and coverage. The five new blueprints complement the seven below. Enable the input sensor and choose actions explicitly. Independent automations need their own quiet hours.
 
-- [Household announcement](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_announce.yaml)
-- [Unacknowledged investigation follow-up](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_backup.yaml)
-- [Farm watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_farm.yaml)
-- [Forecast accuracy review](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_forecast.yaml)
-- [Visual review indicator](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.3.1/blueprints/automation/skstussy/fire_watch_lamp.yaml)
+- [Household announcement](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_announce.yaml)
+- [Unacknowledged investigation follow-up](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_backup.yaml)
+- [Farm watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_farm.yaml)
+- [Forecast accuracy review](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_forecast.yaml)
+- [Visual review indicator](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https://github.com/skstussy/ha-fire-watch-za/blob/v1.4.0/blueprints/automation/skstussy/fire_watch_lamp.yaml)
 
 ## Using v0.9.1
 
@@ -284,7 +330,7 @@ The 20 new visual triggers cover priority increases, entry into priority, multip
 
 ## Using v0.8.1
 
-Update through HACS or install the v1.3.1 ZIP, restart Home Assistant and refresh each dashboard client. Keep a backup before upgrading. Existing settings and recorded observations carry over. Historical fields introduced here stay blank on older samples. Additional cards and alert categories are optional.
+Update through HACS or install the v1.4.0 ZIP, restart Home Assistant and refresh each dashboard client. Keep a backup before upgrading. Existing settings and recorded observations carry over. Historical fields introduced here stay blank on older samples. Additional cards and alert categories are optional.
 
 ### Changes since v0.8.0
 
@@ -409,7 +455,7 @@ Most signals need an earlier negative sample before a transition. Missing data d
 
 After a sensor change the affected live means and trends start over. A pending visual rule is rechecked after location quiet hours and only sent to its selected eligible phone if it still matches. Muting a map point leaves other schedules and digests intact. Closer and repeated reminders require the associated detection to remain eligible. New satellite pairs take priority over earlier results in the 40-pair list.
 
-Update through HACS or install the v1.3.1 ZIP. Back up Home Assistant first. Restart and reload the dashboard on each client. Existing locations, history, acknowledgements, mutes and notes carry over from v0.6.1. New settings use defaults. Older hourly samples have no retroactive rule evidence. Optional features need no additional service accounts.
+Update through HACS or install the v1.4.0 ZIP. Back up Home Assistant first. Restart and reload the dashboard on each client. Existing locations, history, acknowledgements, mutes and notes carry over from v0.6.1. New settings use defaults. Older hourly samples have no retroactive rule evidence. Optional features need no additional service accounts.
 
 ### Read the wind outlook
 
@@ -508,7 +554,7 @@ Use Home Assistant Core **2026.12.0 or newer**. The visual trigger implementatio
 
 ### From the local ZIP
 
-1. Extract `ha-fire-watch-za-1.3.1.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
+1. Extract `ha-fire-watch-za-1.4.0.zip`. Copy the entire `custom_components/ha_fire_watch_za` directory into your Home Assistant configuration directory under `custom_components`. The manifest should be at `/config/custom_components/ha_fire_watch_za/manifest.json` on Home Assistant OS.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration** and search for **Fire Watch ZA**.
 3. Choose the pin and preferences below. Reload the browser or Companion App after setup so it loads the bundled dashboard module.
 4. Edit your dashboard and select **Add card → Fire Watch ZA**. Give the card a full-width section for the map and reading panels to appear side by side. Smaller sections stack automatically.
@@ -607,13 +653,13 @@ Choose Afrikaans in Home Assistant for translated setup, entity and trigger labe
 
 Import a blueprint, select the matching Fire Watch ZA binary sensor, then choose actions and save. Each blueprint reacts to a change from off to on. Startup and unavailable states do not count as a rising edge. Automation conditions, notification recipients and quiet hours are your own choices. An action that affects equipment needs suitable safeguards and manual overrides.
 
-- [Indoor purifier · turns on your selected recirculating purifier](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_purifier.yaml)
-- [Ventilation review · creates a persistent notification only](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_ventilation.yaml)
-- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
-- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
-- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
-- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
-- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.3.1%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
+- [Indoor purifier · turns on your selected recirculating purifier](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_purifier.yaml)
+- [Ventilation review · creates a persistent notification only](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_ventilation.yaml)
+- [Property heat notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_property.yaml)
+- [Measured air quality response](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_particles.yaml)
+- [Coverage watchdog](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_coverage.yaml)
+- [Personal fire weather watch](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_weather.yaml)
+- [Possible smoke notification](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fskstussy%2Fha-fire-watch-za%2Fblob%2Fv1.4.0%2Fblueprints%2Fautomation%2Fskstussy%2Ffire_watch_smoke.yaml)
 
 The manual ZIP includes the same files under `blueprints/automation/skstussy`. The integration works without importing them.
 

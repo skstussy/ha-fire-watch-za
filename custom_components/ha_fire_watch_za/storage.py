@@ -53,6 +53,8 @@ class HistoryStore:
         self.index = {}
         self.slots = {}
         self.rows = None
+        self.recovered14 = []
+        self.mirrors = set()
 
     def store(self, suffix=""):
         from homeassistant.helpers.storage import Store
@@ -69,6 +71,8 @@ class HistoryStore:
     async def async_load(self):
         data = migrate(await self.store().async_load())
         self.slots = data.get("slots", {})
+        self.recovered14.clear()
+        self.mirrors = set(data.get("mirrors", [])) & data.get("parts", {}).keys()
         self.index = data.get("parts", {})
         if self.index:
             rows = []
@@ -78,6 +82,20 @@ class HistoryStore:
                 except OSError, ValueError:
                     part = None
                 if not await self.hass.async_add_executor_job(verified, part, d, self.index[d]):
+                    if d in self.mirrors:
+                        try:
+                            backup = await self.store("." + d + ".mirror").async_load()
+                        except OSError, ValueError:
+                            backup = None
+                        if await self.hass.async_add_executor_job(verified, backup, d, self.index[d]):
+                            rows.extend(backup["rows"])
+                            self.recovered14.append(d)
+                            # A failed repair must not discard the verified in-memory copy.
+                            try:
+                                await self.store(suffix(d, self.slots)).async_save(backup)
+                            except OSError:
+                                pass
+                            continue
                     data.setdefault("gaps", []).append(d)
                     self.index[d] = ["invalid", 0]
                     for source in data.get("health", {}).values():
@@ -93,6 +111,7 @@ class HistoryStore:
         index = self.index
         slots = dict(self.slots)
         retired = set()
+        mirrors = self.mirrors.copy()
         if rows is not self.rows:
             parts = await self.hass.async_add_executor_job(partition, rows)
             index = {}
@@ -103,13 +122,23 @@ class HistoryStore:
                         retired.add(suffix(d, self.slots))
                         slots[d] = not slots.get(d, False)
                     await self.store(suffix(d, slots)).async_save({"rows": items})
+                # The manifest digest is authoritative even if a write is interrupted.
+                if d not in mirrors or self.index.get(d) != index[d]:
+                    await self.store("." + d + ".mirror").async_save({"rows": items})
+                    mirrors.add(d)
         for d in self.index.keys() - index.keys():
+            if d in mirrors:
+                retired.add("." + d + ".mirror")
+                mirrors.discard(d)
             retired.add(suffix(d, self.slots))
             slots.pop(d, None)
         # The previous manifest stays readable until the atomic pointer switch succeeds.
-        await self.store().async_save({**data, "parts": index, "schema": SCHEMA, "slots": slots})
+        await self.store().async_save(
+            {**data, "parts": index, "schema": SCHEMA, "slots": slots, "mirrors": sorted(mirrors)}
+        )
         self.rows = rows
         self.index = index
+        self.mirrors = mirrors
         self.slots = slots
         for name in retired:
             await self.store(name).async_remove()
@@ -117,6 +146,7 @@ class HistoryStore:
     async def async_remove(self):
         data = migrate(await self.store().async_load())
         for d in data.get("parts", {}):
+            await self.store("." + d + ".mirror").async_remove()
             await self.store("." + d).async_remove()
             await self.store("." + d + ".next").async_remove()
         await self.store().async_remove()

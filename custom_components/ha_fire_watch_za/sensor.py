@@ -7,6 +7,18 @@ from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from .const import DOMAIN, NAME, VERSION
 
 REVIEW = {
+    "start14": ("Supported alignment start", None, "clock-outline"),
+    "length14": ("Supported alignment duration", "min", "timer-outline"),
+    "stable14": ("Wind forecast stability", "%", "weather-windy"),
+    "complete14": ("Smoke evidence completeness", "%", "chart-line"),
+    "thermal14": ("Thermal activity change", "MW", "fire"),
+    "change14": ("Investigation priority change", None, "radar"),
+    "exposed14": ("Indoor elevated minutes in six hours", "min", "home"),
+    "lag14": ("Indoor response lag", "min", "clock-outline"),
+    "recovery14": ("Current elevated room duration", "min", "air-filter"),
+    "samples14": ("Verification samples", None, "chart-line"),
+    "provider14": ("Provider check success over seven days", "%", "server"),
+    "archive14": ("Historical coverage over 24 hours", "%", "clock-outline"),
     "window_left": ("Supported overlap remaining", "min", "timer-outline"),
     "source_range": ("Nearest wind-supported observation", "km", "radar"),
     "wind_agreement": ("Wind level agreement", "%", "weather-windy"),
@@ -198,7 +210,14 @@ class Metric(SensorEntity):
         self._attr_translation_key = key
         if key in REVIEW:
             self._attr_entity_registry_enabled_default = False
-        if key in ("checked", "next_window", "next_match", "coincidence_at", "reversal_time"):
+        if key in (
+            "checked",
+            "next_window",
+            "next_match",
+            "coincidence_at",
+            "reversal_time",
+            "start14",
+        ):
             self._attr_device_class = "timestamp"
         self._attr_icon = "mdi:" + icon
         self._attr_native_unit_of_measurement = unit
@@ -215,7 +234,7 @@ class Metric(SensorEntity):
         from datetime import UTC, datetime
 
         s = self.rt.snap.get(self.place, {})
-        if self.key in ("coincidence_at", "reversal_time"):
+        if self.key in ("coincidence_at", "reversal_time", "start14"):
             return datetime.fromtimestamp(s[self.key], UTC) if s.get(self.key) else None
         if self.key == "next_match":
             return datetime.fromtimestamp(s["next_match"], UTC) if s.get("next_match") else None

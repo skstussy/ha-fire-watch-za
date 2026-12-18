@@ -184,6 +184,7 @@ def lifecycle(desk, s, state, t, edge, emit):
     if set(SENSORS).intersection(s["failed"]):
         s["pending_reviews"] = None
         return
+    s["repeat14"] = any(x["count"] > 1 or x["agreement"] > 1 for x in records)
     for x in records:
         c = cases.get(x["id"], {})
         if c.get("star") and not c.get("archived"):

@@ -150,7 +150,9 @@ export class Atlas {
     el.onwheel = (e) => {
       if (!e.ctrlKey) return;
       e.preventDefault();
-      this.zoom(e.deltaY < 0 ? 0.5 : -0.5, e.offsetX - el.clientWidth / 2, e.offsetY - el.clientHeight / 2);
+      const amount=e.deltaY<0?.5:-.5,dx=e.offsetX-el.clientWidth/2,dy=e.offsetY-el.clientHeight/2;
+      if(this.card.config.reduced||matchMedia("(prefers-reduced-motion: reduce)").matches){this.zoom(amount,dx,dy);return}
+      let n=0;const glide=()=>{if(this.el!==el||!el.isConnected)return;this.zoom(amount/4,dx,dy);if(++n<4)requestAnimationFrame(glide)};glide();
     };
     el.onkeydown = (e) => {
       if (["+", "-"].includes(e.key)) this.zoom(e.key === "+" ? 1 : -1);
@@ -401,7 +403,7 @@ export class Atlas {
     }
     card.paint8?.({ctx,X,Y,circle,line,label,w,h,flow});
     const groups = new Map(),
-      size = card.saved?.overlay13?.Declutter ? (this.z < 8 ? 64 : 44) : 36;
+      size = card.saved?.overlay13?.Declutter ? (this.z < 8 ? 64 : 44) : this.z>=12?27:36;
     for (const row of card.visible) {
       const x = X(row[2]),
         y = Y(row[1]);

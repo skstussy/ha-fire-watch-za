@@ -220,6 +220,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
       <p>${this.summary13(c)}</p>${map}${trend(seq.map(v=>v.peak))}<p>Relative observation positions · north up · last 500 retained pixels. Peak MW by pass, oldest first. No perimeter or spread implied.</p>
       ${table(["Pass","Platform","Pixels","High","Peak MW","Last receipt"],seq.map(r=>[stamp(r.at),esc(r.platform),r.pixels,r.high,fmt(r.peak,"",1),stamp(r.received)]))}
       <h2>Timeline</h2>${table(["Recorded","State","Sources","Score"],(c.milestones||[]).map(([t,state,n,,,score])=>[stamp(t),esc(state),n,score]))}
+      ${this.supplement14?.(c,include)||''}
       ${include?`<h2>Private notes</h2>${marks.map(m=>`<p>${stamp(m.t)} · ${esc(m.name)} · ${esc(m.note)}</p>`).join("")}<p>${esc(c.personal?.description||"")}</p>`:"<p>Names, coordinates and free-text annotations omitted.</p>"}
       <p>NASA FIRMS · Open-Meteo / CAMS · partial records possible. Satellite heat and modelled alignment cannot establish ignition, smoke exposure or extinguishment. Print from your browser to save a PDF.</p></html>`;
       const a=document.createElement("a");a.download="fire-watch-investigation.html";a.href=URL.createObjectURL(new Blob([report],{type:"text/html"}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)
@@ -237,7 +238,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
           const c=this.files12[+b],r=a==="point13"?this.snap.contributors[+b]?.point:c?.passes?.at(-1);if(!r)break;
           if(a==="inspect13")this.caseId9=c.id;
           this.click("tab:0");this.layers[r[3]]=true;this.direction11=0;this.map.focus(r[1],r[2],11);
-          if(a==="point13"){this.arrows10=true;this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===this.snap.contributors[+b].at))}
+          if(a==="point13"){this.source14=key(r);this.arrows10=true;this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===this.snap.contributors[+b].at))}
           else if(this.data.now-r[0]>=86400)this.message="Historical position · choose Replay case for older observations";
           break
         }

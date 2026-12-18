@@ -46,6 +46,7 @@ async def async_setup(hass, config):
             "type": DOMAIN + "/dashboard",
             vol.Optional("action", default="read"): vol.In(
                 [
+                    "backtest14",
                     "simulate",
                     "read",
                     "places",
@@ -87,6 +88,23 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action == "backtest14":
+                    from .flows14 import backtest
+
+                    connection.send_result(
+                        msg["id"],
+                        await hass.async_add_executor_job(
+                            backtest,
+                            msg["item"],
+                            dict(rt.places),
+                            {
+                                k: {"samples9": list(v.get("samples9", ()))}
+                                for k, v in rt.states.items()
+                            },
+                            rt.places[msg["place"]],
+                        ),
+                    )
+                    return
                 if action == "simulate":
                     from .watchdesk import simulate
 

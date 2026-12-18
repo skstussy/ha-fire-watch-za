@@ -225,9 +225,17 @@ def snapshot(
     indoor=None,
     nearby_items=None,
     ignore=None,
+    cache14=None,
 ):
     items = nearby_items if nearby_items is not None else list(nearby(p, rows))
     recent = [i for i in items if 0 <= t - i[0][0] < DAY and i[0][3] not in failed]
+    # The immutable spatial generation owns the preview. Invalidate on every
+    # policy change, including individual mute edits.
+    cache14 = {} if cache14 is None else cache14
+    policy = (p.get("low"), p["start"], p["end"], p["cooldown"], repr(mutes))
+    if cache14.get("policy") != policy:
+        cache14.update(policy=policy, preview=preview(p, items, mutes))
+    preview_count = cache14["preview"]
     closest = min(recent, key=lambda i: i[1], default=None)
     hours = {}
     for source, series in forecasts.items():
@@ -273,6 +281,7 @@ def snapshot(
         indoor=indoor[1] if indoor else None,
         indoor_time=indoor[0] if indoor else None,
         groups=grouped[:100],
+        _groups14=grouped[:500],
         _repeats=[(g["id"], g["km"], g.get("fresh", False)) for g in grouped if g["repeated"]],
         group_count=len(grouped) if not set(SENSORS).issubset(failed) else None,
         frp=max((power(i[0]) for i in recent if power(i[0]) is not None), default=None),
@@ -304,7 +313,7 @@ def snapshot(
         and not set(SENSORS).intersection(failed)
         and (not p.get("require_pm") or len(particles) == 6)
         else None,
-        preview=preview(p, items, mutes),
+        preview=preview_count,
         mutes=mutes,
         **{k: v for k, v in (outlook[0] if outlook else {}).items() if k != "time"},
     )

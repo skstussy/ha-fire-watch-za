@@ -6,10 +6,11 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import assessment, mission, studio
+from . import assessment, flows14, mission, studio
+from . import intelligence14 as intel
 from . import watchdesk as desk
 from .analytics import measurement, power
-from .const import DAY, DOMAIN, SENSORS
+from .const import DAY, DOMAIN, SENSORS, VERSION
 from .insights import (
     MESSAGES,
     SMOKE,
@@ -256,6 +257,10 @@ class Watch:
         }
         for k, p in self.places.items():
             d = self.desks[k]
+            for stage in d.get("stages14", {}).values():
+                stage["targets"] = [ph for ph in stage["targets"] if ph in p.get("phones", [])]
+                if not stage["targets"] or not p.get("alerts"):
+                    stage["mode"] = "shadow"
             d["rules"] = [r for r in d.get("rules", []) if r["phone"] in p.get("phones", [])]
             for r in d["rules"]:
                 if r.get("also"):
@@ -357,6 +362,8 @@ class Watch:
         self.health = {}
         self.audit = [a for a in data.get("audit", []) if a["place"] in self.places][:200]
         self.client.blocked = data.get("blocked", {})
+        self.coverage14 = data.get("coverage14", data.get("coverage", []))[:]
+        self.stats14 = {}
         self.coverage = data.get("coverage", [])
         self.truncated = data.get("truncated", False)
         for k in list(SENSORS) + (["weather", "air"] if self.options["forecast"] else []):
@@ -377,6 +384,7 @@ class Watch:
         self.entities = []
         self.revision = now
         self.tested = 0
+        self.warm14 = False
         self.closed = False
         self.lock = asyncio.Lock()
         self.notification_error = any(
@@ -414,6 +422,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                coverage14=self.coverage14,
                 truncated=self.truncated,
             )
         )
@@ -468,6 +477,8 @@ class Watch:
                     self.states[key].pop("skill11", None)
                     self.states[key].pop("predictions", None)
                     self.states[key].pop("verification", None)
+                    for name in ("scores13", "pending13", "calibration13"):
+                        self.states[key].pop(name, None)
                     self.states[key].pop("scores", None)
                     self.states[key].pop("issued", None)
                     for event in ("pm_error", "wind_error"):
@@ -478,7 +489,10 @@ class Watch:
                         a for a in self.desks[key].get("exclusions", []) if a["until"] > int(time())
                     ]
                 else:
-                    desk.configure(item, p, self.desks[key], self.snap[key], int(time()))
+                    if item["op"] in ("tree14", "stage14", "links14"):
+                        flows14.configure(item, p, self.desks[key], self.places)
+                    else:
+                        desk.configure(item, p, self.desks[key], self.snap[key], int(time()))
             elif op == "note":
                 ident = item["group"]
                 text = item["text"]
@@ -591,12 +605,16 @@ class Watch:
             0,
         ]
         af = p.get("language") == "af"
-        return [
+        cfg = self.desks[key].get("links14", {})
+        view = cfg.get("view", "incident")
+        link = ("?fwza=" + incident if incident else "") + (
+            ("&fwview=" + view) if incident and view != "incident" else ""
+        )
+        buttons = [
             {
                 "action": "URI",
                 "title": "Open paneel" if af else "Open dashboard",
-                "uri": self.options.get("dashboard", "/lovelace")
-                + ("?fwza=" + incident if incident else ""),
+                "uri": self.options.get("dashboard", "/lovelace") + link,
             },
             {"action": "FWZA_ACK_" + token, "title": "Erken" if af else "Acknowledge"},
             {
@@ -605,9 +623,34 @@ class Watch:
             },
         ]
 
+        if incident and view != "incident":
+            buttons[0]["title"] = {
+                "map": "Live map",
+                "replay": "Replay",
+                "contacts": "Emergency contacts",
+            }[view]
+        case = next(
+            (r.get("case") for r in self.journal if r["id"] == incident and r["place"] == key), None
+        )
+        if (
+            case
+            and case in self.desks[key].get("cases", {})
+            and cfg.get("second") in ("follow", "case")
+        ):
+            follow = cfg["second"] == "follow"
+            buttons[2] = {
+                "action": ("FWZA_FOLLOW_" if follow else "FWZA_CASE_") + token,
+                "title": "Follow case" if follow else "Snooze case updates",
+            }
+        elif cfg.get("second") in ("case", "follow"):
+            buttons.pop()
+        return buttons
+
     async def phone_action(self, event):
         action = event.data.get("action")
-        if not isinstance(action, str) or not action.startswith(("FWZA_ACK_", "FWZA_WAIT_")):
+        if not isinstance(action, str) or not action.startswith(
+            ("FWZA_ACK_", "FWZA_WAIT_", "FWZA_FOLLOW_", "FWZA_CASE_")
+        ):
             return
         async with self.lock:
             if self.closed:
@@ -617,7 +660,33 @@ class Watch:
             if not entry or entry[1] <= t:
                 return
             key = entry[0]
+            if action.startswith(("FWZA_FOLLOW_", "FWZA_CASE_")):
+                cfg = self.desks[key].get("links14", {})
+                follow = action.startswith("FWZA_FOLLOW_")
+                if (
+                    len(entry) < 5
+                    or cfg.get("second") != ("follow" if follow else "case")
+                    or entry[2] not in self.places[key].get("phones", [])
+                ):
+                    return
+                cid = next(
+                    (r.get("case") for r in self.journal if r["id"] == entry[4] and r["place"] == key),
+                    None,
+                )
+                case = self.desks[key].get("cases", {}).get(cid)
+                if not case:
+                    return
+                if follow:
+                    case["star"] = True
+                else:
+                    case["pause14"] = t + self.places[key].get("snooze", 30) * 60
+                self.record(t, key, "response", "Case followed" if follow else "Case updates snoozed")
+                await self.save()
+                self.dispatch(self.hass, DOMAIN + "_update")
+                return
             waiting = action.startswith("FWZA_WAIT_")
+            if waiting and self.desks[key].get("links14", {}).get("second", "snooze") != "snooze":
+                return
             if len(entry) > 4 and entry[4]:
                 for e in self.journal:
                     if e["id"] == entry[4]:
@@ -769,6 +838,7 @@ class Watch:
         events = {}
         if len(self.rows) >= 1000 and (not self.index or self.index.rows is not self.rows):
             self.index = desk.GeoIndex(self.rows)
+        self.stats14, availability14 = intel.coverage(self.coverage14, t)
         for key, configured in self.places.items():
             settings = self.desks.setdefault(key, {})
             p = desk.effective(configured, settings, t)
@@ -801,6 +871,8 @@ class Watch:
                     self.cache13[key] = (self.rows, cache_key, items, {})
                 else:
                     self.cache13.pop(key, None)
+            generation = self.cache13.get(key)
+            patterns = generation[3] if generation else {}
             snap, valid = snapshot(
                 p,
                 self.rows,
@@ -814,10 +886,10 @@ class Watch:
                 self.boundaries.get(key, []),
                 (indoor or {}).get(key),
                 nearby_items=items,
+                cache14=patterns,
                 ignore=lambda item, d=settings: desk.excluded(d, item, t),
             )
-            generation = self.cache13.get(key)
-            patterns = generation[3] if generation else {}
+            snap["_cache14"] = patterns
             snap["_change13"] = desk.patterns(snap, items, settings, fresh, t, patterns)
             snap["integrity_gap"] = bool(self.gaps)
             if self.first12 is None:
@@ -1032,6 +1104,7 @@ class Watch:
                 )
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
             snap["calendar"] = studio.calendar(self.archive[key], p, t)
+            intel.update(p, snap, self.states[key], settings, t, availability14)
             snap["processing_ms"] = round(1000 * (monotonic() - begin13), 2)
             results[key] = snap
             snap.pop("_schedule", None)
@@ -1087,6 +1160,8 @@ class Watch:
                 ][-24:]
                 changed = True
                 self.coverage.append([t, source, content is not None and not unavailable(h, t)])
+                self.coverage14.append(self.coverage[-1])
+                self.coverage14 = [v for v in self.coverage14 if 0 <= t - v[0] < 30 * DAY][-30000:]
                 if content is None:
                     continue
                 if source in SENSORS:
@@ -1535,6 +1610,9 @@ class Watch:
                             or any(x[2] == "investigation_update" for x in record["decisions"])
                             else "filtered"
                         )
+            self.plan14(t, messages)
+            self.warm14 = True
+            changed |= any(d.get("tree14") or d.get("stages14") for d in self.desks.values())
             self.journal = sorted(
                 sorted(
                     (a for a in self.journal if a["time"] >= t - self.days * DAY),
@@ -1563,6 +1641,13 @@ class Watch:
                     )
             self.dispatch(self.hass, DOMAIN + "_update")
             for p, message, remind, record in messages:
+                if (
+                    not p.get("_topics")
+                    and self.desks[p["id"]].get("cases", {}).get(p.get("_case"), {}).get("pause14", 0)
+                    > t
+                ):
+                    record["decisions"].append([t, 0, "case_snoozed"])
+                    continue
                 sent = (
                     await self.notify(p, message, remind=True)
                     if remind
@@ -1597,6 +1682,58 @@ class Watch:
                 await self.notify(p, message)
             if messages or reminders:
                 await self.save()
+
+    def plan14(self, t, messages):
+        for key, p in self.places.items():
+            d = self.desks[key]
+            for name, label, case in reversed(flows14.step(d, p, self.snap, t, not self.warm14)):
+                cfg = d["stages14"][name]
+                recipients = []
+                for phone in cfg["targets"]:
+                    if (
+                        not p.get("alerts")
+                        or phone not in p.get("phones", [])
+                        or quiet(p, t)
+                        or self.states[key].get("snoozed", 0) > t
+                        or self.preferences.get(key, {}).get(phone, "all") != "all"
+                        or p.get("profile") == "zones_smoke"
+                        or (
+                            name in ("elevated", "significant", "custom")
+                            and not p.get("smoke_enabled", True)
+                        )
+                        or not delivery_allowed(p, self.rules.get(key, {}).get(phone, {}), "any", t)
+                        or any(m[0]["id"] == key and phone in m[0]["phones"] for m in messages)
+                    ):
+                        continue
+                    recipients.append(phone)
+                d["trace14"].append(
+                    [t, name, "live", "queued" if recipients else "filtered or combined"]
+                )
+                d["trace14"] = d["trace14"][-72:]
+                if not recipients:
+                    continue
+                text = label + " · Fire and exposure unverified. Review the recorded evidence."
+                record = dict(
+                    id=token_hex(8),
+                    place=key,
+                    time=t,
+                    events={"stage14": text},
+                    case=case,
+                    escalation=[],
+                    status="selected",
+                    evidence=evidence(p, self.snap[key]),
+                    attempts=[],
+                    decisions=[],
+                )
+                self.journal.insert(0, record)
+                messages.append(
+                    (
+                        dict(p, phones=recipients, _incident=record["id"], _case=case),
+                        text,
+                        False,
+                        record,
+                    )
+                )
 
     def relevant(self, event, key, entry=None):
         s, p = self.snap[key], self.places[key]
@@ -1698,6 +1835,7 @@ class Watch:
             else None,
             rows=self.rows[:stop] if revision != self.revision and not delta else None,
             delta=delta,
+            version=VERSION,
             size=stop,
             total=len(self.rows),
             window=hours,
@@ -1730,6 +1868,8 @@ class Watch:
             storage_bytes=sum(v[1] for v in getattr(self.store, "index", {}).values()),
             days=self.days,
             archive=self.history_slice(t, hours, place),
+            stats14=self.stats14,
+            recovered14=getattr(self.store, "recovered14", []),
             coverage=self.coverage,
             history=self.history,
             truncated=self.truncated,

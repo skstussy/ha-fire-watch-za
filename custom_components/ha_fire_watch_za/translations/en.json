@@ -2097,6 +2097,42 @@
       "verification_coverage": {
         "name": "Particle forecast pairing coverage"
       },
+      "start14": {
+        "name": "Supported alignment start"
+      },
+      "length14": {
+        "name": "Supported alignment duration"
+      },
+      "stable14": {
+        "name": "Wind forecast stability"
+      },
+      "complete14": {
+        "name": "Smoke evidence completeness"
+      },
+      "thermal14": {
+        "name": "Thermal activity change"
+      },
+      "change14": {
+        "name": "Investigation priority change"
+      },
+      "exposed14": {
+        "name": "Indoor elevated minutes in six hours"
+      },
+      "lag14": {
+        "name": "Indoor response lag"
+      },
+      "recovery14": {
+        "name": "Current elevated room duration"
+      },
+      "samples14": {
+        "name": "Verification samples"
+      },
+      "provider14": {
+        "name": "Provider check success over seven days"
+      },
+      "archive14": {
+        "name": "Historical coverage over 24 hours"
+      },
       "processing_ms": {
         "name": "Property evaluation time"
       }

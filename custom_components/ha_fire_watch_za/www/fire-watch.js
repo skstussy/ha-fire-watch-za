@@ -1,3 +1,4 @@
+import { situationDesk } from "./command8.js";
 import { missionDesk } from "./mission.js";
 import { observatoryDesk } from "./observatory.js";
 import { studioDesk } from "./studio.js";
@@ -271,7 +272,11 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         this.linkChecked=true;
         const id=new URLSearchParams(location.search).get("fwza");
         const record=d.journal?.find(e=>e.id===id);
-        if(record&&!this.config.widget){this.idPlace=record.place;this.openId=id;this.tab=3}
+        if(record&&!this.config.widget){this.initialView=true;this.idPlace=record.place;this.openId=id;this.tab=3;
+           const view=new URLSearchParams(location.search).get("fwview");
+           if(view==="contacts")this.tab=5;
+           if(view==="map"){this.tab=0;this.caseId9=record.case}
+           if(view==="replay"){this.tab=1;this.cursor=record.time;this.again=true;this.span=Math.min(24*this.retention,Math.max(24,Math.ceil((d.now-record.time)/3600)+1));this.received=true}}
       }
       if(!this.initialView){this.initialView=true;this.restoreView()}
       clearTimeout(this.retry);this.attempt131=0;this.error = null;
@@ -1272,7 +1277,8 @@ class CommandBase extends commandCentre(horizon(consoleViews(FireWatchBase,{btn,
 class ReviewBase extends reviewDesk(CommandBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class StudioBase extends studioDesk(ReviewBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class ObservationBase extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
-class FireWatch extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
+class FireWatch extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1314,6 +1320,7 @@ class Editor extends HTMLElement {
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
     ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"],["influence","Smoke influence"],["investigation","Investigation timeline"],["matrix","Property matrix"],["rooms","Room air quality"],["confidence","Forecast confidence"],["briefing","Fire Watch briefing"]])}
+  ${menu("display14","Command Centre 8",[["command","Command Centre"],["everyday","Everyday"],["situation","Situation Room"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>

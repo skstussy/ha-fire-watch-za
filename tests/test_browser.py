@@ -1210,3 +1210,50 @@ def test_review9_patch131(browser):
         return !c.error&&c.attempt131===0&&!!c.root.querySelector(".pulse13")
     }""")
     p.close()
+
+
+@pytest.mark.parametrize(
+    ("width", "layout"), [(320, "everyday"), (844, "command"), (1366, "command"), (2560, "situation")]
+)
+def test_review9_command8(browser, width, layout):
+    page = browser.new_page(viewport={"width": width, "height": 950})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator(".situation14").wait_for()
+
+    def js(body):
+        return page.evaluate(
+            """()=>{const c=document.querySelector('fire-watch-za'),act=a=>c.click(a),q=s=>c.root.querySelector(s),all=s=>[...c.root.querySelectorAll(s)];"""
+            + body
+            + "}"
+        )
+
+    assert (
+        js(
+            "c.config={...c.config,display14:'"
+            + layout
+            + "'};c.render();return q('.frame').dataset.mode14"
+        )
+        == layout
+    )
+    assert js(
+        """return all('.situation14 button').length===5&&q('.situation14').getBoundingClientRect().top<q('.map').getBoundingClientRect().top&&!q('.situation14').innerText.includes('False')"""
+    )
+    assert js("""act('route14:8');if(all('.forecast14 button').length!==48)return false;
+      act('forecast14:47');if(!q('.intel14').innerText.includes('forecast only'))return false;
+      act('flow14:0');act('level14:2');c.map.draw();return !!q('.band14')&&!!q('.drift14')""")
+    assert js("""act('clearflow14');act('tab:1');act('event14');act('follow14');act('four14');
+      const start=q('#time14').textContent, z=c.quads14.map(x=>x.z);act('in14:1');
+      if(c.quads14[1].z<=z[1]||c.quads14[0].z!==z[0])return false;
+      c.playAt(c.data.now-7200);return q('#time14').textContent!==start&&all('#four14 canvas').length===4&&c.camera14&&c.auto14""")
+    assert js("""act('tab:3');if(!q('#builder14'))return false;
+       act('group14:');act('add14:2');act('base14');act('remove14:20');act('test14');
+       return c.base14.kids[2].kids.length===2&&c.tree14.kids[2].kids.length===1&&q('#result14').innerText.includes('Requires retained')""")
+    assert js("""act('tab:7');const x=c.files12[0],e=c.evidence14(x,false);
+       return !e.place&&!e.notes&&!JSON.stringify(e).includes(String(x.passes[0][1]))&&e.passes.length>0&&c.evidence14(x,true).place===c.place.name""")
+    assert js(
+        """for(const i of [0,1,3,4,6,7,8,12]){act('tab:'+i);if(document.documentElement.scrollWidth>innerWidth+1)return false}return true"""
+    )
+    assert not errors
+    page.close()

@@ -213,7 +213,7 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
           ${tile(8,"BROAD OVERLAP · 24 H",s.coincidence_at?tm(s.coincidence_at):"—",s.remaining_overlap!=null?s.remaining_overlap+" min remaining":s.coincidence_at?stamp(s.coincidence_at)+" SAST":"No qualifying overlap")}
        </div>`;
        const a=base.indexOf('<div class="brief9">'),end="</div>\n     </div>",z=base.indexOf(end,a);
-       return a>=0&&z>=0?base.slice(0,a)+this.banner12()+deck+base.slice(z+end.length):base
+       return a>=0&&z>=0?base.slice(0,a)+(this.mask11?deck:this.banner12())+base.slice(z+end.length):base
     }
     rankPanel9(){
        const html=super.rankPanel9(),x=this.selected11,e=x.evolution;

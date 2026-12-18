@@ -19,7 +19,7 @@ class Memory:
         self.data = json.loads(json.dumps(value))
 
 
-async def main():
+async def main(days=30):
     begin = perf_counter()
     points = [
         dict(
@@ -40,7 +40,7 @@ async def main():
     entry = SimpleNamespace(
         options=dict(
             history=True,
-            days=30,
+            days=days,
             forecast=True,
             places=points,
             firms=60,
@@ -53,7 +53,7 @@ async def main():
     w = None
     outages = 0
     ticks = 0
-    for step in range(30 * 24 * 12):
+    for step in range(days * 24 * 12):
         if step % 12 and step % 288 not in (140, 141, 142, 143):
             continue
         ticks += 1
@@ -105,11 +105,11 @@ async def main():
                 assert s["ranked"]
     await w.save()
     assert all(len(s.get("scores13", [])) <= 504 for s in w.states.values())
-    assert all(len(v) == 720 for v in w.archive.values())
+    assert all(len(v) == days * 24 for v in w.archive.values())
     assert all(len(v["samples9"]) <= 577 for v in w.states.values())
-    assert ticks == 840 and outages == 60
+    assert ticks == days * 28 and outages == days * 2
     print(
-        "840 ticks, 16800 property evaluations, 29 restarts,",
+        f"{ticks} ticks, {ticks * 20} property evaluations, {days - 1} restarts,",
         outages,
         "interrupted ticks. Seconds",
         round(perf_counter() - begin, 2),
@@ -117,4 +117,4 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(main(60 if "--sixty" in sys.argv else 30))

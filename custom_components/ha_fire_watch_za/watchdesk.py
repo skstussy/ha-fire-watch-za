@@ -6,7 +6,7 @@ from datetime import datetime
 from hashlib import sha256
 from math import floor
 
-from . import assessment, briefing, horizon, mission, observatory, review, studio
+from . import assessment, briefing, flows14, horizon, mission, observatory, review, studio
 from .analytics import power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
@@ -175,6 +175,19 @@ class GeoIndex:
 def outlook(p, s, live, t):
     """Compare actual adjacent hours for one observation at a time."""
     series = s.pop("_extended", s["hours"])
+    # Only reuse an unchanged hourly forecast and the exact same set of
+    # eligible six-hour pixels. The parent cache is tied to the row generation.
+    cache = s.get("_cache14", {})
+    key = (
+        t // 3600,
+        tuple(id(row) for row, _, _ in live if 0 <= t - row[0] <= 21600),
+        p.get("require_pm"),
+        p.get("threshold"),
+        tuple(s["failed"]),
+        s.get("disagreement"),
+    )
+    if cache.get("outkey") == key and cache.get("series") == series:
+        return [dict(h) for h in cache["forecast"]], list(cache["windows"])
     hours = {h["time"]: h for h in series}
     windows, _, _ = outlook_windows(p, live, series, t)
     windows.sort(key=lambda w: w["km"])
@@ -222,6 +235,7 @@ def outlook(p, s, live, t):
                 pm10=h.get("pm10"),
             )
         )
+    cache.update(outkey=key, series=series, forecast=[dict(h) for h in result], windows=list(windows))
     return result, windows
 
 
@@ -388,12 +402,12 @@ def corroboration(items, p, fresh):
 
 def update_cases(desk, state, s, items, t, days, emit):
     cases = desk.setdefault("cases", {})
-    groups = {g["id"]: g for g in s["groups"]}
+    groups = {g["id"]: g for g in s.pop("_groups14", s["groups"])}
     for ident in list(cases):
         if cases[ident]["last"] < t - days * DAY:
             del cases[ident]
     for ident, g in groups.items():
-        if ident not in cases and len(cases) >= 100:
+        if ident not in cases and len(cases) >= 500:
             removable = [i for i, c in cases.items() if not c.get("star") and i not in groups]
             if not removable:
                 continue
@@ -843,6 +857,8 @@ def public_desk(desk, p, admin):
                         "delay",
                         "phase",
                         "personal",
+                        "pause14",
+                        "status14",
                     )
                 }
                 for k, v in desk.get("cases", {}).items()
@@ -851,6 +867,7 @@ def public_desk(desk, p, admin):
     phones = p.get("phones", [])
     return dict(
         result,
+        **flows14.view(desk, phones),
         trace13=desk.get("trace13", []),
         log11=desk.get("log11", []),
         room_names=desk.get("room_names", []),

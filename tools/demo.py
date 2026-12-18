@@ -8,6 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from custom_components.ha_fire_watch_za.const import VERSION  # noqa: E402
 from custom_components.ha_fire_watch_za.model import snapshot  # noqa: E402
 from custom_components.ha_fire_watch_za.operations import evidence  # noqa: E402
 
@@ -234,6 +235,7 @@ def sample():
     from custom_components.ha_fire_watch_za import (
         assessment,
         briefing,
+        intelligence14,
         mission,
         observatory,
         review,
@@ -332,8 +334,10 @@ def sample():
         s["evaluated"] = t
         briefing.evaluate(p, d, s, states[p["id"]], t, lambda *_: None, lambda *_: None, True)
         mission.evaluate(p, d, s, states[p["id"]], t, 30, s["aligned_sources"], s["ranked"])
+        intelligence14.update(p, s, states[p["id"]], d, t, 99.2)
     return dict(
         demo=True,
+        version=VERSION,
         desks=desks,
         journal=[
             dict(
@@ -434,6 +438,7 @@ def build():
             "studio.js",
             "observatory.js",
             "mission.js",
+            "command8.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

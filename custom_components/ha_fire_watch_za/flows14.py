@@ -1,0 +1,222 @@
+"""Local automation plans. Shadow evaluations cannot enqueue notifications."""
+
+from math import isfinite
+
+from . import assessment
+from .const import DAY, SENSORS
+from .model import quiet
+
+STAGES = ("observe", "review", "elevated", "significant", "follow", "custom")
+LABELS = (
+    "Nearby satellite heat",
+    "Repeated or multiple instruments",
+    "Wind alignment",
+    "Wind and elevated regional particles",
+    "Evidence change or gap",
+    "Custom rule",
+)
+FIELDS = ("rule_distance", "same_km", "local", "indoor", "wind", "pm", "direction", "watch_distance")
+
+
+def validate(tree, places, depth=0):
+    if not isinstance(tree, dict) or depth > 3:
+        raise ValueError
+    op = tree["op"]
+    if op in ("all", "any", "not"):
+        kids = tree["kids"]
+        if not isinstance(kids, list) or not 1 <= len(kids) <= (1 if op == "not" else 4):
+            raise ValueError
+        return dict(op=op, kids=[validate(v, places, depth + 1) for v in kids])
+    value = tree["value"]
+    if (
+        tree["place"] not in places
+        or tree["field"] not in (*FIELDS, "hour")
+        or op not in ("gte", "lte")
+        or type(value) not in (int, float)
+        or not 0 <= value <= 10000
+        or not isfinite(value)
+        or (tree["field"] == "hour" and value > 23)
+    ):
+        raise ValueError
+    return {k: tree[k] for k in ("op", "field", "value", "place")}
+
+
+def check(tree, snapshots, t):
+    op = tree["op"]
+    if op == "not":
+        v = check(tree["kids"][0], snapshots, t)
+        return None if v is None else not v
+    if op in ("all", "any"):
+        values = [check(k, snapshots, t) for k in tree["kids"]]
+        decisive = op == "any"
+        if decisive in values:
+            return decisive
+        return None if None in values else not decisive
+    s = snapshots.get(tree["place"])
+    if not s:
+        return None
+    name = tree["field"]
+    v = (t // 3600 + 2) % 24 if name == "hour" else s.get(name)
+    if name in ("rule_distance", "same_km", "watch_distance"):
+        if set(s.get("failed") or ()).intersection(SENSORS) or (
+            name == "same_km" and (s.get("same_unknown") or s.get("wind_complete") is False)
+        ):
+            return None
+        if v is None and name in s and s.get("failed") is not None:
+            return False
+    if v is None:
+        return None
+    return v >= tree["value"] if op == "gte" else v <= tree["value"]
+
+
+def backtest(tree, places, states, p):
+    tree = validate(tree, places)
+    grouped = {}
+
+    def references(node):
+        if "kids" not in node:
+            return {node["place"]}
+        return set().union(*(references(k) for k in node["kids"]))
+
+    for key in references(tree):
+        for t, *values in states[key].get("samples9", []):
+            grouped.setdefault(t, {})[key] = dict(zip(assessment.FIELDS, values, strict=False))
+    rows = sorted(grouped.items())
+    matches = suppressed = unknown = 0
+    last = None
+    before = None
+    for t, snaps in rows:
+        v = check(tree, snaps, t)
+        if last is not None and t - last > 600:
+            before = None
+        if v is True and before is False:
+            matches += 1
+            suppressed += int(quiet(p, t))
+        unknown += int(v is None)
+        before = v
+        last = t
+    span = (rows[-1][0] - rows[0][0]) if rows else 0
+    return dict(
+        samples=len(rows),
+        matches=matches,
+        quiet=suppressed,
+        unknown=unknown,
+        daily=round(matches * DAY / span, 1) if span >= DAY else None,
+    )
+
+
+def configure(item, p, desk, places):
+    if item["op"] == "tree14":
+        if item.get("tree") is None:
+            desk.pop("tree14", None)
+        else:
+            desk["tree14"] = validate(item["tree"], places)
+        desk.pop("previous14", None)
+        desk.pop("live14", None)
+        desk.get("stages14", {}).pop("custom", None)
+        return
+    if item["op"] == "links14":
+        if item["view"] not in ("incident", "map", "replay", "contacts") or item["second"] not in (
+            "snooze",
+            "follow",
+            "case",
+        ):
+            raise ValueError
+        desk["links14"] = dict(view=item["view"], second=item["second"])
+        return
+    name = item["stage"]
+    if name not in STAGES or (name == "custom" and not desk.get("tree14")):
+        raise ValueError
+    rows = desk.setdefault("stages14", {})
+    if item["mode"] == "off":
+        rows.pop(name, None)
+        return
+    wait = item["cooldown"]
+    devices = item["devices"]
+    if (
+        type(wait) is not int
+        or not 5 <= wait <= 1440
+        or not isinstance(devices, list)
+        or len(devices) > len(p.get("phones", []))
+    ):
+        raise ValueError
+    if any(type(i) is not int or not 0 <= i < len(p["phones"]) for i in devices):
+        raise ValueError
+    if item["mode"] not in ("shadow", "live") or (
+        item["mode"] == "live" and (not devices or not p.get("alerts"))
+    ):
+        raise ValueError
+    rows[name] = dict(
+        mode=item["mode"], cooldown=wait, targets=list(dict.fromkeys(p["phones"][i] for i in devices))
+    )
+    desk.pop("previous14", None)
+
+
+def view(desk, phones):
+    return dict(
+        tree14=desk.get("tree14"),
+        links14=desk.get("links14", {}),
+        trace14=desk.get("trace14", []),
+        stages14={
+            k: dict(
+                mode=v["mode"],
+                cooldown=v["cooldown"],
+                devices=[phones.index(d) for d in v["targets"] if d in phones],
+            )
+            for k, v in desk.get("stages14", {}).items()
+        },
+    )
+
+
+def step(desk, p, snaps, t, initial):
+    if not desk.get("stages14") and not desk.get("tree14"):
+        return []
+    s = snaps[p["id"]]
+    ranking = s["ranked"]
+    valid = s["relevance"] is not None and not set(s.get("failed") or ()).intersection(SENSORS)
+    case = ranking[0]["id"] if ranking else None
+    conditions = [
+        s.get("rule_distance") is not None if valid else None,
+        s.get("repeat14") if valid else None,
+        s.get("wind_now") == "supported"
+        if valid and s.get("wind_complete") and s.get("wind_now") not in ("unknown", "conflict")
+        else None,
+        bool(s.get("window_left")) if valid and s.get("joint_windows") is not None else None,
+        bool(s.get("escalations") or s.get("oldest_gap")) if valid else None,
+        check(desk["tree14"], snaps, t) if desk.get("tree14") else None,
+    ]
+    old = desk.get("previous14", {})
+    clock = desk.setdefault("sent14", {})
+    prior = desk.get("last14")
+    trace = desk.setdefault("trace14", [])
+    decisions = []
+    for i, (name, value) in enumerate(zip(STAGES, conditions, strict=True)):
+        cfg = desk.get("stages14", {}).get(name)
+        if not cfg and not (name == "custom" and desk.get("tree14")):
+            continue
+        if name in old and old[name] is value and not initial:
+            continue
+        mode = (cfg or {}).get("mode", "shadow")
+        reason = (
+            "unknown"
+            if value is None
+            else "clear"
+            if not value
+            else "baseline"
+            if initial or old.get(name) is not False or prior is None or not 0 < t - prior <= 600
+            else "matched"
+        )
+        if reason == "matched":
+            if quiet(p, t):
+                reason = "quiet"
+            elif t - clock.get(name, -DAY) < (cfg or {}).get("cooldown", 60) * 60:
+                reason = "cooldown"
+            elif mode == "live":
+                decisions.append((name, LABELS[i], case if name in ("observe", "review") else None))
+            if reason == "matched":
+                clock[name] = t
+        trace.append([t, name, mode, reason])
+    desk["trace14"] = trace[-72:]
+    desk["previous14"] = dict(zip(STAGES, conditions, strict=True))
+    desk["last14"] = t
+    return decisions

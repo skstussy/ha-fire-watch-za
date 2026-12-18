@@ -211,7 +211,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
      try{
        const timestamps=new Float64Array(rows.length*2);
        rows.forEach((r,i)=>{timestamps[i*2]=r[0];timestamps[i*2+1]=r[7]});
-       url=URL.createObjectURL(new Blob(["onmessage=({data:t})=>{const index=offset=>Uint32Array.from({length:t.length/2},(_,i)=>i).sort((a,b)=>t[2*b+offset]-t[2*a+offset]);const a=index(0),b=index(1);postMessage([a,b],[a.buffer,b.buffer])}"],{type:"text/javascript"}));
+       url=URL.createObjectURL(new Blob(["onmessage=({data:t})=>{const index=offset=>Uint32Array.from({length:t.length/2},(_,i)=>i).sort((a,b)=>t[2*b+offset]-t[2*a+offset]);const sorted=t.every((v,i)=>i%2||!i||t[i-2]>=v);const a=sorted?Uint32Array.from({length:t.length/2},(_,i)=>i):index(0),b=index(1);postMessage([a,b],[a.buffer,b.buffer])}"],{type:"text/javascript"}));
        worker=new Worker(url);
        return await new Promise(resolve=>{
           const timer=setTimeout(()=>resolve(null),5000);

@@ -249,7 +249,9 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
    stop(){super.stop();cancelAnimationFrame(this.animation8)}
    schedulePlayback(){
      clearInterval(this.playTimer);cancelAnimationFrame(this.animation8);
-     const events=this.pause8?[...this.decisions9.map(e=>e.time),...this.frames.filter((f,i,a)=>i&&f[16]&&f[16]!==a[i-1][16]).map(f=>f[0]),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
+     const markers=this.pause8||this.auto14?this.moments14.map(v=>v[0]).sort((a,b)=>a-b):[];
+     const jumps=this.auto14?markers:[];
+     const events=this.pause8?[...markers,...this.decisions9.map(e=>e.time),...this.frames.filter((f,i,a)=>i&&f[16]&&f[16]!==a[i-1][16]).map(f=>f[0]),...this.annotations8.map(e=>e.t)].sort((a,b)=>a-b):[];
      const step=this.span*75, interval=700/this.speed;
      let last=performance.now();
      // Animate only the cursor between complete, overlapping observation windows.
@@ -261,7 +263,7 @@ export function commandCentre(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,na
      };
      if(!this.config.reduced&&!this.overlay?.still&&!matchMedia("(prefers-reduced-motion: reduce)").matches)this.animation8=requestAnimationFrame(raf);
      this.playTimer=setInterval(()=>{
-       const next=this.loop&&this.end>=this.data.now?this.data.now-this.span*3600+step:this.end+step;
+       const next=this.loop&&this.end>=this.data.now?this.data.now-this.span*3600+step:(jumps.find(t=>t>this.end)??this.end+step);
        const pause=events.find(t=>t>this.end&&t<=next);
        if(pause||next>=this.data.now&&!this.loop)this.stop();
        last=performance.now();this.playAt(pause||next)

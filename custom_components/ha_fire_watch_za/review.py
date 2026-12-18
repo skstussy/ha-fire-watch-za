@@ -39,6 +39,9 @@ def passes(items):
                     received=max(r[7] for r in rows),
                     sensor=sensor,
                     pixels=len(rows),
+                    total_mw=round(sum(power(r) for r in rows), 2)
+                    if all(power(r) is not None for r in rows)
+                    else None,
                     high=sum(map(confidence, rows)),
                     span=round(span, 2),
                     peak=max((power(r) for r in rows if power(r) is not None), default=None),
@@ -60,7 +63,13 @@ def rank(p, s, state, live, t, fresh):
         by_case[associations.get(digest[:16], digest[:10])].append(item)
     result = []
     for key, items in by_case.items():
-        rows = passes(items)
+        memo = s.get("_cache14", {}).setdefault("passes14", {})
+        signature = tuple(id(item[0]) for item in items)
+        if signature not in memo:
+            if len(memo) >= 512:
+                memo.clear()
+            memo[signature] = passes(items)
+        rows = memo[signature]
         latest = rows[-1]
         previous = next((a for a in reversed(rows[:-1]) if a["sensor"] == latest["sensor"]), None)
         trend = None
@@ -296,7 +305,20 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
     )
     s["pixel_change"] = top.get("trend")
     s["instrument_count"] = top.get("agreement") if available else None
-    s["pass_stats"] = latency(items, t)
+    cache = s.pop("_cache14", {})
+    if not cache.get("checked", t + 1) <= t < cache.get("expiry", 0):
+        expiry = min(
+            (
+                stamp
+                for r, _, _ in items
+                if len(r) >= 8
+                for stamp in (r[7], r[0] + 7 * DAY + 1)
+                if stamp > t
+            ),
+            default=t + DAY,
+        )
+        cache.update(checked=t, expiry=expiry, stats=latency(items, t))
+    s["pass_stats"] = cache["stats"]
     s["latest_delay"] = max(
         (x for x in s["pass_stats"] if x["n"]), key=lambda x: x["last"], default={}
     ).get("delay")

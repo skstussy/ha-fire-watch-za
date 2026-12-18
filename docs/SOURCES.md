@@ -220,3 +220,13 @@ The review used public documentation and public metadata. No authenticated sampl
 - The accelerated integration workload in `tools/endurance.py` simulated 14 days with 20 locations. It completed 4,032 five-minute ticks, 80,640 property evaluations, 13 simulated restarts and 28 interrupted ticks in 790.94 seconds on one Windows machine.
 - The spatial benchmark in `tools/benchmark.py` used 5,000,000 synthetic rows and 20 locations with 25 km radii. Both methods produced the same 82,828 matches in the same order. Elapsed times were 17.62 seconds for a scan, 1.12 seconds for index construction and 2.31 seconds for indexed queries. This measures search, not archive capacity or end-to-end response time.
 - These are development measurements with synthetic data. The endurance run used in-memory storage and a simulated clock. Separate tests exercise interrupted writes. Real-time fortnight uptime, physical handset delivery, vibration and actual household equipment were not validated. Check notification permissions and test real devices after upgrading.
+
+## v1.4.0 review · 18 December 2026
+
+No additional network source is enabled. The integration continues to use the established FIRMS and Open-Meteo paths under the conditions above.
+
+- [AFIS Data API](https://www.afis.co.za/afisapi/) remains a reference pending suitable access, reuse terms and tested responses.
+- [SAWS authority entry](https://alertingauthority.wmo.int/authorities.php?recId=152) establishes the issuer. The [Western Cape readiness notice](https://www.westerncape.gov.za/local-government/article/western-cape-strengthens-summer-readiness-wildfire-heat-and-water-risks-increase) provides regional context. Neither establishes a nationwide incident and closure feed.
+- [GWIS terms](https://gwis.jrc.ec.europa.eu/about-gwis/data-license) require attention to individual datasets and attribution. Optional existing layers remain separate from incident confirmation.
+- [EUMETSAT LSA-509](https://lsa-saf.eumetsat.int/en/data/products/fire-products/mtfrp/) lists demonstration status and CC BY 4.0. Only public metadata was reviewed. MTG remains disabled pending an authorised sample, quality-flag validation and coverage tests.
+- [Companion actions](https://companion.home-assistant.io/docs/notifications/actionable-notifications/) inform the three-action design. Test the preview and verify each intended platform before relying on delivery.

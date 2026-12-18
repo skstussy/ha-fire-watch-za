@@ -209,6 +209,11 @@ def date_seconds(value):
 
 
 def failure(health, status, now, retry=""):
+    if status == 429:
+        health["limited14"] = [
+            *[u for u in health.get("limited14", []) if 0 <= now - u < 30 * DAY][-719:],
+            now,
+        ]
     n = health.get("errors", 0) + 1
     seconds = int(retry) if retry.isdigit() else date_seconds(retry) - now
     delay = max(seconds, min(DAY, 900 * 2 ** min(n - 1, 7)), 3600 if status == 429 else 0)

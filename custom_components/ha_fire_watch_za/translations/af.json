@@ -2096,6 +2096,42 @@
       "verification_coverage": {
         "name": "Dekking van deeltjievoorspellings"
       },
+      "start14": {
+        "name": "Begin van ondersteunde belyning"
+      },
+      "length14": {
+        "name": "Duur van ondersteunde belyning"
+      },
+      "stable14": {
+        "name": "Windvoorspellingstabiliteit"
+      },
+      "complete14": {
+        "name": "Volledigheid van rookbewyse"
+      },
+      "thermal14": {
+        "name": "Verandering in hitteaktiwiteit"
+      },
+      "change14": {
+        "name": "Verandering in ondersoekprioriteit"
+      },
+      "exposed14": {
+        "name": "Verhoogde binnenshuise minute in ses uur"
+      },
+      "lag14": {
+        "name": "Binnenshuise reaksietyd"
+      },
+      "recovery14": {
+        "name": "Huidige tydperk van hoë kamervlakke"
+      },
+      "samples14": {
+        "name": "Verifikasiemonsters"
+      },
+      "provider14": {
+        "name": "Suksesvolle bronkontroles oor sewe dae"
+      },
+      "archive14": {
+        "name": "Historiese dekking oor 24 uur"
+      },
       "processing_ms": {
         "name": "Evalueringstyd vir eiendom"
       }
