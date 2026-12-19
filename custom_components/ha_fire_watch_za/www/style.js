@@ -653,4 +653,18 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .float17 .controls17 button{font-size:12px;padding:5px}
 @container (min-width:1010px){:host(:not(:fullscreen)) .frame .float17{display:none}}
 @media(max-height:490px){.frame .map .float17.active17{max-width:330px;left:auto;max-height:95%;bottom:4px}.float17 .evidence17 p{display:none}}
+
+/* Keep the evidence sheet beside the map controls, or above their landscape row. */
+.frame .map .float17{right:64px;bottom:70px;max-width:min(360px,calc(100% - 76px))}
+.frame .map .float17.active17{left:auto;bottom:38px;max-height:calc(100% - 100px)}
+@media(max-width:760px){
+ :host(:not(:fullscreen)) .frame .map .float17:not(.active17){bottom:106px}
+ .frame .map .float17.active17{padding:7px}
+ .float17 .bands17 span{padding:4px}
+ .float17 .bands17 b{font-size:12px}
+}
+@media(max-height:500px){
+ :host(:fullscreen) .frame .map .float17{right:10px;bottom:54px;max-width:min(350px,calc(100% - 20px))}
+ :host(:fullscreen) .frame .map .float17.active17{max-height:calc(100% - 60px)}
+}
 `;

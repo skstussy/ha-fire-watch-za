@@ -1425,3 +1425,37 @@ def test_review9_evidence17(browser, width):
     }""")
     assert not errors and all(result.values()), (errors, result)
     page.close()
+
+
+@pytest.mark.parametrize("width,height", [(1536, 864), (1024, 768), (390, 844), (320, 568), (740, 360)])
+def test_review9_fullscreen_evidence_hit_targets(browser, width, height):
+    """Evidence, zoom, and centre must receive pointer input independently."""
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    page.set_default_timeout(6000)
+    page.goto(build().as_uri())
+    page.locator('[data-do="tab:1"]').first.click()
+    page.get_by_role("button", name="Fullscreen replay", exact=True).click()
+    page.wait_for_function("!!document.fullscreenElement")
+
+    def check():
+        covered = page.locator(".map").first.evaluate("""map=>{
+         const root=map.getRootNode(),pane=map.querySelector(".float17");
+         const controls=[...map.querySelectorAll(".zoom button"),pane.querySelector("button")];
+         return controls.filter(el=>{
+             const r=el.getBoundingClientRect();
+             return !r.width||!r.height||![.2,.5,.8].every(x=>[.25,.5,.75].every(y=>el.contains(root.elementFromPoint(r.x+x*r.width,r.y+y*r.height))));
+         }).map(el=>el.getAttribute("aria-label"))
+        }""")
+        assert not covered, covered
+
+    check()
+    page.locator(".zoom [data-do=fit]").first.click()
+    assert not page.locator(".float17.active17").count()
+    page.locator(".float17 button").first.click()
+    page.locator(".float17.active17 .evidence17").wait_for()
+    check()
+    page.locator(".float17 [data-do=panel17]").first.click()
+    check()
+    page.locator(".leave-full").first.click()
+    page.wait_for_function("!document.fullscreenElement")
+    page.close()

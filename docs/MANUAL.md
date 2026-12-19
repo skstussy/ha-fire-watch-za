@@ -1,8 +1,12 @@
 # Fire Watch ZA · User manual
 
-**Version 1.7.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.7.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.7.1
+
+The Evidence button and review panel now leave the map toolbar accessible in fullscreen replay. The panel sits beside the controls on taller screens and above the horizontal controls on short screens. After an update restart Home Assistant and refresh the dashboard. No settings or notification routes change.
 
 ## Using v1.7.0
 
