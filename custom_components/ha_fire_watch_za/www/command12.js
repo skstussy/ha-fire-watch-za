@@ -342,7 +342,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      super.render();
      if(!this.data||this.config.shared17||this.widget||this.mask11)return;
      const frame=this.root.querySelector(".frame"),nav=frame?.querySelector("nav");
-     if(!nav)return;
+     if(!nav||frame.classList.contains("wall13"))return;
      frame.classList.add("centre18");
      if(this.tab===0){
        frame.classList.add("home18");

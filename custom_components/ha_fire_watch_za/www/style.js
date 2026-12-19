@@ -760,7 +760,12 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
  .frame.centre18 .extra18 button{min-height:30px;padding:5px 9px}
 }
 @container(min-width:601px) and (max-width:960px){
- .home18.summary18 .horizon18{display:grid;grid-template-columns:1fr 1.6fr auto;padding:9px;gap:10px}
+ .home18.summary18 .horizon18{display:grid;grid-template-columns:1fr 1.6fr auto;padding:7px 9px;gap:10px}
+ .frame.home18.summary18 .banner12{min-height:0;padding:10px 14px;margin-bottom:0;gap:8px}
+ .frame.home18.summary18 .banner12 h2{font-size:20px;margin:3px 0}
+ .frame.home18.summary18 .overview15 .situation14 button{min-height:66px;padding:6px 10px;gap:2px}
+ .frame.home18.summary18 .horizon18 .control18 button{min-height:32px;padding:5px 8px}
+ .home18.summary18 .title18 .tag18{display:none}
  .home18.summary18 .horizon18 h2{font-size:15px;margin:2px 0}
  .home18.summary18 .metrics18{grid-area:auto;flex-wrap:nowrap}
  .home18.summary18 .metrics18 button{padding:6px}
