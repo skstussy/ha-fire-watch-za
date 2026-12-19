@@ -1634,3 +1634,43 @@ def test_review9_capture191(browser):
     }""")
     assert all(result), result
     page.close()
+
+
+@pytest.mark.parametrize("width,height", [(320, 640), (844, 390), (1440, 900)])
+def test_review9_air20(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    result = page.evaluate("""async()=>{
+       const c=document.querySelector("fire-watch-za"),q=s=>c.root.querySelector(s),act=x=>c.click(x),ok={};
+       const fits=()=>q(".frame").scrollWidth<=q(".frame").clientWidth+1;
+       const d=c.feed20,t=c.data.now,r=d.journal[0];
+       const tile=q('.situation14 [data-do="air20"]');
+       ok.home=!!tile&&fits()&&(innerWidth<1200||tile.offsetWidth<q('.situation14').offsetWidth/4);
+       r.room="<img src=x onerror=alert(1)>";act("air20");
+       ok.chart=!!q(".graph20 svg")&&!q(".list20 img")&&fits();
+       act("period20:24");ok.period=c.session18.duration20===24&&fits();
+       act("entry20");ok.entry=!!q("#pm2520")&&fits();
+       q("#room20").value="Draft";c.render();ok.draft=q("#room20").value==="Draft";
+       act("kind20:move");ok.move=!q("#pm2520")&&!!q("#room20")&&fits();
+       act("correct20:sample");ok.correct=q("#pm2520").value==="25"&&q("#pm1020").value==="34";
+       ok.receipt=c.notes20(r.at).length===0&&c.notes20(r.entered).length===1;
+       await act("save20");ok.demo=q("#feedback20").textContent.includes("Preview")&&d.journal.length===1;
+       act("tab:1");c.playAt(t-3600);act("a18");c.playAt(t-60);act("b18");
+       ok.diff=!!q(".airDiff20")&&fits();
+       ok.off=!q("#cat19air").checked;
+       q("#cat19air").checked=true;act("print19");
+       ok.private=!q("#result19").innerHTML.includes("onerror")&&!q("#result19").innerHTML.includes("Living room");
+       act("air20");c.data.air20={};delete c.place.indoor_pm;c.render();
+       ok.empty=q(".hero20").textContent.includes("No indoor feed")&&fits();
+       c.data.demo=false;const calls=[];
+       c._hass={user:{id:"test",is_admin:true},states:{},callWS:async x=>{calls.push(x);return {passed:true}}};
+       act("air20");await act("drill20");ok.silent=calls.length===1&&calls[0].item.op==="drill"&&q("#feedback20").textContent.includes("5 / 5");
+       c.mask11=true;c.update16();ok.hidden=!q(".air20")&&!c.airPrivate;
+       return ok
+    }""")
+    assert not errors, errors
+    assert all(result.values()), [k for k, v in result.items() if not v]
+    page.close()

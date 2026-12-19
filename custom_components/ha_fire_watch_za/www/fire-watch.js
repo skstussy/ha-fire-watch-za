@@ -1,4 +1,5 @@
 import { command12 } from "./command12.js";
+import { airReview } from "./air20.js";
 import { command13 } from "./command13.js";
 import { command11 } from "./command11.js";
 import { command10 } from "./command10.js";
@@ -121,6 +122,18 @@ function shareRead(hass,cmd){
   const id=JSON.stringify(cmd);
   if(!reads.has(id))reads.set(id,hass.callWS(cmd).finally(()=>setTimeout(()=>reads.delete(id),500)));
   return reads.get(id)
+}
+// Reuse the parsed card stylesheet across redraws and cards in the same document.
+const cardSheets20=new WeakMap();
+function cardStyle20(root){
+  const doc=root.ownerDocument;
+  if("adoptedStyleSheets" in root && doc.defaultView?.CSSStyleSheet?.prototype.replaceSync){
+    let sheet=cardSheets20.get(doc);
+    if(!sheet){sheet=new doc.defaultView.CSSStyleSheet();sheet.replaceSync(styles);cardSheets20.set(doc,sheet)}
+    if(!root.adoptedStyleSheets.includes(sheet))root.adoptedStyleSheets=[...root.adoptedStyleSheets,sheet];
+    return ""
+  }
+  return `<style>${styles}</style>`
 }
 class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,polar,date,names,warn,ok}) {
   constructor() {
@@ -1238,7 +1251,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   }
   render() {
     if (!this.data) {
-      this.root.innerHTML = `<style>${styles}</style><div class="frame pad">Fire Watch ZA · ${esc(this.error || "Connecting…")}</div>`;
+      this.root.innerHTML = `${cardStyle20(this.root)}<div class="frame pad">Fire Watch ZA · ${esc(this.error || "Connecting…")}</div>`;
       return;
     }
     const d = this.data,
@@ -1275,7 +1288,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       !Object.keys(d.snap).length ? "Waiting for the first provider checks…" : "",
     ].filter(Boolean);
     this.map.resize?.disconnect();
-    this.root.innerHTML = `<style>${styles}</style><div class="frame ${theme} ${this.overlay?.still||this.config.reduced?"still6":""} ${this.overlay?.vision||this.config.accessible?"vision6":""} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
+    this.root.innerHTML = `${cardStyle20(this.root)}<div class="frame ${theme} ${this.overlay?.still||this.config.reduced?"still6":""} ${this.overlay?.vision||this.config.accessible?"vision6":""} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
    <header><img src="${this.asset("mark.svg")}" alt=""><div class="grow"><h1>Fire Watch <span>ZA</span></h1><small>${d.demo ? "Fictional sample · " : ""}FIRMS ${last ? tm(last) + " SAST" : "pending"}</small></div>
    ${this.config.widget?(this.drillDown?btn("returnWidget","prev","Back to card","ghost"):btn("tab:0","layers","Open dashboard","ghost")):""}
    ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : this.offline?warn("Offline") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
@@ -1299,7 +1312,8 @@ class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,pola
 class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
 const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
 class HouseholdBase extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
-class FireWatch extends command13(command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}),{btn,esc,fmt,tm,stamp,polar,localize}){}
+class AirBase extends command13(command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}),{btn,esc,fmt,tm,stamp,polar,localize}){}
+class FireWatch extends airReview(AirBase,{esc,tm,stamp,fmt}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

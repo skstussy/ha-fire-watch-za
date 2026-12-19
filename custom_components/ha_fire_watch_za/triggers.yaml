@@ -859,3 +859,28 @@ detector_maintenance:
       selector:
         select:
           options: [smoke, gas, carbon_monoxide]
+air_rise20:
+  fields:
+    place:
+      selector:
+        text:
+air_wind20:
+  fields:
+    place:
+      selector:
+        text:
+air_lost20:
+  fields:
+    place:
+      selector:
+        text:
+air_back20:
+  fields:
+    place:
+      selector:
+        text:
+air_eased20:
+  fields:
+    place:
+      selector:
+        text:

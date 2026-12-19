@@ -1,8 +1,51 @@
 # Fire Watch ZA · User manual
 
-**Version 1.9.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 2.0.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v2.0.0
+
+### Choose how you measure
+
+Open **Home → Air monitor** or **Household → Air monitor** on your private administrator dashboard. Use **Setup** to compare three options. No mapping, credential, new provider request or phone destination is required to upgrade.
+
+* **No monitor** opens Smoke. The regional model is a forecast and wind evidence is an estimate. Existing assignments stay in place. To remove a mapping, clear its selector in the integration options.
+* **Manual** opens a spot check. Enable history first. Record room, time in South Africa, PM2.5 and optional PM10 in µg/m³. The form accepts 0–10,000 and rejects future times and entries outside retention. Cooking, cleaning, window and purifier notes provide context. They cannot dismiss a rise. **Correct** appends a revision. The original remains visible in Room history until retention or the 256-entry limit removes it.
+* **Connected** uses **Settings → Devices & services → Fire Watch ZA → Configure → Air monitor setup**. Select a location when prompted. Choose each existing HA entity explicitly. Assign separate indoor and outdoor devices. A single portable sensor moved between rooms cannot establish simultaneous conditions. Existing threshold rules can use a newly mapped sensor immediately, so review Alerts before saving. The five new rules need separate verification.
+
+**Portable use.** Log **Move monitor** at the time of each move and use consistent room names. The settling interval defaults to 30 minutes. The manual comparison uses up to 12 earlier spot checks since the move, with at least three in that room after settling. These spot checks never enter automatic decisions. For a permanently moved connected sensor, change its room mapping and verify again.
+
+### Pairing an optional Wi-Fi monitor
+
+Pair a compatible monitor through its own integration first. For a Tuya or Smart Life product, check the [Home Assistant Tuya instructions](https://www.home-assistant.io/integrations/tuya/). Look for disabled entities on its device page. A display or a “14-in-1” label cannot establish which channels are accessible. This release was exercised with fictional HA inputs. Specific monitor variants still require a hardware test. Fire Watch does not request device credentials or poll the monitor. Other apps can use the same HA entities.
+
+| Reading | How it is used |
+| --- | --- |
+| PM2.5 | Main continuous particle channel and private trace. Select the PM2.5 class with a supported mass concentration unit. |
+| PM10 | Companion value with its own timestamp. Its ratio to PM2.5 cannot identify smoke. |
+| Temperature, relative humidity | Indoor context separate from the weather forecast. |
+| CO, CO₂ | Separate device classes. CO₂ uses ppm. CO uses ppm, ppb or supported mass units. Neither can drive a critical alarm here. |
+| TVOC, HCHO | Optional validated concentrations. An unclassified or VOC sensor for formaldehyde must identify HCHO or formaldehyde in its name. |
+| Device AQI, PM0.3 counts | Leave unmapped. An unknown index or particle count cannot substitute for PM2.5 mass. |
+
+Context readings expire after 30 minutes. Check **Household → Mappings, live readings and history** for missing or rejected particle sensors. Compare the displayed value and unit after warm-up, confirm repeat reports, then check a disconnect, reconnect and startup. Watch for zero placeholders. HA report time can differ from the time an instrument sampled the air. Confirm the checkbox in **Setup** only after those checks. **Pause new rules** revokes that verification. Reconfiguration of the feed resets its learned state. Independent smoke and gas detectors remain essential.
+
+### Read the evidence
+
+**Home and regional air** shows 6, 12 or 24 hours in SAST. Solid segments join continuous indoor reports. Diamonds are spot checks. The dashed curve is the archived regional PM2.5 model. Triangles mark satellite receipt times. Arrows indicate wind alignment at a report and question marks indicate unavailable evidence. Expand **Inspect the timeline** for a keyboard-accessible list. A gap leaves the source unknown. No trend confirms smoke, a fire or its resolution.
+
+Use a matched wind time to review the source. Replay and A/B show only retained measurements known by each cursor. A late entry or correction appears after entry. The private trace retains at most 288 reports from the last 24 hours. Missing portions stay blank. Under **Replay**, opt into **Indoor PM2.5** for a redacted review with counts and gaps. The report excludes room labels, notes, entity identifiers and exact position. Check the preview before sharing. Disabling history clears the private journal and trace.
+
+**What changed?** counts distinct hourly overlap windows in the retained rise. Outdoor pairs need separate readings within five minutes. An outdoor-first lag needs repeated evidence. Equipment comparisons match non-overlapping 15-minute windows with unchanged state, at least three readings and starting levels within 5 µg/m³. At least three pairs are needed for mean changes. They describe associations. Fire Watch never operates the equipment.
+
+### Advisory rules and a silent check
+
+Set expected cadence, settling time, absolute level, rise and dwell in **Air monitor setup**. The gap limit is twice cadence, bounded to 10–30 minutes. After settling the baseline uses a rolling median of up to 24 prior reports from the past hour, with at least three spanning 15 minutes to the current report. A rise must meet both the absolute threshold and the change from the frozen baseline for the dwell interval. Defaults are 35 µg/m³, +10 µg/m³ and 15 minutes. These are configurable review thresholds.
+
+Recovery needs fresh readings below the absolute level and within half the configured rise above baseline for the dwell interval. Missing data leaves a rise open. An interrupted duration is unknown. A return near baseline cannot prove air safety.
+
+After owner verification, use the visual HA triggers for a sustained rise, overlapping wind and heat evidence, interrupted reporting, resumed reporting and easing. **Silent air drill** runs all five with synthetic inputs and sends no events or messages. Direct notifications require event and destination selection. Quiet hours apply to direct delivery. External HA automations have their own schedules. No air advisory requests the emergency sound.
 
 ## Using v1.9.1
 
@@ -69,8 +112,8 @@ Version 1.8.1 isolates recipient failures, retains outstanding reminders separat
 Fire Watch ZA includes one original 6.75-second rising and falling tone encoded for both platforms. All detector phone destinations are optional. Nothing plays automatically during setup. With no recipients, phone delivery stays off. A configured household alarm can notify during regional quiet hours. The app cannot verify handset permissions, silence settings or receipt.
 
 1. Choose Household and find Emergency sound. Download the version for your phone. The files are also attached to the release.
-2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
-3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
+2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.0/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
+3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.0/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
 4. In the integration options open detector phone delivery, select a detector and choose recipients. Assign at most one optional sound profile per selected phone. Leave profiles empty to use standard delivery. Remove both the profile and the recipient to disable a phone. Unavailable destinations remain until explicitly removed. Preview routes is silent.
 5. Critical payloads apply only to a new physical detector alarm episode reported through HA. Replays, wind estimates, smoke forecasts, reminders, scans and drills never use the emergency tone. Phone notifications are supplementary. Physical alarms remain essential.
 

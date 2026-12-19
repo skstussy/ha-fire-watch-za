@@ -104,7 +104,8 @@
           "providers": "Data providers",
           "remove": "Remove a location",
           "detectors": "Household detectors",
-          "delivery16": "Detector room and phone alerts"
+          "delivery16": "Detector room and phone alerts",
+          "monitor20": "Air monitor setup"
         }
       },
       "place": {
@@ -239,13 +240,42 @@
           "android_fire": "Android · Fire Watch ZA sound channel",
           "android_alarm": "Android · alarm stream"
         }
+      },
+      "monitor20": {
+        "title": "Select monitor location",
+        "data": {
+          "place": "Location"
+        }
+      },
+      "airmap20": {
+        "title": "Air monitor setup",
+        "description": "Select existing Home Assistant entities. Use different sensors for inside and outside. Leave unsupported channels empty. Removing an existing selection unmaps it. Review existing alerts first. Enable the new advisory rules separately on Household after checking your display.",
+        "data": {
+          "room20": "Room name",
+          "indoor_pm": "Indoor PM2.5",
+          "pm10_in": "Indoor PM10",
+          "local_pm": "Separate outdoor PM2.5",
+          "pm10_out": "Separate outdoor PM10",
+          "temp20": "Indoor temperature",
+          "humidity20": "Indoor humidity",
+          "co20": "Carbon monoxide (CO) · context only",
+          "co2_20": "Carbon dioxide (CO₂)",
+          "tvoc20": "Total volatile organic compounds",
+          "hcho20": "Formaldehyde · named HCHO sensor only",
+          "cadence20": "Expected reporting interval",
+          "settle20": "Settling after an interruption",
+          "indoor_limit": "Indoor PM2.5 threshold",
+          "rise20": "Increase above baseline",
+          "dwell20": "Minimum rise and recovery duration"
+        }
       }
     },
     "error": {
       "place": "Check the unique South African location, different PM sensors and increasing rings below the monitoring radius.",
       "dashboard": "Enter a dashboard path such as /lovelace/fire.",
       "detector": "Choose a supported alarm assigned to one property and check its room label.",
-      "sound18": "Choose each phone in recipients first, then select at most one sound for it."
+      "sound18": "Choose each phone in recipients first, then select at most one sound for it.",
+      "mapping20": "Use unique sensors for each room, place and weather role. Keep a required outdoor sensor. Enter a room name up to 32 characters."
     },
     "abort": {
       "limit": "A maximum of 20 locations is supported.",
@@ -1887,6 +1917,56 @@
           "description": "Leave blank for any saved location."
         }
       }
+    },
+    "air_rise20": {
+      "name": "Sustained indoor particle rise",
+      "description": "Requires owner-checked indoor PM2.5. The cause of a change is unknown.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "air_wind20": {
+      "name": "Indoor rise overlaps forecast wind alignment",
+      "description": "Requires owner-checked indoor PM2.5. The cause of a change is unknown.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "air_lost20": {
+      "name": "Indoor particle readings interrupted",
+      "description": "Requires owner-checked indoor PM2.5. The cause of a change is unknown.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "air_back20": {
+      "name": "Indoor particle readings resumed",
+      "description": "Requires owner-checked indoor PM2.5. The cause of a change is unknown.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
+    },
+    "air_eased20": {
+      "name": "Indoor particles back near baseline",
+      "description": "Requires owner-checked indoor PM2.5. The cause of a change is unknown.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        }
+      }
     }
   },
   "entity": {
@@ -2651,7 +2731,12 @@
         "multi_pending": "Three watched cases need review",
         "joint_start": "Supported wind and elevated forecast PM2.5 coincide, exposure unverified",
         "review_held": "Followed priority case supported for 15 minutes, fire unconfirmed",
-        "room_contrast": "Elevated indoor PM2.5 exceeds outdoor reading by at least 10"
+        "room_contrast": "Elevated indoor PM2.5 exceeds outdoor reading by at least 10",
+        "air_rise20": "Sustained indoor particle rise",
+        "air_wind20": "Indoor rise overlaps forecast wind alignment",
+        "air_lost20": "Indoor particle readings interrupted",
+        "air_back20": "Indoor particle readings resumed",
+        "air_eased20": "Indoor particles back near baseline"
       }
     },
     "retention": {

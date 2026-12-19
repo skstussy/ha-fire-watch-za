@@ -1,6 +1,20 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.9.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 2.0.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Weergawe 2.0.0
+
+Kies **Tuis → Lugmonitor** of **Huishouding → Lugmonitor** op jou privaat administrateurpaneel. **Opstelling** bied drie opsies.
+
+* Kies **Geen monitor** vir streekvoorspellings en windbewyse. Dit verander geen instellings nie.
+* Kies **Handmatig** om die vertrek, tyd in SAST, PM2.5 en opsioneel PM10 in µg/m³ aan te teken. Geskiedenis moet aan wees. Teken kosmaak, skoonmaak, ’n venster of lugsuiweraar as konteks aan. **Korrigeer** behou die oorspronklike. Die maksimum is 256 inskrywings binne die bewaartyd. Geen handmatige inskrywing stuur ’n waarskuwing nie.
+* Vir ’n gekoppelde toestel, gebruik die integrasie se lugmonitoropstelling. Kies bestaande Home Assistant-entiteite uitdruklik. Gebruik afsonderlike sensors binne en buite. ’n Tuya-model kan minder kanale blootstel as wat sy skerm wys. Gaan gedeaktiveerde entiteite na. Die spesifieke toestel moet steeds fisies getoets word.
+
+Kies **Skuif monitor** vir elke handmatige skuif. Die verstek stabiliseringstyd is 30 minute. Daarna gebruik die vertrekmediaan minstens drie en hoogstens twaalf vorige kolmetings in dieselfde vertrek. Hou ’n gekoppelde sensor op een plek. Hersien ou waarskuwings voor koppeling. Gaan eenhede, skermwaardes, verslagtempo, aanskakeling en herkoppeling na voor bevestiging. Temperatuur, humiditeit, CO, CO₂, TVOC en HCHO verskaf slegs konteks. Hou rook- en gasalarms onafhanklik.
+
+Die tydlyn wys 6, 12 of 24 uur. Die soliede lyn is die binnemeting, die stippellyn die streekmodel, die ruite kolmetings, die driehoeke hitteverslae en die pyle windbelyning. Gapings bly oop. Herhaling en A/B gebruik die inligting wat op elke tydstip beskikbaar was. Kies **Binne-PM2.5** om ’n privaat verslag sonder vertrekname of toestelbesonderhede te maak. Hoogstens 288 outomatiese metings uit die afgelope dag word behou. Toerustingvergelykings vereis drie pare van 15 minute met beginvlakke binne 5 µg/m³. Geen vergelyking bewys die oorsaak nie.
+
+Die vyf nuwe snellers vereis bevestiging. Die verstekreël vereis minstens 35 µg/m³ én 10 µg/m³ bo die basislyn vir 15 minute. ’n Terugkeer vereis volgehoue vars metings onder die limiet en hoogstens die helfte van die styging bo die basislyn. Ontbrekende data bewys geen herstel nie. Die stil lugoefening toets styging, windoorvleueling, onderbreking, hervatting en afname sonder boodskappe of gebeure. Kies foonaflewering afsonderlik. Stil ure geld vir direkte aflewering. Die lugreëls vra geen noodklank nie.
 
 ## Weergawe 1.9.1
 

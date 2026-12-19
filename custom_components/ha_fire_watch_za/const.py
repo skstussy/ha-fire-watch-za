@@ -1,7 +1,7 @@
 """Fire Watch ZA shared settings."""
 
 DOMAIN = "ha_fire_watch_za"
-VERSION = "1.9.1"
+VERSION = "2.0.0"
 NAME = "Fire Watch ZA"
 DAY = 86400
 SENSORS = {
@@ -11,6 +11,11 @@ SENSORS = {
 }
 INTERVALS = {"firms": 60, "weather": 180, "air": 720}
 ADVANCED = [
+    "air_rise20",
+    "air_wind20",
+    "air_lost20",
+    "air_back20",
+    "air_eased20",
     "joint_start",
     "review_held",
     "room_contrast",

@@ -6,7 +6,7 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import assessment, flows14, inspector15, mission, studio
+from . import air20, assessment, flows14, inspector15, mission, studio
 from . import intelligence14 as intel
 from . import watchdesk as desk
 from .analytics import mapped, power
@@ -57,7 +57,7 @@ def make_delta(old, new, revision):
     return dict(revision=revision, keep=keep, rows=new[: len(new) - shared])
 
 
-def summary_lines(p, snap, state, pending):
+def summary_lines(p, snap, state, pending, air=None, at=None):
     """Recheck each category after quiet hours, keeping device filters independent."""
     lines = []
     pending = set(pending)
@@ -86,7 +86,9 @@ def summary_lines(p, snap, state, pending):
     if "station_lost" in pending and snap["station_missing"]:
         lines.append("Weather station reading unavailable.")
     for event in sorted(pending):
-        if event in TRANSIENT:
+        if event in air20.TOPICS and air and at and air20.current(air, event, at):
+            lines.append(air20.TOPICS[event])
+        elif event in TRANSIENT:
             lines.append("Earlier · " + TRANSIENT[event])
         elif event in EXTRA_DIGEST and active(event, p, snap):
             lines.append(EXTRA_DIGEST[event])
@@ -369,6 +371,12 @@ class Watch:
         self.client.blocked = data.get("blocked", {})
         from .household import initialise
 
+        self.air20 = {
+            k: air20.restore(
+                data.get("air20", {}).get(k, {}), p, data.get("config", {}).get(k, {}), self.history
+            )
+            for k, p in self.places.items()
+        }
         self.samples18 = {
             k: data.get("samples18", {}).get(k, []) if unchanged and self.history else []
             for k in self.places
@@ -441,6 +449,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                air20=self.air20,
                 samples18=self.samples18,
                 writes17=self.writes17,
                 notices17=self.notices17,
@@ -1138,6 +1147,11 @@ class Watch:
             self.archive[key] = [a for a in history if self.history and a[0] >= t - self.days * DAY]
             snap["calendar"] = studio.calendar(self.archive[key], p, t)
             intel.update(p, snap, self.states[key], settings, t, availability14)
+            events[key].update(
+                air20.evaluate(
+                    self.air20.setdefault(key, {}), p, snap, t, self.history, self.days, valid
+                )
+            )
             snap["processing_ms"] = round(1000 * (monotonic() - begin13), 2)
             results[key] = snap
             snap.pop("_schedule", None)
@@ -1513,7 +1527,7 @@ class Watch:
                         if len(pending) != before:
                             record["decisions"].append([t, 0, "expired_heat"])
                             record["status"] = "expired"
-                    digest = summary_lines(p, snap, state, pending)
+                    digest = summary_lines(p, snap, state, pending, self.air20.get(key), t)
                     if pending and not (digest or selected or selected_rules) and record:
                         record["status"] = "expired"
                     if digest or selected or selected_rules:
@@ -1602,7 +1616,7 @@ class Watch:
                                         if filtered
                                         and (mode == "all" or k in URGENT)
                                         and delivery_allowed(p, rule, k, t)
-                                        and summary_lines(p, snap, state, [k])
+                                        and summary_lines(p, snap, state, [k], self.air20.get(key), t)
                                     }
                                 )
                             )
@@ -1852,6 +1866,8 @@ class Watch:
     def relevant(self, event, key, entry=None):
         s, p = self.snap[key], self.places[key]
         original = (entry or {}).get("evidence", {})
+        if event in air20.TOPICS:
+            return air20.current(self.air20[key], event, int(time()))
         if event.startswith("rule_"):
             return any(
                 r["id"] == event
@@ -1981,7 +1997,11 @@ class Watch:
                 for k, p in self.places.items()
             },
             places=[
-                {k: v for k, v in p.items() if k not in ("phones", "detectors")}
+                {
+                    k: v
+                    for k, v in p.items()
+                    if k not in ("phones", "detectors", *air20.CONTEXT) and (admin or k != "room20")
+                }
                 | {"targets": len(p.get("phones", []))}
                 for p in self.places.values()
             ],
@@ -2003,6 +2023,13 @@ class Watch:
             archive=self.history_slice(t, hours, place),
             calendar15=self.calendar15,
             notices17=self.notices17 if admin else {},
+            air20={
+                k: {**v, "context": air20.context(self.hass, self.places[k], t)}
+                for k, v in self.air20.items()
+                if not place or k == place
+            }
+            if admin
+            else {},
             reviewed17=self.review17 if admin else {},
             detectors16=self.detector_data() if admin else {},
             sensors15={k: inspector15.readiness(self.hass, p, t) for k, p in self.places.items()}

@@ -4,7 +4,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
  const act=(id,label,on=false)=>btn(id,null,label,on?"primary":"ghost",esc(label));
  const box=(tag,title,body,cls="")=>`<section class="panel18 fw19 ${cls}"><small class="tag18">${tag}</small><h3>${title}</h3>${body}</section>`;
  const levels={ios_fire:"iPhone · FireWatchZA.wav · critical 100%",ios_default:"iPhone · default · critical 100%",android_fire:"Android · Fire Watch ZA",android_alarm:"Android · alarm_stream",standard:"Standard"};
- const role={heat:["Heat","Hitte"],alarm:["Household","Huishouding"],official:["Published","Gepubliseer"],forecast:["Forecast","Voorspelling"],wind:["Wind","Wind"]};
+ const role={air:["Indoor PM2.5","Binne-PM2.5"],heat:["Heat","Hitte"],alarm:["Household","Huishouding"],official:["Published","Gepubliseer"],forecast:["Forecast","Voorspelling"],wind:["Wind","Wind"]};
  const shape=(a,b)=>Math.abs((a-b+540)%360-180);
  const track=(name,values)=>`<div class="row19"><strong>${esc(name)}</strong><div>${values.map(x=>`<span data-s="${x[0]}" title="${esc(x[1])}" aria-label="${esc(x[1])}">${x[0]}</span>`).join("")}</div></div>`;
  return class extends Base{
@@ -281,7 +281,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      return `<details class="details19"><summary>${l("Incident timeline & print","Voorvaltydlyn en druk")}</summary>
       <p>${l("Events share a clock. Their causes may be unrelated.","Gebeurtenisse deel ’n tydlyn. Oorsake kan verskil.")}</p>
       <div class="control18"><label>${l("Hours before cursor","Ure voor wyser")}<select id="length19">${[6,12,24,48].map(h=>`<option ${h===(ui.length||6)?"selected":""}>${h}</option>`).join("")}</select></label>
-      ${Object.entries(role).filter(([k])=>this.private19||!["alarm","official"].includes(k)).map(([k,v])=>`<label><input type="checkbox" id="cat19${k}" ${ui.categories?ui.categories.includes(k)?"checked":"":k==="alarm"?"":"checked"}>${v[+!!this.isAf]}</label>`).join("")}</div>
+      ${Object.entries(role).filter(([k])=>k==="air"?this.airPrivate:this.private19||!["alarm","official"].includes(k)).map(([k,v])=>`<label><input type="checkbox" id="cat19${k}" ${ui.categories?ui.categories.includes(k)?"checked":"":k==="alarm"||k==="air"?"":"checked"}>${v[+!!this.isAf]}</label>`).join("")}</div>
       <div class="control18">${act("list19",l("Show timeline","Wys tydlyn"))}${this.private19?act("print19",l("Preview redacted report","Voorskou van geredigeerde verslag")):""}</div>
       <div id="result19" role="status"></div></details>`
    }
@@ -302,6 +302,12 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      for(const f of this.frames)if(f[0]>=from&&f[0]<=t){
        put("wind",f[0],fmt(f[1]," km/h")+" · "+fmt(f[2],"°")+" · "+l("model","model"));
        if(f[22]?.capture?.forecast?.length)put("forecast",f[0],l("Forecast capture · PM2.5 ","Voorspelling · PM2.5 ")+fmt(f[3]," µg/m³",1))
+     }
+     if(this.airPrivate&&ui.categories.includes("air")){
+       const samples=this.samples20(t).filter(r=>r[0]>=from);
+       put("air",t,l("Reports retained (up to 24 h)","Behoue verslae (tot 24 u)")+" · "+samples.length+" · "+l("Gaps","Gapings")+" "+samples.filter((r,i)=>i&&r[0]-samples[i-1][0]>this.feed20.gap).length);
+       for(const [a,v,saved] of samples)put("air",a,l("Automatic","Outomaties")+" · "+fmt(v," µg/m³",1)+" · "+time(saved));
+       for(const r of this.notes20(t))if(r.kind==="reading")put("air",r.at,l("Manual","Handmatig")+" · "+fmt(r.pm25," µg/m³",1)+" · "+time(r.entered))
      }
      if(this.private19){
        for(const d of this.alarms16)for(const [v,state] of d.history||[])put("alarm",v,d.room+" · "+d.kind+" · "+state,d.kind+" · "+state);
@@ -407,7 +413,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      if(a==="setup19"){const e=this.root.getElementById("setup19");e.open=!e.open;e.scrollIntoView({block:"nearest"});return}
      if(a==="preview19"){
        const out=this.root.getElementById("audio19");if(!out)return;
-       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
+       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.0/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
        this.sound19=sound;sound.volume=.08;
        sound.onended=()=>{out.textContent=l("Preview finished","Voorskou klaar");this.sound19=null};
        sound.play().then(()=>{out.textContent=l("Local preview","Plaaslike voorskou")}).catch(()=>{out.textContent=l("Preview unavailable","Voorskou onbeskikbaar")});return

@@ -30,6 +30,7 @@ async def main(days=30):
             radius=25,
             cooldown=30,
             threshold=35,
+            indoor_pm=f"sensor.indoor{i}",
             detectors=[dict(entity=f"binary_sensor.synthetic{i}", kind="smoke", room="Test")],
             phones=[],
             alerts=[],
@@ -106,7 +107,13 @@ async def main(days=30):
                 for i in range(24)
             ]
             w.forecasts = {"weather": {p["id"]: hours for p in points}}
-        snaps, _ = w.evaluate(t, fresh, set(), {p["id"]: [t, 12 + step % 41] for p in points})
+        snaps, _ = w.evaluate(
+            t,
+            fresh,
+            set(),
+            {p["id"]: [t, 12 + step % 41] for p in points},
+            indoor={p["id"]: [t, 15 + step % 33] for p in points},
+        )
         assert len(snaps) == 20
         for s in snaps.values():
             assert len(s["outlook"]) == 48
@@ -118,6 +125,7 @@ async def main(days=30):
     assert all(len(s.get("scores13", [])) <= 504 for s in w.states.values())
     assert all(len(v) == days * 24 for v in w.archive.values())
     assert all(len(v["samples9"]) <= 577 for v in w.states.values())
+    assert all(0 < len(d["trace"]) <= 288 and d["last"] == t for d in w.air20.values())
     assert ticks == days * 28 and outages == days * 2
     print(
         f"{ticks} ticks, {ticks * 20} property evaluations, {days - 1} restarts,",

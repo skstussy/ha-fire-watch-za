@@ -162,6 +162,15 @@ async def test_install_reload_remove(tmp_path):
             assert entry.runtime_data.boundaries[key] == rt.boundaries[key]
             assert entry.runtime_data.areas[key] == rt.areas[key]
             assert entry.runtime_data.places[key]["radius"] == 42
+            monitor = await entries.options.async_init(entry.entry_id)
+            monitor = await entries.options.async_configure(
+                monitor["flow_id"], {"next_step_id": "monitor20"}
+            )
+            assert monitor["step_id"] == "airmap20"
+            assert monitor["data_schema"]({})["cadence20"] == 5
+            assert not entry.runtime_data.payload()["air20"]
+            assert key in entry.runtime_data.payload(admin=True)["air20"]
+            entries.options.async_abort(monitor["flow_id"])
             eid = "binary_sensor.fictional_smoke"
             hass.states.async_set(eid, "off", {"device_class": "smoke", "friendly_name": "Test room"})
             flow = await entries.options.async_init(entry.entry_id)

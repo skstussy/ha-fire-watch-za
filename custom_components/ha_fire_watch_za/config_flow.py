@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
+from . import air20
 from .analytics import conflicts
 from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
 from .household import SOUNDS, destinations, sound_routes
@@ -275,7 +276,7 @@ class Manage(config_entries.OptionsFlowWithReload):
         ]
         return self.async_show_menu(
             step_id="init",
-            menu_options=["edit", "detectors", "delivery16", "add", "providers"]
+            menu_options=["edit", "monitor20", "detectors", "delivery16", "add", "providers"]
             + (["remove"] if len(self.places) > 1 else []),
         )
 
@@ -328,7 +329,10 @@ class Manage(config_entries.OptionsFlowWithReload):
         others = [p for p in self.places if p["id"] != self.place["id"]]
         if user_input and valid(user_input, others):
             replacement = dict(
-                user_input, id=self.place["id"], detectors=self.place.get("detectors", [])
+                user_input,
+                id=self.place["id"],
+                detectors=self.place.get("detectors", []),
+                **{k: self.place[k] for k in air20.OPTIONS if k in self.place},
             )
             self.places = [replacement if p["id"] == self.place["id"] else p for p in self.places]
             if len(others) == len(self.places):
@@ -339,6 +343,69 @@ class Manage(config_entries.OptionsFlowWithReload):
             data_schema=place_schema(self.hass, user_input or self.place),
             errors={"base": "place"} if user_input else {},
         )
+
+    async def async_step_monitor20(self, user_input=None):
+        if not user_input and len(self.places) > 1:
+            return self.choose("monitor20")
+        self.site20 = user_input["place"] if user_input else self.places[0]["id"]
+        return await self.async_step_airmap20()
+
+    async def async_step_airmap20(self, user_input=None):
+        p = next(v for v in self.places if v["id"] == self.site20)
+        roles = {
+            "indoor_pm": "pm25",
+            "pm10_in": "pm10",
+            "local_pm": "pm25",
+            "pm10_out": "pm10",
+            **{k: v[0] for k, v in air20.CONTEXT.items()},
+        }
+        errors = {}
+        if user_input is not None:
+            updated = {k: v for k, v in p.items() if k not in roles}
+            updated.update(user_input)
+            fields = [updated[k] for k in roles if updated.get(k)]
+            if (
+                conflicts(updated)
+                or any(v in {p.get(k) for k in STATION} for v in fields)
+                or len(set(fields)) != len(fields)
+                or (p.get("require_local") and not updated.get("local_pm"))
+                or not 1 <= len(updated["room20"].strip()) <= 32
+            ):
+                errors["base"] = "mapping20"
+            elif any(
+                eid
+                in {other.get(k) for k in ("indoor_pm", "local_pm", "pm10_in", "pm10_out", *PARTICLES)}
+                for eid in fields
+                for other in self.places
+                if other["id"] != p["id"]
+            ):
+                errors["base"] = "mapping20"
+            else:
+                self.places = [updated if v["id"] == p["id"] else v for v in self.places]
+                return self.finish()
+        defaults = user_input if user_input is not None else p
+        fields = {vol.Required("room20", default=defaults.get("room20", "Indoor")): str}
+        for k, kind in roles.items():
+            match = {"domain": "sensor"}
+            if k == "tvoc20":
+                match["device_class"] = [
+                    "volatile_organic_compounds",
+                    "volatile_organic_compounds_parts",
+                ]
+            elif kind != "formaldehyde":
+                match["device_class"] = kind
+            fields[
+                vol.Optional(k, description={"suggested_value": defaults[k]} if defaults.get(k) else {})
+            ] = selector({"entity": {"filter": [match]}})
+        for k, lo, hi, initial, unit in (
+            ("cadence20", 5, 15, 5, "min"),
+            ("settle20", 0, 120, 30, "min"),
+            ("indoor_limit", 1, 500, 35, "µg/m³"),
+            ("rise20", 1, 500, 10, "µg/m³"),
+            ("dwell20", 5, 60, 15, "min"),
+        ):
+            fields[vol.Required(k, default=defaults.get(k, initial))] = number(lo, hi, unit)
+        return self.async_show_form(step_id="airmap20", data_schema=vol.Schema(fields), errors=errors)
 
     async def async_step_detectors(self, user_input=None):
         if not user_input and len(self.places) > 1:

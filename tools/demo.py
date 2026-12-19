@@ -183,6 +183,7 @@ def sample():
         for i in range(24, 182)
     ]
     series = past + series + future
+    places[0].update(indoor_pm="sensor.demo_indoor", room20="Living room", indoor_limit=35)
     places[0].update(inner=5, outer=15, brief=True, brief_at="07:00", remind=20)
     area = [[18.70, -33.88], [18.71, -33.85], [18.76, -33.86], [18.75, -33.9]]
     states = {p["id"]: {} for p in places}
@@ -391,6 +392,50 @@ def sample():
                 for i in range(165, -1, -1)
             ]
         },
+        air20={
+            "home": dict(
+                fresh=True,
+                last=t - 100,
+                verified=t - 86400,
+                gap=600,
+                base=8,
+                n=48,
+                evaluated=t,
+                settled=t - 83000,
+                trace=[
+                    [
+                        t - 100 - i * 300,
+                        round(9 + 32 * max(0, 1 - abs(i - 24) / 16) + i % 4, 1),
+                        t - i * 300,
+                        19 < i < 32,
+                        i < 22,
+                        False,
+                        22,
+                        None,
+                    ]
+                    for i in reversed(range(230))
+                    if not 45 < i < 50
+                ],
+                journal=[
+                    dict(
+                        id="sample",
+                        kind="reading",
+                        room="Study",
+                        at=t - 4200,
+                        entered=t - 4100,
+                        pm25=25,
+                        pm10=34,
+                    )
+                ],
+                context=dict(
+                    temp20=[t, 23.5, "°C"],
+                    humidity20=[t, 48, "%"],
+                    co20=[t, 1, "ppm"],
+                    co2_20=[t, 580, "ppm"],
+                    tvoc20=[t, 0.034, "mg/m³"],
+                ),
+            )
+        },
         detectors16={
             "home": [
                 dict(
@@ -465,6 +510,7 @@ def build():
             "command11.js",
             "command12.js",
             "command13.js",
+            "air20.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

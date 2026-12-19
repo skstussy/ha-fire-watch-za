@@ -58,6 +58,7 @@ async def async_setup(hass, config):
                     "test_phone19",
                     "exercise18",
                     "scan18",
+                    "air20",
                     "compare18",
                     "compare15",
                     "simulate",
@@ -103,6 +104,11 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action == "air20":
+                    from .air20 import change
+
+                    connection.send_result(msg["id"], await change(rt, msg["place"], msg["item"]))
+                    return
                 if action == "test_phone19":
                     from .feedback19 import test_phone
 

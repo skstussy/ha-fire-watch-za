@@ -104,7 +104,8 @@
           "providers": "Databronne",
           "remove": "Verwyder plek",
           "detectors": "Huishoudelike verklikkers",
-          "delivery16": "Verklikkerkamer en foonwaarskuwings"
+          "delivery16": "Verklikkerkamer en foonwaarskuwings",
+          "monitor20": "Lugmonitoropstelling"
         }
       },
       "place": {
@@ -238,13 +239,42 @@
           "android_fire": "Android · Fire Watch ZA kanaal",
           "android_alarm": "Android · alarmstroom"
         }
+      },
+      "monitor20": {
+        "title": "Kies monitorplek",
+        "data": {
+          "place": "Plek"
+        }
+      },
+      "airmap20": {
+        "title": "Lugmonitoropstelling",
+        "description": "Kies bestaande Home Assistant-entiteite. Gebruik aparte sensors binne en buite. Laat onbeskikbare kanale leeg. As jy ’n keuse uitvee, word die koppeling verwyder. Hersien bestaande waarskuwings. Bevestig die nuwe reëls eers ná ’n skermkontrole in Huishouding.",
+        "data": {
+          "room20": "Kamernaam",
+          "indoor_pm": "Binne-PM2.5",
+          "pm10_in": "Binne-PM10",
+          "local_pm": "Afsonderlike buite-PM2.5",
+          "pm10_out": "Afsonderlike buite-PM10",
+          "temp20": "Binnetemperatuur",
+          "humidity20": "Binnehumiditeit",
+          "co20": "Koolstofmonoksied (CO) · slegs konteks",
+          "co2_20": "Koolstofdioksied (CO₂)",
+          "tvoc20": "Totale vlugtige organiese verbindings",
+          "hcho20": "Formaldehied · slegs benoemde HCHO-sensor",
+          "cadence20": "Verwagte verslaginterval",
+          "settle20": "Stabilisering ná ’n onderbreking",
+          "indoor_limit": "Binne-PM2.5-drempel",
+          "rise20": "Toename bo die basislyn",
+          "dwell20": "Minimum tyd vir toename en herstel"
+        }
       }
     },
     "error": {
       "place": "Kontroleer die plek, sensors en ringgroottes.",
       "dashboard": "Voer ’n pad soos /lovelace/fire in.",
       "detector": "Kies 'n ondersteunde alarm vir een plek en bevestig die kamernaam.",
-      "sound18": "Kies hoogstens een klank per gekose foon."
+      "sound18": "Kies hoogstens een klank per gekose foon.",
+      "mapping20": "Gebruik unieke sensors vir elke kamer, plek en weerrol. Behou ’n vereiste buitesensor. Gebruik ’n kamernaam van hoogstens 32 karakters."
     },
     "abort": {
       "limit": "Hoogstens 20 plekke word ondersteun.",
@@ -1886,6 +1916,56 @@
           "description": "Laat leeg vir enige plek."
         }
       }
+    },
+    "air_rise20": {
+      "name": "Volgehoue toename in binnenshuise deeltjies",
+      "description": "Vereis bevestigde binne-PM2.5. Die oorsaak van ’n verandering is onbekend.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "air_wind20": {
+      "name": "Binnenshuise toename en voorspelde windbelyning oorvleuel",
+      "description": "Vereis bevestigde binne-PM2.5. Die oorsaak van ’n verandering is onbekend.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "air_lost20": {
+      "name": "Binnenshuise deeltjiemetings onderbreek",
+      "description": "Vereis bevestigde binne-PM2.5. Die oorsaak van ’n verandering is onbekend.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "air_back20": {
+      "name": "Binnenshuise deeltjiemetings hervat",
+      "description": "Vereis bevestigde binne-PM2.5. Die oorsaak van ’n verandering is onbekend.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
+    },
+    "air_eased20": {
+      "name": "Binnenshuise deeltjies weer naby die basislyn",
+      "description": "Vereis bevestigde binne-PM2.5. Die oorsaak van ’n verandering is onbekend.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        }
+      }
     }
   },
   "entity": {
@@ -2650,7 +2730,12 @@
         "multi_pending": "Drie gevolgde ondersoeke verg hersiening",
         "joint_start": "Ondersteunde wind en hoë voorspelde PM2.5 oorvleuel, blootstelling onbevestig",
         "review_held": "Gevolgde prioriteitsgeval vir 15 minute ondersteun, brand onbevestig",
-        "room_contrast": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10"
+        "room_contrast": "Hoë binnenshuise PM2.5 oorskry buiteluglesing met minstens 10",
+        "air_rise20": "Volgehoue toename in binnenshuise deeltjies",
+        "air_wind20": "Binnenshuise toename en voorspelde windbelyning oorvleuel",
+        "air_lost20": "Binnenshuise deeltjiemetings onderbreek",
+        "air_back20": "Binnenshuise deeltjiemetings hervat",
+        "air_eased20": "Binnenshuise deeltjies weer naby die basislyn"
       }
     },
     "retention": {
