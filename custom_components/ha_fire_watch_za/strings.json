@@ -207,9 +207,10 @@
       },
       "alarms": {
         "title": "Household detectors",
-        "description": "Select smoke, gas or carbon monoxide alarm entities. Read only. New phone routes start off. An empty selection removes the mappings.",
+        "description": "Choose binary alarms. Existing mappings remain unless you confirm removal below. New routes start off.",
         "data": {
-          "alarms": "Alarm sensors"
+          "alarms": "Alarm sensors",
+          "remove_missing": "Remove all unselected detectors, including missing ones"
         }
       },
       "delivery16": {
@@ -220,10 +221,11 @@
       },
       "room16": {
         "title": "Detector room and phone alerts",
-        "description": "Empty recipients means off. Selected phones receive a new alarm once per episode, including during wildfire quiet hours. No test message is sent.",
+        "description": "Empty recipients means off. Selected phones receive a new alarm once per episode, including during wildfire quiet hours. No test message is sent.Unavailable recipients are kept unless explicitly removed.",
         "data": {
           "room": "Room label",
-          "targets": "Phones for this alarm only"
+          "targets": "Phones for this alarm only",
+          "drop_offline": "Also remove saved recipients currently unavailable"
         }
       }
     },

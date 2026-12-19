@@ -431,7 +431,10 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
-                household=self.household,
+                household={
+                    key: {eid: dict(row, saved=int(time())) for eid, row in rows.items()}
+                    for key, rows in self.household.items()
+                },
                 calendar15=self.calendar15,
                 coverage14=self.coverage14,
                 truncated=self.truncated,

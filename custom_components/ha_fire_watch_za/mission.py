@@ -200,6 +200,7 @@ def rooms(s, state, t):
 
 def archive(desk, s, t):
     """Freeze membership known at capture. Limit per-frame storage; never infer missing rows."""
+    validity = {h["time"]: h.get("level", "unknown") for h in s.get("outlook", [])}
     membership = {}
     truncated = False
     remaining = 256
@@ -212,7 +213,22 @@ def archive(desk, s, t):
     return dict(
         members=membership,
         partial=truncated or s.get("case_total", 0) > len(membership),
-        forecast=[[h["time"], h.get("pm"), h.get("wind"), h.get("direction")] for h in s["hours"][:14]],
+        forecast=[
+            [
+                h["time"],
+                h.get("pm"),
+                h.get("wind"),
+                h.get("direction"),
+                validity.get(h["time"], h.get("level", "unknown")),
+            ]
+            for h in s["hours"][:24]
+        ],
+        provenance=dict(
+            source="Open-Meteo",
+            captured=t,
+            issued=s.get("weather_issue"),
+            hours=min(len(s["hours"]), 24),
+        ),
     )
 
 

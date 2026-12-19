@@ -110,15 +110,16 @@ def air(p, s, state, t):
             while j < len(outside) and outside[j][0] < at - 300:
                 j += 1
             if j < len(outside) and abs(outside[j][0] - at) <= 300:
-                pairs.append((at, val, outside[j][1]))
+                pairs.append((at, val, outside[j][1], outside[j][0]))
                 j += 1
+        row["paired_at"] = [pairs[-1][0], pairs[-1][3]] if pairs else []
         row["pairs16"] = len(pairs)
         row["trend16"] = None
         if (
             len(pairs) >= 3
-            and t - pairs[-1][0] <= 1800
-            and t - outside[-1][0] <= 1800
-            and all(0 < b[0] - a[0] <= 1800 for a, b in pairwise(pairs))
+            and 0 <= t - pairs[-1][0] <= 1800
+            and 0 <= t - pairs[-1][3] <= 1800
+            and all(0 < b[i] - a[i] <= 1800 for a, b in pairwise(pairs) for i in (0, 3))
         ):
             row["trend16"] = [round(pairs[-1][i] - pairs[0][i], 1) for i in (1, 2)]
         row["return15"] = runs[-1][1] if runs else None

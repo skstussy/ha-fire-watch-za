@@ -1,8 +1,18 @@
 # Fire Watch ZA · User manual
 
-**Version 1.6.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.6.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.6.1
+
+Detector events now dispatch independently of provider refreshes and history writes. Each alarm retains its own delivery outcomes. Editing a room preserves unavailable phone destinations. Restart gaps, unresolved alarms and mixed service results are visible. Archived wind comparisons exclude uncertain evidence, and paired PM2.5 changes require current, continuous samples on both sides.
+
+Use the explicit removal checkbox when unmapping detectors or removing unavailable recipients. Check existing mappings after the first upgrade. Legacy rows have no registry identity until first bound. A verified registry rename follows the detector on reload. A replacement starts without the prior routes. Review the new mapping before enabling any.
+
+A storage warning means history may be incomplete. The integration retries saving without repeating notifications. An interrupted request can leave its outcome unknown. Service acceptance does not establish receipt. Check the physical device independently. After an interruption the timestamp of an observed clear is the first report available to Home Assistant. The exact transition time may be unknown.
+
+Old forecasts remain viewable. Missing validity and issue times cannot be reconstructed. Historical wind agreement excludes records without validity. Indoor and outdoor changes use one-to-one pairs within five minutes and a 30-minute maximum gap on each side.
 
 ## Using v1.6.0
 

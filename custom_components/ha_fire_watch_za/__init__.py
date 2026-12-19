@@ -260,6 +260,8 @@ async def async_unload_entry(hass, entry):
         return False
     rt = hass.data.pop(DOMAIN)
     rt.closed = True
+    if retry := getattr(rt, "detector_retry", None):
+        retry.cancel()
     async with rt.lock:
         await rt.save()
     return True

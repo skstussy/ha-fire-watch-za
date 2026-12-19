@@ -26,8 +26,8 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       if(c===this.connection16)return;
       this.stop16?.();if(!c?.addEventListener)return;
       this.connection16=c;
-      const lost=()=>{this.disconnected16=true;if(this.data)this.update16()};
-      const ready=()=>{this.disconnected16=false;if(this.data)this.update16();this.read()};
+      const lost=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.data)this.update16()};
+      const ready=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.data)this.update16();this.read()};
       c.addEventListener("disconnected",lost);c.addEventListener("ready",ready);
       this.stop16=()=>{c.removeEventListener("disconnected",lost);c.removeEventListener("ready",ready);this.disconnected16=false;this.connection16=null;this.stop16=null}
    }
@@ -40,24 +40,37 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       return (this.data.detectors16?.[key]||[]).map(d=>{
          if(this.data.demo)return d;
          const s=this._hass?.states?.[d.entity];
+         if(this.lost16)return {...d,...this.lastSeen16?.get(d.entity)};
          const state=!s?"missing":["unknown","unavailable"].includes(s.state)?s.state:
            s.attributes?.device_class===d.kind&&["on","off"].includes(s.state)?s.state:"unknown";
-         return {...d,state,changed:s?Date.parse(s.last_changed)/1000:d.changed}
+         this.lastSeen16??=new Map();
+         const prior=this.lastSeen16.get(d.entity)||d;
+         const changed=Date.parse(s?.last_changed)/1000||d.changed;
+         const live={state,changed,reported:Date.parse(s?.last_reported||s?.last_updated)/1000||d.reported,open:state==="off"?null:state==="on"?prior.open||changed||true:prior.open};
+         this.lastSeen16.set(d.entity,live);
+         return {...d,...live}
       })
    }
    get lost16(){return !this.data.demo&&(this.disconnected16||this.offline||this._hass?.connected===false||this._hass?.connection?.connected===false)}
    strip16(){
       const af=this.isAf,a=this.alarms16,stale=this.lost16;
       if(!a.length)return "";
-      const text=stale?(af?"Ontkoppel":"Disconnected")+" · "+tm(this.data.now):this.data.demo?"Demo":af?"Regstreeks":"Live";
+      const text=stale?(af?"Ontkoppel":"Disconnected"):this.data.demo?"Demo":af?"Regstreeks":"Live";
       return `<div class="mast16 ${stale?"lost16":""}"><span><i></i>${text}</span><b>${af?"Huishouding":"Household"}</b></div>`+a.map((d,i)=>{
          const key=stale?"stale":d.state;
          const state=(stale?(af?"Laaste · ":"Last · "):"")+(d.state==="on"?"▲ ":gap(d)?"? ":"✓ ")+word(d.state,af);
-         const info=label(d,af)+" · "+d.room+" · "+state;
-         return `<button class="alarm16" data-state="${esc(key)}" data-do="room16:${i}" aria-label="${esc(info)}">${glyph(d.kind)}<span><small>${esc(d.room)}</small><b>${label(d,af)} <em>${state}</em></b><time>${when(d.changed)}</time></span></button>`
+         const warning=(gap(d)&&d.open?(af?" · Geen herstel":" · Unresolved"):"")+(d.storage_error?" · Save failed":"");
+         const info=label(d,af)+" · "+d.room+" · "+state+warning;
+         return `<button class="alarm16" data-state="${esc(key)}" data-do="room16:${i}" aria-label="${esc(info)}">${glyph(d.kind)}<span><small>${esc(d.room)}</small><b>${label(d,af)} <em>${state}${warning}</em></b><time>${when(stale?d.reported:d.changed)}</time></span></button>`
       }).join("")
    }
    update16(){
+      if(!this.admin||this.mask11){
+        this.lastSeen16?.clear();this.lastStrip16=this.lanesHtml16=null;
+        if(!this.admin)this.data.detectors16={};
+        this.root.querySelectorAll(".rooms16,.lane16,.site16,#drill16,.private17").forEach(x=>x.remove());
+        this.root.querySelector(".strip16")?.replaceChildren();return
+      }
       const bar=this.root.querySelector(".strip16");if(!bar)return;
       const html=this.strip16();
       if(html===this.lastStrip16&&bar.firstChild)return;
@@ -87,7 +100,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
          <small>${af?"Laaste verslag":"Last report"} · ${when(d.reported)}<br>${af?"Foonwaarskuwings":"Phone alerts"} · ${d.routes?d.routes+" selected":af?"Af":"Off"} ${esc(d.delivery||"")}</small>
          ${gap(d)&&d.open?"<p>Previous alarm has no reported clear.</p>":""}
          <details><summary>${af?"Besonderhede":"Mapping and history"}</summary>${esc(d.entity)}<p>${when(d.since)} · recording began</p>
-         ${(d.history||[]).slice().reverse().map(([t,s])=>tool("jump15:"+t,stamp(t)+" · "+word(s,af))).join("")}</details></article>`
+         ${(d.history||[]).slice().reverse().map(([t,s,name])=>tool("jump15:"+t,stamp(t)+" · "+word(s,af)+(name?" · "+name:""))).join("")}</details></article>`
       });
       return box(af?"Huishoudelike verklikkers":"Household detectors","home",`<div class="rooms16">${sensors.join("")}</div>
         <p>${af?"Slegs gerapporteerde alarmstatus. Volg die fisiese alarm.":"Reported alarm states only. Follow the physical alarm. An outage leaves the previous alarm unresolved."}</p>
@@ -134,10 +147,10 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       });
       const h=this.forecast[this.h14??this.hour6??0];
       const available=this.frames.filter(f=>h&&f[0]<=h.time&&f[0]>=(src.point[7]??src.point[0])&&f[22]?.capture).slice(-12);
-      const matches=available.map(f=>f[22].capture.forecast?.find(x=>x[0]===h.time)).map(r=>r?wind({levels:[[r[2],r[3]]]},b):null).filter(v=>v!=null);
+      const matches=available.map(f=>f[22].capture.forecast?.find(x=>x[0]===h.time)).map(r=>r?.[4]?wind({level:r[4],levels:[[r[2],r[3]]]},b):null).filter(v=>v!=null);
       const copy=`<p>${esc(src.point[3])} · ${fmt(km," km",1)} · surface wind towards ${esc(this.place.name)}</p>
       <div class="tools9">${runs.map(r=>tool("wind16:"+r.i,stamp(r.from)+" – "+stamp(r.to)+" · "+fmt(Math.min(...r.v),"")+"–"+fmt(Math.max(...r.v)," km/h"))).join("")||"No qualifying hours in available data"}</div>
-      <p>${when(h?.time)} · ${matches.filter(Boolean).length} of ${matches.length} usable captures aligned · ${available.length-matches.length} missing or calm</p>
+      <p>${when(h?.time)} · ${matches.filter(Boolean).length} of ${matches.length} usable captures aligned · ${available.length-matches.length} excluded (legacy, conflict, missing, calm or outside forecast)</p>
       <small>First and last aligned hours · select to map. Captures may share one forecast. Geometry does not establish smoke arrival.</small>`;
       return box(this.isAf?"Windrigting per uur":"Wind alignment windows","wind",copy)+base
    }
@@ -159,7 +172,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
    lanes16(){
       const t=this.end;
       const lanes=this.alarms16.map(d=>{
-        const rows=d.history||[],s=rows.filter(x=>x[0]<=t).at(-1)?.[1];
+        const rows=d.history||[],s=d.breaks?.some(([a,b])=>a<t&&t<b)?"unknown":rows.filter(x=>x[0]<=t).at(-1)?.[1];
         return `<div class="lane16"><strong>${esc(d.room)} · ${label(d,this.isAf)}</strong><span>${word(s,this.isAf)}</span><div>${rows.filter(x=>Math.abs(t-x[0])<=12*hour).map(([at,status])=>`<button data-do="jump15:${at}" data-state="${esc(status)}" title="${stamp(at)} · ${word(status,this.isAf)}" aria-label="${stamp(at)} · ${word(status,this.isAf)}" style="left:${50+(at-t)/864}%">◆</button>`).join("")}</div></div>`
       });
       const later=this.lateRows16(),next=later.length?later.reduce((a,r)=>Math.min(a,r[7]),Infinity):null;

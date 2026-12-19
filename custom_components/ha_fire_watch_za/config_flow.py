@@ -9,6 +9,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
 from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
+from .household import destinations
 from .operations import STATION
 
 
@@ -253,7 +254,13 @@ class Setup(config_entries.ConfigFlow, domain=DOMAIN):
 class Manage(config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
         self.settings = dict(self.config_entry.options)
-        self.places = list(self.settings.pop("places"))
+        rt = self.config_entry.runtime_data
+        self.places = [
+            dict(p, detectors=rt.places[p["id"]].get("detectors", []))
+            if rt and p["id"] in rt.places
+            else p
+            for p in self.settings.pop("places")
+        ]
         return self.async_show_menu(
             step_id="init",
             menu_options=["edit", "detectors", "delivery16", "add", "providers"]
@@ -334,11 +341,16 @@ class Manage(config_entries.OptionsFlowWithReload):
         current = {d["entity"]: d for d in p.get("detectors", [])}
         errors = {}
         if user_input is not None:
-            ids = user_input.get("alarms", [])
+            ids = list(user_input.get("alarms", []))
+            if not user_input.get("remove_missing"):
+                ids.extend(e for e in current if e not in ids)
             other = {d["entity"] for v in self.places if v != p for d in v.get("detectors", [])}
             chosen = []
             for eid in ids:
                 state = self.hass.states.get(eid)
+                if eid in current and (not state or not state.attributes.get("device_class")):
+                    chosen.append(current[eid])
+                    continue
                 kind = state.attributes.get("device_class") if state else None
                 if eid in other or not eid.startswith("binary_sensor.") or kind not in TYPES:
                     errors["base"] = "detector"
@@ -354,6 +366,7 @@ class Manage(config_entries.OptionsFlowWithReload):
                         room=room,
                         health=self.health16(eid),
                         targets=prior.get("targets", []),
+                        identity=prior.get("identity"),
                     )
                 )
             if not errors and len(chosen) == len(set(ids)):
@@ -364,6 +377,7 @@ class Manage(config_entries.OptionsFlowWithReload):
             errors=errors,
             data_schema=vol.Schema(
                 {
+                    **({vol.Optional("remove_missing", default=False): bool} if current else {}),
                     vol.Optional("alarms", description={"suggested_value": list(current)}): selector(
                         {
                             "entity": {
@@ -373,7 +387,7 @@ class Manage(config_entries.OptionsFlowWithReload):
                                 ],
                             }
                         }
-                    )
+                    ),
                 }
             ),
         )
@@ -430,7 +444,13 @@ class Manage(config_entries.OptionsFlowWithReload):
             and set(user_input.get("targets", [])) <= set(phones)
         ):
             ds = [
-                dict(v, room=user_input["room"].strip(), targets=user_input.get("targets", []))
+                dict(
+                    v,
+                    room=user_input["room"].strip(),
+                    targets=user_input.get("targets", [])
+                    if user_input.get("drop_offline")
+                    else destinations(d, phones, user_input.get("targets", [])),
+                )
                 if v == d
                 else v
                 for v in p["detectors"]
@@ -438,6 +458,8 @@ class Manage(config_entries.OptionsFlowWithReload):
             self.places = [dict(v, detectors=ds) if v == p else v for v in self.places]
             return self.finish()
         fields = {vol.Required("room", default=d["room"]): str}
+        if set(d["targets"]) - set(phones):
+            fields[vol.Optional("drop_offline", default=False)] = bool
         if phones:
             fields[vol.Optional("targets", default=[x for x in d["targets"] if x in phones])] = choices(
                 phones, True

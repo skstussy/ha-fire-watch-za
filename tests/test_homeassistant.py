@@ -190,6 +190,13 @@ async def test_install_reload_remove(tmp_path):
             assert await entries.async_reload(entry.entry_id)
             await hass.async_block_till_done(wait_background_tasks=True)
             assert any(v[1] == "on" for v in entry.runtime_data.household[key][eid]["history"])
+            hass.states.async_remove(eid)
+            flow = await entries.options.async_init(entry.entry_id)
+            flow = await entries.options.async_configure(flow["flow_id"], {"next_step_id": "detectors"})
+            result = await entries.options.async_configure(flow["flow_id"], {"alarms": []})
+            assert result["type"] == "create_entry"
+            await hass.async_block_till_done(wait_background_tasks=True)
+            assert entry.options["places"][0]["detectors"][0]["entity"] == eid
             await entries.async_remove(entry.entry_id)
             assert DOMAIN not in hass.data
     finally:

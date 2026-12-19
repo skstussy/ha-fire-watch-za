@@ -246,7 +246,10 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       }
       else if (action === "read" && this.data && (!this.data.window||this.data.window===Math.min(this.retention*24,windowHours))) cmd.revision = this.data.revision;
       if (action === "mute") cmd.revision = context.revision;
-      const d = await shareRead(this._hass,cmd);
+      const auth=[this._hass.user?.id,this._hass.user?.is_admin,this.connectionEpoch16];
+      const d = {...await shareRead(this._hass,cmd)};
+      if(auth[0]!==this._hass.user?.id||auth[1]!==this._hass.user?.is_admin||auth[2]!==this.connectionEpoch16){this.again=true;return}
+      if(!this._hass.user?.is_admin)d.detectors16={};
       if(d.tail&&this.data?.revision===d.revision&&cmd.prefix===this.data.rows.length)d.rows=this.data.rows.concat(d.tail);
       if(d.delta) d.rows=d.delta.rows.concat(this.data.rows.slice(d.delta.keep)).slice(0,d.size);
       if (!d.rows) d.rows = d.size==null||d.size===this.data.rows.length?this.data.rows:this.data.rows.slice(0,d.size);
@@ -266,7 +269,9 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         if(this.data?.revision===d.revision&&this.data?.rows?.length===d.rows.length&&this.data.sorted)d.sorted=this.data.sorted;
         else d.sorted=await this.order6(d.rows)
       }
+      if(auth[0]!==this._hass.user?.id||auth[1]!==this._hass.user?.is_admin||auth[2]!==this.connectionEpoch16){this.again=true;return}
       this.data = d;
+      this.disconnected16=false;
       if(windowHours<target&&d.window>=windowHours&&d.days>7)this.again=true;
       this.offline=false;
       if(action==="boundary"||action==="area"){this.drawing=null;this.zoneEdit=null}

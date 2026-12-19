@@ -1371,3 +1371,22 @@ def test_review9_command10(browser, width):
     assert [k for k, v in result.items() if not v] == []
     assert not errors
     page.close()
+
+
+def test_review9_alarm_privacy_and_archive(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator(".alarm16").first.wait_for()
+    assert page.evaluate("""()=>{
+      const c=document.querySelector('fire-watch-za'),q=s=>c.root.querySelector(s);
+      const a=c.data.detectors16.home[0];
+      a.state="unavailable";a.open=c.data.now-900;
+      c.click('tab:12');
+      if(!q('.strip16').textContent.includes("Unresolved")||!q('.rooms16'))return false;
+      c.mask11=true;c.update16();
+      if(q('.rooms16,.lane16,.alarm16'))return false;
+      c.mask11=false;c.click("tab:1");
+      c.data.demo=false;c._hass={user:{is_admin:false}};c.update16();
+      return !q('.alarm16,.rooms16,.lane16')&&!c.data.detectors16.home
+    }""")
+    page.close()

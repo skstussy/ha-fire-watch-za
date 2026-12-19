@@ -6,15 +6,15 @@
 
 Monitor satellite heat detections, compare observations across all nine provinces and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
-**v1.6.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
+**v1.6.1 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
 
-[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.0/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
+[User manual](docs/MANUAL.md) · [Sources and licensing](docs/SOURCES.md) · [Download the interactive demo](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.1/fire-watch-za-preview.html) · [Releases](https://github.com/skstussy/ha-fire-watch-za/releases)
 
 ![Fire Watch ZA with fictional heat detections near Cape Town](docs/command10.png)
 
 > **Situational awareness only.** A satellite hotspot can have several causes. Missing observations never establish extinguishment. Forecast conditions and wind alignment cannot confirm a fire, smoke at your home or a safe route. Follow emergency services and official warnings.
 
-## Fire Watch ZA v1.6.0
+## Fire Watch ZA v1.6.1
 
 [Command Centre 10](docs/MANUAL.md#using-v160) keeps live household smoke, gas and CO alarms visible during fire playback. Map existing Home Assistant binary sensors, review room history, compare measured PM2.5 and inspect hourly wind alignment. Try simultaneous alarms in the silent drill. Household phone routes start empty and are independent of wildfire schedules.
 
@@ -26,7 +26,7 @@ Local detector states are separate from regional risk. Always follow your physic
 
 ## Fire Watch ZA v1.5.0
 
-[Command Centre 9](docs/MANUAL.md#using-v150) adds a decision inspector, a silent routing drill, paired rule revisions and a smoke timeline. Follow the same heat observation across sites, compare forecast revisions and check archive integrity without changing saved history.
+[Command Centre 9](docs/MANUAL.md#using-v161) adds a decision inspector, a silent routing drill, paired rule revisions and a smoke timeline. Follow the same heat observation across sites, compare forecast revisions and check archive integrity without changing saved history.
 
 See [validation and performance](docs/VALIDATION-150.md) for test workloads and limitations.
 
@@ -164,7 +164,7 @@ Sensor changes reset the affected particle history. New satellite pairs take pri
 - **Six compact cards** bring the total to 13. Build a small wall dashboard or use the full command centre. Choose reduced motion, alternative colours and named map presets.
 - **50 automation triggers**, location-aware access, geographic indexing, configurable storage limits, seven property profiles and printable household plans are included.
 
-[Read the v1.6.0 manual](docs/MANUAL.md#using-v150) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.0/SHA256SUMS.txt)
+[Read the v1.6.1 manual](docs/MANUAL.md#using-v161) · [Provider review](docs/SOURCES.md) · [Checksums](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.1/SHA256SUMS.txt)
 
 ![Recurring heat and multi-satellite investigations using fictional observations](docs/activity.png)
 
@@ -239,7 +239,7 @@ All screenshots and the offline preview use fictional conditions. The preview di
 
 ## Install
 
-1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v1.6.0 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.0/ha-fire-watch-za-1.6.0.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
+1. [Add Fire Watch ZA to HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration) as a custom integration and download it. For manual installation, [download the v1.6.1 ZIP](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.6.1/ha-fire-watch-za-1.6.1.zip) and copy `custom_components/ha_fire_watch_za` into your Home Assistant configuration's `custom_components` directory.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Fire Watch ZA**.
 3. Choose a pin, radius and optional alert settings. Enable Open-Meteo to use the weather, regional PM2.5 and smoke features.
 4. Refresh the frontend. Edit the dashboard and add the **Fire Watch ZA** card. Try a full-width section. Use the visual editor to choose the default location, layers, appearance and playback range.

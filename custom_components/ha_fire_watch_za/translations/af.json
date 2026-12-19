@@ -206,9 +206,10 @@
       },
       "alarms": {
         "title": "Huishoudelike verklikkers",
-        "description": "Kies rook-, gas- of koolstofmonoksiedalarms. Slegs lees. Nuwe foonroetes is af. 'n Leë keuse verwyder die koppelings.",
+        "description": "Bestaande keuses bly bewaar tensy verwydering bevestig word.",
         "data": {
-          "alarms": "Alarmsensors"
+          "alarms": "Alarmsensors",
+          "remove_missing": "Verwyder alle ongekose verklikkers"
         }
       },
       "delivery16": {
@@ -219,10 +220,11 @@
       },
       "room16": {
         "title": "Verklikkerkamer en foonwaarskuwings",
-        "description": "Geen ontvangers beteken af. Gekose fone kry een boodskap per nuwe alarm, ook tydens stil ure. Geen toetsboodskap word gestuur nie.",
+        "description": "Geen ontvangers beteken af. Gekose fone kry een boodskap per nuwe alarm, ook tydens stil ure. Geen toetsboodskap word gestuur nie. Vanlyn ontvangers bly bewaar.",
         "data": {
           "room": "Kamernaam",
-          "targets": "Fone vir slegs dié alarm"
+          "targets": "Fone vir slegs dié alarm",
+          "drop_offline": "Verwyder ook vanlyn ontvangers"
         }
       }
     },

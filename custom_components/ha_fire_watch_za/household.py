@@ -1,6 +1,9 @@
 """Local detector state. Independent of fire scoring and regional notifications."""
 
+import asyncio
+import logging
 from time import time
+from uuid import uuid4
 
 from .const import DOMAIN
 
@@ -25,14 +28,15 @@ def observe(row, state, t, *, initial=False):
         return []
     log = row.setdefault("history", [])
     if initial and previous is not None:
-        log.append([t, "restart"])
-        if previous == state:
-            log.append([t, state])
+        start = row.get("saved", row.get("changed", t))
+        row["startup"] = [t, state]
+        if start < t:
+            row["breaks"] = ([*row.get("breaks", []), [start, t]])[-256:]
     row["state"] = state
     row.setdefault("since", t)
     events = []
     if previous != state:
-        log.append([t, state])
+        log.append([t, state, row.get("room")])
         row["changed"] = t
         if previous in KNOWN and state not in KNOWN:
             events.append("detector_lost")
@@ -40,6 +44,8 @@ def observe(row, state, t, *, initial=False):
             events.append("detector_restored")
         if state == "on" and not row.get("open"):
             row["open"] = t
+            row["episode"] = uuid4().hex
+            row.pop("results", None)
             row.pop("delivery", None)
             events.append("detector_alarm")
         if state == "off" and row.pop("open", None) is not None:
@@ -68,10 +74,122 @@ def drill():
 
 def initialise(places, stored):
     return {
-        key: {v["entity"]: stored.get(key, {}).get(v["entity"], {}) for v in p.get("detectors", [])}
+        key: {
+            v["entity"]: stored.get(key, {}).get(
+                v["entity"],
+                next(
+                    (x for x in stored.get(key, {}).values() if x.get("configured") == v["entity"]), {}
+                ),
+            )
+            for v in p.get("detectors", [])
+        }
         for key, p in places.items()
         if p.get("detectors")
     }
+
+
+def bind(rt, registry):
+    """Recover verified renames and quarantine reused IDs. Legacy data binds on first upgrade."""
+    for key, rows in rt.household.items():
+        p = rt.places[key]
+        updated = []
+        resolved = {}
+        for original in p["detectors"]:
+            det = dict(original)
+            eid = det["entity"]
+            row = rows[eid]
+            identity = det.get("identity") or row.get("identity")
+            if identity:
+                current = registry.async_get_entity_id(*identity[:3])
+                if current:
+                    eid = current
+            obj = registry.async_get(eid)
+            new = [obj.domain, obj.platform, obj.unique_id, obj.id, obj.device_id] if obj else None
+            if (new and identity and new != identity) or row.get("kind", det["kind"]) != det["kind"]:
+                row = {}
+                det.update(targets=[], health={}, room=eid)
+            if new:
+                det["identity"] = new
+            det["entity"] = eid
+            row.update(
+                configured=original["entity"],
+                identity=new or identity,
+                kind=det["kind"],
+                room=det["room"],
+            )
+            updated.append(det)
+            resolved[eid] = row
+        rt.places[key] = dict(p, detectors=updated)
+        rt.household[key] = resolved
+
+
+def destinations(det, phones, selected):
+    """Keep saved routes during a service outage, unless explicitly removed."""
+    return list(dict.fromkeys([*selected, *(x for x in det["targets"] if x not in phones)]))
+
+
+def routes(hass, det):
+    return {
+        p: p.startswith("mobile_app_") and hass.services.has_service("notify", p)
+        for p in dict.fromkeys(det.get("targets", []))
+    }
+
+
+async def deliver(hass, det, place, reason):
+    from homeassistant.exceptions import HomeAssistantError
+
+    limit = asyncio.Semaphore(4)
+
+    async def call(phone, ok):
+        if not ok:
+            return "Unavailable"
+        async with limit:
+            try:
+                async with asyncio.timeout(10):
+                    await hass.services.async_call(
+                        "notify",
+                        phone,
+                        {"title": "Fire Watch ZA · " + place, "message": reason},
+                        blocking=True,
+                    )
+                return "Service accepted"
+            except TimeoutError:
+                return "Timed out"
+            except HomeAssistantError, OSError:
+                return "Failed"
+
+    return await asyncio.gather(*(call(k, v) for k, v in routes(hass, det).items()))
+
+
+def outcome(results):
+    return (
+        results[0]
+        if len(set(results)) == 1
+        else "Mixed · " + ", ".join(f"{x} {results.count(x)}" for x in sorted(set(results)))
+    )
+
+
+async def persist(rt):
+    # Storage is serialised with the provider store, never with alarm dispatch.
+    async with rt.lock:
+        if rt.closed:
+            return
+        try:
+            await rt.save()
+            rt.detector_error = False
+        except Exception:
+            logging.getLogger(__name__).exception("Detector history write failed, retrying")
+            rt.detector_error = True
+            if not getattr(rt, "detector_retry", None):
+
+                def retry():
+                    rt.detector_retry = None
+                    if not rt.closed:
+                        rt.entry.async_create_background_task(
+                            rt.hass, persist(rt), "Detector save retry"
+                        )
+
+                rt.detector_retry = asyncio.get_running_loop().call_later(10, retry)
 
 
 def payload(rt):
@@ -89,6 +207,9 @@ def payload(rt):
                 health=det.get("health", {}),
                 routes=len(det.get("targets", [])),
             )
+            attrs.pop("identity", None)
+            attrs.pop("configured", None)
+            attrs["storage_error"] = getattr(rt, "detector_error", False)
             attrs["reported"] = int(ent.last_reported.timestamp()) if ent else None
             items.append(attrs)
         result[key] = items
@@ -97,60 +218,58 @@ def payload(rt):
 
 def attach(hass, entry, rt):
     from homeassistant.core import callback
-    from homeassistant.exceptions import HomeAssistantError
+    from homeassistant.helpers import entity_registry as er
     from homeassistant.helpers.event import async_track_state_change_event
 
+    registry = er.async_get(hass)
+    bind(rt, registry)
     devices = {d["entity"]: (k, d) for k, p in rt.places.items() for d in p.get("detectors", [])}
     if not devices:
         return
 
-    async def handle(key, det, state, at):
-        async with rt.lock:
-            if rt.closed:
-                return
-            row = rt.household[key][det["entity"]]
-            if row.get("state") == state:
-                return
-            events = observe(row, state, at)
-            await rt.save()
-            place = rt.places[key]["name"]
-            reason = det["room"] + " · " + det["kind"].replace("_", " ") + " · " + state
-            for signal in events:
-                rt.dispatch(
-                    hass, DOMAIN + "_household", signal, place, reason, det["room"], det["kind"]
-                )
-        if "detector_alarm" in events and not rt.closed:
-            for phone in dict.fromkeys(det.get("targets", [])):
-                if not phone.startswith("mobile_app_") or not hass.services.has_service(
-                    "notify", phone
-                ):
-                    row["delivery"] = "Unavailable"
-                    continue
-                try:
-                    await hass.services.async_call(
-                        "notify",
-                        phone,
-                        {"title": "Fire Watch ZA · " + place, "message": reason},
-                        blocking=True,
-                    )
-                    if row.get("delivery") != "Failed":
-                        row["delivery"] = "Service accepted"
-                except HomeAssistantError:
-                    row["delivery"] = "Failed"
+    def read(det, ent):
+        obj = registry.async_get(det["entity"])
+        if det.get("identity") and (
+            not obj or obj.id != det["identity"][3] or obj.device_id != det["identity"][4]
+        ):
+            return "missing"
+        return state_of(ent, det["kind"])
+
+    async def send(row, episode, det, place, reason):
+        if rt.closed:
+            return
+        results = await deliver(hass, det, place, reason)
+        if rt.closed or not results:
+            return
+        row["attempts"] = ([*row.get("attempts", []), [episode, int(time()), results]])[-32:]
+        if row.get("episode") == episode:
+            row.update(results=results, delivery=outcome(results))
+        await persist(rt)
 
     @callback
     def changed(event):
+        if rt.closed:
+            return
         key, det = devices[event.data["entity_id"]]
-        state = state_of(event.data.get("new_state"), det["kind"])
-        entry.async_create_background_task(
-            hass, handle(key, det, state, int(time())), "Household detector update"
-        )
+        row = rt.household[key][det["entity"]]
+        state = read(det, event.data.get("new_state"))
+        if row.get("state") == state:
+            return
+        events = observe(row, state, int(time()))
+        place = rt.places[key]["name"]
+        reason = det["room"] + " · " + det["kind"].replace("_", " ") + " · " + state
+        for signal in events:
+            rt.dispatch(hass, DOMAIN + "_household", signal, place, reason, det["room"], det["kind"])
+        if "detector_alarm" in events and det.get("targets"):
+            row["delivery"] = "Pending"
+            entry.async_create_background_task(
+                hass, send(row, row["episode"], det, place, reason), "Household delivery"
+            )
+        entry.async_create_background_task(hass, persist(rt), "Household history")
 
     for eid, (key, det) in devices.items():
-        observe(
-            rt.household[key][eid],
-            state_of(hass.states.get(eid), det["kind"]),
-            int(time()),
-            initial=True,
-        )
+        row = rt.household[key][eid]
+        if row.get("delivery") == "Pending":
+            row["delivery"] = "Outcome unknown"
+        observe(row, read(det, hass.states.get(eid)), int(time()), initial=True)
     entry.async_on_unload(async_track_state_change_event(hass, list(devices), changed))
