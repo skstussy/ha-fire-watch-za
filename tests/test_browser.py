@@ -1535,3 +1535,41 @@ def test_review9_command12(browser, width, height):
     assert not errors, errors
     assert all(checks.values()), [k for k, v in checks.items() if not v]
     page.close()
+
+
+def test_review9_patch181(browser):
+    page = browser.new_page(viewport={"width": 1280, "height": 850}, reduced_motion="reduce")
+    page.goto(build().as_uri())
+    page.locator(".horizon18").first.wait_for()
+    result = page.evaluate("""async()=>{
+      const c=document.querySelector('fire-watch-za'), q=s=>c.root.querySelector(s), ok={}, t=c.data.now, p=c.place, base=Math.floor(t/3600)*3600;
+      const a=[t-20,p.location.latitude,p.location.longitude,'MODIS',1,'Terra',50,t], b=a.slice();b[5]='Aqua';
+      const late=[t-91000,...a.slice(1)];
+      c.data={...c.data,rows:[a,b],receipts18:[late],window:24};
+      c.checkpoint18(p,true);
+      const ids=c.events17.filter(r=>r[0]==='heat').map(r=>r[2]);
+      ok.identity=new Set(ids).size===3;
+      c.data={...c.data,rows:[a,b,[t-30,...a.slice(1)]]};
+      ok.second=c.recent18().list.filter(x=>x[0]==="heat").length===1;
+      c.data.health.weather={ok:t-50,failed:true,valid_by_place:{[p.id]:t+100}};
+      c.snap.failed=[];ok.place=c.coverage18().includes('weather</strong><small>Checked');
+      c.snap.failed=['weather'];c.snap.contributors=[];
+      ok.fail=c.windLab().includes('Source assessment incomplete');
+      c.snap.failed=[];c.snap.outlook[0]={...c.snap.outlook[0],time:base,levels:[[15,10],[null,null],[null,null]],pm:4};
+      const point=[t-600,p.location.latitude,p.location.longitude,'N20'];
+      c.snap.contributors=[{point,at:base,km:1,parts:[0,1,2,1],score:4,level:'conflict',mask17:['conflict']}];
+      const f=[...c.frames.at(-1)];f[0]=t-10;f[22]={capture:{forecast:[[base,4,15,10,'possible']],masks17:[[point,['possible']]]}};
+      Object.defineProperty(c,'frames',{value:[f],configurable:true});
+      ok.change=c.windLab().includes('Earlier capture');
+      delete c.frames;
+      c.data.demo=false;c._hass={user:{is_admin:true,id:'test'},states:{},callWS:async()=>({count:0,history:false})};
+      c.tab=8;c.render();await c.request18('compare18',{a:6,b:9});c.render();
+      ok.rule=q('#rule18a').value==='6'&&q('#rule18b').value==='9'&&q('#response18').textContent.includes('History disabled');
+      q('#rule18a').value='3';await c.change(q('#rule18a'));
+      ok.reset=!q('#response18').textContent;
+      c.data.demo=true;c.click("tab:1");c.playAt(t-23*3600);c.click("a18");
+      ok.partial=q('.duo18 .legend18')?.textContent.includes('Partial');
+      return ok
+    }""")
+    assert all(result.values()), result
+    page.close()

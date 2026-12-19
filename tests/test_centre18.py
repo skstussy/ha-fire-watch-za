@@ -144,3 +144,84 @@ def test_detector_episode_separation():
     assert len(row["boots18"]) == 2 and len(row["reports18"]) == 1
     ids = [row["links18"][x] for x in row["edges17"][1:]]
     assert len(set(ids[:-1])) == 1 and ids[0] != ids[-1]
+
+
+async def test_partial_recipient_error_and_cancellation():
+    service = AsyncMock(side_effect=[RuntimeError("mock service"), None])
+    hass = NS(services=NS(has_service=lambda *_: True, async_call=service))
+    det = dict(targets=["mobile_app_a", "mobile_app_b"])
+    assert await hh.deliver(hass, det, "Example", "Alarm") == ["Failed", "Service accepted"]
+    service.side_effect = asyncio.CancelledError()
+    with pytest.raises(asyncio.CancelledError):
+        await hh.deliver(hass, det, "Example", "Alarm")
+
+
+def test_source_missing_and_required_pm():
+    from custom_components.ha_fire_watch_za.watchdesk import outlook
+
+    for field in ("wind", "direction", "pm"):
+        rows = [dict(time=i * 3600, wind=12, direction=270, pm=90) for i in range(1, 6)]
+        rows[2][field] = None
+        s = dict(hours=rows, failed=[])
+        outlook(dict(require_pm=True, threshold=10), s, [([3300, -30, 20, "N21"], 4, 270)], 3600)
+        assert next(iter(s["_by17"].values()))[2] == "unknown"
+
+
+def test_capture_accounting_and_drill():
+    values = c.compare([[300, 0, "--"], [1200, 0, "??"]], {2: (0, 5)})["results"][0]
+    assert values["intervals"] == values["missing"] == 1
+    assert (
+        c.request(
+            NS(history=False, samples18={"k": []}, places={"k": {"id": "k"}}),
+            None,
+            "compare18",
+            dict(place="k", item={"a": 2, "b": 3}),
+        )["history"]
+        is False
+    )
+    assert len(c.exercise()) >= 12 and all(ok for _, ok in c.exercise())
+
+
+async def test_reminder_survives_rollover_and_restart():
+    rt = runtime()
+    row = rt.household["k"]["e"]
+    row["maintenance"] = [["remind", "2099-06-01", 1]]
+    r.migrate(rt)
+    for _ in range(65):
+        await r.mark(rt, "k", dict(kind="test", date="2025-01-01", entity="e"))
+    r.migrate(rt)
+    t = int(datetime(2099, 6, 1, tzinfo=c.SAST).timestamp())
+    assert not list(c.due(rt, t - 1))
+    assert len(list(c.due(rt, t))) == 1
+    assert not list(c.due(rt, t + 1))
+    with pytest.raises(ValueError):
+        await r.mark(
+            rt,
+            "k",
+            dict(
+                kind="correction",
+                date="2099-06-01",
+                index=0,
+                original=row["maintenance"][0],
+                entity="e",
+            ),
+        )
+    rt.save.side_effect = OSError()
+    with pytest.raises(OSError):
+        await r.mark(rt, "k", dict(kind="cancel", entity="e"))
+    assert row["schedule18"][0] == "remind"
+
+
+def test_receipts_and_ambiguous_review():
+    from custom_components.ha_fire_watch_za.runtime import Watch
+
+    rt = runtime()
+    rt.rows = [[42, -30, 18, "MODIS", 2, k, 1, 100] for k in ["Terra", "Aqua"]]
+    assert Watch.receipts18(rt, 0, 95) == rt.rows
+    assert not Watch.receipts18(rt, 2, 95)
+    rt.review17["k"] = [["heat", 100, "42,-30,18,MODIS", 110]]
+    r.migrate(rt)
+    assert rt.review17["k"][0][2] == "42,-30,18,MODIS"
+    rt.rows = rt.rows[:1]
+    r.migrate(rt)
+    assert rt.review17["k"][0][2].endswith(",Terra")

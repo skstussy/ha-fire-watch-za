@@ -138,7 +138,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       return box("Property review","pin",`<div class="tools9">${["alarm","gaps","regional"].map((k,i)=>tool("order16:"+k,["Household alarms","Coverage gaps","Regional conditions"][i],key===k)).join("")}</div>`+places.map(x=>`<div class="site16">${tool("visit:"+x.p.id,x.p.name)}<span>${!this.site16(x.p.id).length?"Unmapped":this.lost16?"Disconnected":x.alarm+" alarms"}</span><span>${x.gaps} gaps</span><b>${esc(x.regional)}</b></div>`).join(""))+super.matrix11()
    }
    joint12(){
-      const srcs=this.snap.contributors||[],src=this.source14?srcs.find(r=>pin(r.point)===this.source14):srcs[0],base=super.joint12();
+      const srcs=this.snap.contributors||[],src=this.source14?srcs.find(r=>this.sourceKey18(r.point)===this.source14):srcs[0],base=super.joint12();
       if(!src)return base;
       const [km,b]=polar(this.place.location,src.point),runs=[];
       this.forecast.forEach((h,i)=>{
@@ -203,7 +203,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
         case "drill16":this.drill16();return true;
         case "order16":this.order16=b;break;
         case "wind16":{
-          const i=this.source14?this.snap.contributors.findIndex(r=>pin(r.point)===this.source14):0;
+          const i=this.source14?this.snap.contributors.findIndex(r=>this.sourceKey18(r.point)===this.source14):0;
           if(i<0)return true;
           this.click("flow14:"+i);this.h14=this.hour6=+b;break
         }

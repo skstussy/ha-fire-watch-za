@@ -204,8 +204,6 @@ def alarm_payload(det, phone, place, reason):
 
 
 async def deliver(hass, det, place, reason):
-    from homeassistant.exceptions import HomeAssistantError
-
     limit = asyncio.Semaphore(4)
 
     async def call(phone, ok):
@@ -223,7 +221,9 @@ async def deliver(hass, det, place, reason):
                 return "Service accepted"
             except TimeoutError:
                 return "Timed out"
-            except HomeAssistantError, OSError:
+            except Exception:
+                # A failing service must not discard sibling results. Cancellation propagates.
+                logging.getLogger(__name__).warning("Household notification service failed")
                 return "Failed"
 
     return await asyncio.gather(*(call(k, v) for k, v in routes(hass, det).items()))

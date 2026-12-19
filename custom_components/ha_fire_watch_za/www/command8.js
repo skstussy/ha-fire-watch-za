@@ -89,7 +89,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
     mapView(){
        let ribbon="";
        if(!this.past&&this.source14){
-          const src=this.snap.contributors?.find(r=>pin(r.point)===this.source14);
+          const src=this.snap.contributors?.find(r=>this.sourceKey18(r.point)===this.source14);
           if(src){
              const current=this.forecast[this.hour6||0],wind=current?.levels?.[this.alt11||0],bearing=polar(this.place.location,src.point)[1];
              const match=h=>{const [v,d]=h?.levels?.[this.alt11||0]||[];return v==null||v<5||d==null||["unknown","conflict"].includes(h.level)?null:Math.abs((d-bearing+540)%360-180)<=30};
@@ -117,7 +117,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
              circle(X(r[2]),Y(r[1]),5,null,"rgba(255,170,85,"+(.12+.65*(1-(t-r[0])/21600))+")",2)
           }
        }
-       const src=!this.past&&this.snap.contributors?.find(v=>pin(v.point)===this.source14)?.point;
+       const src=!this.past&&this.snap.contributors?.find(v=>this.sourceKey18(v.point)===this.source14)?.point;
        const pt=this.selected||src;
        if(flow&&pt&&pt.length&&this.layers[pt[3]]){
           const x=X(pt[2]),y=Y(pt[1]);
@@ -267,7 +267,7 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
           case "forecast14":this.h14=+b;if(+b<24)this.hour6=+b;break;
           case "toggle14":this.saveLocal({layers14:{...this.saved.layers14,[b]:!this.saved.layers14?.[b]}});break;
           case "flow14":{
-             const source=this.snap.contributors[+b],r=source.point;this.source14=pin(r);this.alt11=0;
+             const source=this.snap.contributors[+b],r=source.point;this.source14=this.sourceKey18(r);this.alt11=0;
              this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===source.at));this.click("tab:0");this.layers[r[3]]=true;this.map.fit(false);break
           }
           case "clearflow14":this.source14=null;break;

@@ -168,10 +168,34 @@ def migrate(rt):
             item.setdefault("id", uuid4().hex)
         devices = rt.household.get(key, {})
         for d in devices.values():
+            if "schedule18" not in d:
+                d["schedule18"] = next(
+                    (x for x in reversed(d.get("maintenance", [])) if x[0] in ("remind", "cancel")),
+                    None,
+                )
             if len(d.get("edges17", [])) != len(d.get("history", [])):
                 d["edges17"] = [uuid4().hex for _ in d["history"]]
         for mark in rt.review17[key]:
             category, stamp, ref, _ = mark
+            if category == "heat" and str(ref).count(",") == 3:
+                # JS formats coordinates as numbers. Only migrate a unique observation.
+                try:
+                    sec, lat, lon, sensor = ref.split(",")
+                    hits = [
+                        r
+                        for r in getattr(rt, "rows", [])
+                        if len(r) > 7
+                        and r[7] == stamp
+                        and r[0] == int(sec)
+                        and r[1] == float(lat)
+                        and r[2] == float(lon)
+                        and r[3] == sensor
+                    ]
+                    if len(hits) == 1:
+                        mark[2] = ref + "," + str(hits[0][5])
+                except ValueError:
+                    pass
+                continue
             if category == "official":
                 ids = [x["id"] for x in notices if x["time"] == stamp]
             elif category == "alarm" and ref in devices:
@@ -204,6 +228,7 @@ async def mark(rt, key, item):
         if request and request in saved:
             return
         at = int(time())
+        schedule = None
         if kind == "publication":
             url = item["url"].strip()
             source = urlsplit(url)
@@ -281,18 +306,24 @@ async def mark(rt, key, item):
                 if (
                     not 0 <= index < len(records)
                     or records[index] != item["original"]
+                    or (records[index][0] != "replace" and day > today)
                     or records[index][0] in ("remind", "cancel", "correction")
                 ):
                     raise ValueError
                 records.append([kind, day.isoformat(), at, records[index][:3]])
             else:
                 records.append([kind, day.isoformat(), at])
+            if kind in ("remind", "cancel"):
+                schedule = (row, row.get("schedule18"))
+                row["schedule18"] = records[-1]
             del records[:-64]
         if request:
             rt.writes17[key] = [*saved, request][-256:]
         try:
             await rt.save()
         except BaseException:
+            if schedule:
+                schedule[0]["schedule18"] = schedule[1]
             entries[:] = previous
             rt.writes17[key] = saved
             raise

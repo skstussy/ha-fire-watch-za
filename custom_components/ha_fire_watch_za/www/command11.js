@@ -6,7 +6,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
  const empty=text=>`<p class="empty17">${esc(text)}</p>`;
  const bands=rows=>`<div class="bands17">${rows.map(([a,b])=>`<span><small>${esc(a)}</small><b>${esc(String(b))}</b></span>`).join("")}</div>`;
  const arc=(a,b)=>Math.abs((a-b+540)%360-180);
- const key=r=>r.slice(0,4).join();
+ const key=r=>r.slice(0,4).join()+(r[5]!=null?","+r[5]:"");
  const seen=(r,t)=>Number.isFinite(r[7])&&r[7]<=t&&r[0]<=t;
  const status=(h,b)=>{
    if(!h||["unknown","conflict"].includes(h[4])||!h[4]||h[2]==null||h[3]==null||h[2]<5)return null;
@@ -92,12 +92,16 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
       this.cache17={rows:this.data.rows,place:this.place,radius:this.place.radius,points};
       return points
    }
+   get receipts18(){
+      const late=this.data.receipts18||[];
+      return late.length?this.points17.concat(late.filter(r=>polar(this.place.location,r)[0]<=this.place.radius)):this.points17
+   }
    get events17(){
       const events=[];
       this.alarms16.forEach((d,i)=>(d.history||[]).forEach(([at,state,name],j)=>{
         if(state!=="restart")events.push(["alarm",at,d.edges17?.[j]||d.entity+"-"+j,(name||d.room)+" · "+label(d,this.isAf)+" · "+state])
       }));
-      this.points17.forEach(r=>{if(r[7])events.push(["heat",r[7],key(r),r[3]+" · observed "+stamp(r[0])])});
+      this.receipts18.forEach(r=>{if(r[7])events.push(["heat",r[7],key(r),r[3]+" · observed "+stamp(r[0])])});
       this.notices17.forEach((r,i)=>events.push(["official",r.time,r.id??i,r.title+" · "+r.status,r.url]));
       let previous=null;
       for(const f of this.frames){
@@ -141,7 +145,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
         const prior=this.frames.filter(f=>f[0]>=(s.point[7]||s.point[0])&&f[0]<this.data.now&&f[22]?.capture?.forecast?.length).reverse().find(f=>{
           const c=f[22].capture,mask=c.masks17?.find(([p])=>key(p)===key(s.point))?.[1];
           const past=maskRows(c.forecast,mask).filter(r=>r[0]>=base&&r[0]<base+n*H&&status(r,b)!=null&&current.some(h=>h[0]===r[0]&&status(h,b)!=null));
-          if(!past.some(r=>current.some(h=>h[0]===r[0]&&(h[2]!==r[2]||h[3]!==r[3]))))return false;
+          if(!past.some(r=>current.some(h=>h[0]===r[0]&&(h[2]!==r[2]||h[3]!==r[3]||h[4]!==r[4]||this.place.require_pm&&h[1]!==r[1]))))return false;
           common=past.length;old=window17(past,base,n,b);return true
         });
         return {km,w,i,s,old,prior,common}
@@ -279,7 +283,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
           if(hit&&this.group17.place===this.place.id&&this.admin&&!this.mask11){
             this.message=hit[3];this.queueKey17=hit[0];
             if(hit[0]==="heat"){
-              const p=this.points17.find(r=>key(r)===hit[2]);
+              const p=this.receipts18.find(r=>key(r)===hit[2]);
               if(p)this.map.focus(p[1],p[2],10)
             }
           }
@@ -292,7 +296,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
              this.cursor=hit[1];this.tab=1;
              this.group17={place:this.place.id,time:hit[1],rows:rows.filter(x=>x[1]===hit[1])};
              if(hit[0]==="heat"){
-                const point=this.points17.find(r=>key(r)===hit[2]);this.layers[point[3]]=true;this.map.focus(point[1],point[2],10)
+                const point=this.receipts18.find(r=>key(r)===hit[2]);this.layers[point[3]]=true;this.map.focus(point[1],point[2],10)
              }
           }else this.message="No further changes in retained evidence";
           break

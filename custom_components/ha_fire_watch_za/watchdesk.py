@@ -198,7 +198,17 @@ def outlook(p, s, live, t):
     by = {}
     run = 0
     for w in windows:
-        flags = by.setdefault(tuple(w["point"]), ["none"] * 24)
+        if tuple(w["point"]) not in by:
+            by[tuple(w["point"])] = [
+                "unknown"
+                if not (hour := hours.get(first + i * 3600))
+                or hour.get("direction") is None
+                or hour.get("wind") is None
+                or (p.get("require_pm") and hour.get("pm") is None)
+                else "none"
+                for i in range(24)
+            ]
+        flags = by[tuple(w["point"])]
         for stamp in range(max(first, w["start"]), min(first + DAY, w["end"]), 3600):
             other = stamp + 3600 if stamp + 3600 < w["end"] else stamp - 3600
             flags[(stamp - first) // 3600] = assessment.level(
@@ -574,6 +584,17 @@ def evaluate_desk(p, desk, s, state, items, live, fresh, t, events, initial, day
     observatory.evaluate(p, desk, s, state, t, live, edge, emit)
     s["aligned_sources"] = display
     briefing.evaluate(p, desk, s, state, t, edge, emit, initial, sources=sources, records=records)
+    # Separate platforms with a shared geometry while retaining the geometric wind calculation.
+    if sources:
+        members = {}
+        for row, _, _ in live:
+            if 0 <= t - row[0] <= 21600:
+                members.setdefault(tuple(row[:4]), []).append(row)
+        sources = [
+            dict(x, point=row)
+            for x in sources
+            for row in members.get(tuple(x["point"][:4]), [x["point"]])
+        ]
     mission.evaluate(p, desk, s, state, t, days, sources, records)
     s["evaluated"] = t
     s["rule_hits"] = []

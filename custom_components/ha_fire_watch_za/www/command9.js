@@ -131,7 +131,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       }catch{finish("Check failed · verify permissions and connection")}
    }
    joint12(){
-      const sources=this.snap.contributors||[],src=this.source14?sources.find(x=>pin(x.point)===this.source14):sources[0];
+      const sources=this.snap.contributors||[],src=this.source14?sources.find(x=>this.sourceKey18(x.point)===this.source14):sources[0];
       const b=src?polar(this.place.location,src.point)[1]:null,slots=this.forecast,h=slots[this.h14??this.hour6??0];
       const heights=[10,80,180].map((z,j)=>{
          const [v,d]=h?.levels?.[j]||[],state=forecastState(h,v,d,b);
@@ -223,7 +223,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
       if(["live","visit","tab"].includes(a)){this.selected15=null;this.rev15=null;this.open15=false}
       if(!a.endsWith("15"))return super.viewAction(a,b);
       switch(a){
-        case "source15":this.source14=pin(this.snap.contributors[+b].point);break;
+        case "source15":this.source14=this.sourceKey18(this.snap.contributors[+b].point);break;
         case "date15":this.date15=b;break;
         case "revision15":this.rev15=+b;break;
         case "shared15":this.shared15=+b;break;

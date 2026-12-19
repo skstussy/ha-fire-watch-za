@@ -1,6 +1,6 @@
 // One review cursor, separate live household status and local forecast estimates.
 export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
- const H=3600, id=r=>r.slice(0,4).join(), time=t=>t?stamp(t):"—";
+ const H=3600, id=r=>r.slice(0,4).join()+(r[5]!=null?","+r[5]:""), time=t=>t?stamp(t):"—";
  const action=(k,t,on=false)=>btn(k,null,t,on?"primary":"ghost",esc(t));
  const box=(tag,title,body)=>`<section class="panel18"><div class="tag18">${esc(tag)}</div><h3>${esc(title)}</h3>${body}</section>`;
  const labels={alarm:"Household",heat:"Heat",forecast:"Forecast",official:"Published"};
@@ -27,20 +27,34 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
       return super.update16()
    }
    disconnectedCallback(){this.ui18=null;this.stop();super.disconnectedCallback()}
+   sourceKey18(row){return id(row)}
+   checkpointIds18(p){
+      if(!this.owner18||this.mask11)return new Set();
+      try{
+        const a=JSON.parse(localStorage.getItem("fwza.review.18/"+this.owner18+"/"+p.id));
+        return new Set(a?.ids||[])
+      }catch{return new Set()}
+   }
    checkpoint18(p,save=false){
       const now=this.data.now;
       if(!this.owner18||this.mask11)return 0;
       try{
         const k="fwza.review.18/"+this.owner18+"/"+p.id;
-        if(save)localStorage.setItem(k,String(now));
-        return band(0,now,Number(localStorage.getItem(k))||0)
+        if(save){
+          const ids=this.events17.filter(x=>x[1]===now).map(x=>x[0]+"/"+x[2]);
+          localStorage.setItem(k,JSON.stringify({at:now,ids}));
+          this.memo18=null
+        }
+        const saved=JSON.parse(localStorage.getItem(k));
+        return band(0,now,Number(saved?.at??saved)||0)
       }catch{if(save)this.message="Local storage unavailable";return 0}
    }
    recent18(){
       const place=this.place, since=this.checkpoint18(place), now=this.data.now;
       const start=since||now-24*H;
       if(this.memo18?.data===this.data&&this.memo18.scope===this.scope18&&this.memo18.start===start)return this.memo18.value;
-      const list=this.events17.filter(r=>r[1]>start);
+      const seen=this.checkpointIds18(place);
+      const list=this.events17.filter(r=>r[1]>start||since&&r[1]===since&&!seen.has(r[0]+"/"+r[2]));
       const partial=start<now-(this.data.window||this.retention*24)*H||this.data.truncated||this.data.gaps?.some(d=>+d>=Math.floor(start/86400));
       this.memo18={data:this.data,scope:this.scope18,start,value:{list,since,partial}};return this.memo18.value
    }
@@ -73,7 +87,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      const ids=["N20","N21","MODIS","weather","air"];
      return box(this.t18("SOURCE COVERAGE","BRONDEKKING"),this.t18("What was checked?","Wat is nagegaan?"),
        `<div class="checks18">${ids.map(k=>{
-           const a=this.data.health?.[k],latest=rows.find(r=>r[3]===k&&r[0]<=now);
+           const meta=this.data.health?.[k],a=meta?.valid_by_place&&s.failed?{...meta,failed:s.failed.includes(k)}:meta,latest=rows.find(r=>r[3]===k&&r[0]<=now);
            return `<div data-off="${!!a?.failed||!a?.ok}"><strong>${esc(k)}</strong><small>${a?.failed?"Delayed":a?.ok?"Checked":"No check"} · ${time(a?.ok)}</small>
            <small>${["weather","air"].includes(k)?"Regional model":latest?"Local heat · "+time(latest[0]):"No retained local heat"}</small></div>`
        }).join("")}</div><p>${p.radius} km search · ${rows.filter(r=>now-r[0]>21600).length} older than six hours · ${rows.filter(r=>now-r[0]<=21600&&polar(p.location,r)[0]>25).length} recent beyond 25 km. Alignment also depends on wind, filters and optional PM2.5. ${s.failed?.length?"Data gaps present. ":""}Checks do not prove visibility or resolution.</p>`)
@@ -83,7 +97,8 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      const rows=this.data.places.map(p=>{
        const s=this.data.snap[p.id]||{},since=this.checkpoint18(p)||this.data.now-86400;
        let n=0;
-       for(const r of this.data.rows)if(r[7]>since&&r[7]<=this.data.now&&Math.abs(r[1]-p.location.latitude)<p.radius/108&&polar(p.location,r)[0]<=p.radius)n++;
+       const seen=this.checkpointIds18(p);
+       for(const r of this.data.rows.concat(this.data.receipts18||[]))if((r[7]>since||r[7]===since&&this.checkpoint18(p)&&!seen.has("heat/"+id(r)))&&r[7]<=this.data.now&&Math.abs(r[1]-p.location.latitude)<p.radius/108&&polar(p.location,r)[0]<=p.radius)n++;
        return {p,s,n}
      }).sort((a,b)=>b.n-a.n||(b.s.run17||0)-(a.s.run17||0));
      return box("PLACES  /  "+rows.length,"Recent receipts by place",
@@ -107,7 +122,8 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      const previous=src&&this.frames.slice().reverse().find(f=>{
        const c=f[22]?.capture;
        if(!c||f[0]<(src.point[7]||src.point[0])||!c.masks17?.some(x=>id(x[0])===id(src.point)))return false;
-       return c.forecast.some(r=>{const h=rows.find(v=>v.time===r[0]);return r[0]>=base&&r[0]<base+n*H&&r[2]!=null&&r[3]!=null&&h?.levels?.[0]?.[0]!=null&&h.levels[0][1]!=null&&(r[2]!==h.levels[0][0]||r[3]!==h.levels[0][1])})
+       const mask=c.masks17.find(x=>id(x[0])===id(src.point))[1];
+       return c.forecast.some((r,j)=>{const h=rows.find(v=>v.time===r[0]);return r[0]>=base&&r[0]<base+n*H&&r[2]!=null&&r[3]!=null&&h?.levels?.[0]?.[0]!=null&&h.levels[0][1]!=null&&(r[2]!==h.levels[0][0]||r[3]!==h.levels[0][1]||p.require_pm&&r[1]!==h.pm||mask?.[j]&&src.mask17?.[(r[0]-base)/H]&&mask[j]!==src.mask17[(r[0]-base)/H])})
      });
      const tape=(caption,values)=>`<small>${caption}</small><div class="hours18">${Array.from({length:n},(_,j)=>`<button data-do="slot18:${j}" data-level="${values[j]}" aria-pressed="${j===i}"><small>${tm(base+j*H).slice(0,2)}</small>${glyph(values[j])}</button>`).join("")}</div>`;
      let content="";
@@ -117,7 +133,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        const earlier=Array.from({length:n},(_,j)=>old[prior?.forecast.findIndex(r=>r[0]===base+j*H)]);
        const ok=x=>["supported","possible"].includes(x),valid=x=>ok(x)||x==="none";
        const change=earlier.map((x,j)=>!valid(x)||!valid(cur[j])?"?":ok(x)===ok(cur[j])?"·":ok(cur[j])?"+":"−");
-       const reason=s.failed?.includes("weather")?"Weather unavailable":!src?this.data.now-selected[0]>21600?"Source older than six hours":km>Math.min(p.radius,25)?"Outside the qualifying radius":"No longer ranked or eligible":speed==null||from==null?"Missing wind":speed<5?"Below 5 km/h":angle>30?"Outside 30°":cur[i]==="conflict"?"Conflicting direction":ok(cur[i])?"Aligned · "+cur[i]:"No eligible adjacent pair";
+       const reason=s.failed?.includes("weather")?"Weather unavailable":!src?this.data.now-selected[0]>21600?"Source older than six hours":km>Math.min(p.radius,25)?"Outside the qualifying radius":"No longer ranked or eligible":speed==null||from==null?"Missing wind":p.require_pm&&h?.pm==null?"Missing required PM2.5":cur[i]==="unknown"?"Unknown evidence":speed<5?"Below 5 km/h":angle>30?"Outside 30°":cur[i]==="conflict"?"Conflicting direction":ok(cur[i])?"Aligned · "+cur[i]:"No eligible adjacent pair";
        content=`<h3>${esc(selected[3])} · ${fmt(km," km",1)} · ${direction(b)} · ${time(selected[0])}</h3>
         ${src?action("pin18",ui.pin?"Unpin source":"Pin this source",!!ui.pin):action("pin18","Release pin")}
         ${src?tape("Current · local check "+time(this.data.health?.weather?.ok),cur)+tape(previous?"Earlier capture · "+time(previous[0]):"No comparable archived forecast",earlier):""}
@@ -131,10 +147,11 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      const rule=!required?"Disabled":s.failed?.includes("weather")?"Weather unavailable":tr.active?"Latched · waiting for reset":mins>0?"Cooldown · "+mins+" min":s.run17>=required?"Run reached · check evidence":s.outlook?.slice(0,required).some(h=>["unknown","conflict"].includes(h.level))?"Blocked · incomplete or conflicting evidence":"Waiting for persistence";
      return box(this.t18("WIND  /  DECISION","WIND  /  BESLUIT"),this.t18("Follow the wind","Volg die wind"),
        `<div class="control18">${[6,24].map(k=>action("hours17:"+k,k+" h",n===k)).join("")}</div>
-       ${content||"<p>No qualifying source. Forecast winds alone do not establish smoke exposure.</p>"}
+       ${s.failed?.length?"<p>Incomplete coverage · "+esc(s.failed.join(", "))+"</p>":""}
+       ${content||(s.failed?.length?"<p>Source assessment incomplete</p>":"<p>No qualifying source. Forecast winds alone do not establish smoke exposure.</p>")}
        <div class="rule18"><b>${rule}</b> · Best same-source run now ${s.run17??"—"} h / ${required||"off"} · reset ${tr.clear?Math.floor((this.data.now-tr.clear)/60):0}/${p.reset17??30} min · cooldown remaining ${Math.max(0,mins)} min</div>
        <p>Estimated alignment only. A future window is separate from an automation event or a phone receipt.</p>
-       ${this.admin?`<div class="control18">${["a","b"].map((k,j)=>`<label>Rule ${k.toUpperCase()} <select id="rule18${k}">${Array.from({length:11},(_,n)=>`<option ${j===n?"selected":""} value="${n+2}">${n+2} h</option>`).join("")}</select></label>`).join("")}${action("compare18","Compare silently")}</div><div id="response18" class="private18">${ui.output||""}</div>`:""}`)+super.windLab()
+       ${this.admin?`<div class="control18">${["a","b"].map((k,j)=>`<label>Rule ${k.toUpperCase()} <select id="rule18${k}">${Array.from({length:11},(_,n)=>`<option ${n+2===(ui.rules?.[k]??j+2)?"selected":""} value="${n+2}">${n+2} h</option>`).join("")}</select></label>`).join("")}${action("compare18","Compare silently")}</div><div id="response18" class="private18">${ui.output||""}</div>`:""}`)+super.windLab()
    }
    compareDays(){
       if(this.mask11)return super.compareDays();
@@ -156,7 +173,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
          atlas.focus(p.location.latitude,p.location.longitude,Math.log2(180*40075*Math.cos(p.location.latitude*Math.PI/180)/(p.radius*2.6*256)*(ui.zoom||1)));
          atlas.draw();
          const f=this.frames.findLast(f=>f[0]<=t&&t-f[0]<H),before=maps[0];
-         node.querySelector(".legend18").textContent=rows.length+" observations · "+all.filter(r=>r[7]>t).length+" later · "+(f?"Wind "+fmt(f[1]," km/h")+" from "+fmt(f[2],"°"):"Wind unavailable")+(i&&before?" · "+rows.filter(r=>!before.has(id(r))).length+" unique to B":"")+(this.data.truncated||this.data.gaps?.some(x=>+x>=Math.floor((t-6*H)/86400)&&+x<=Math.floor(t/86400))?" · Partial":"");
+         node.querySelector(".legend18").textContent=rows.length+" observations · "+all.filter(r=>r[7]>t).length+" later · "+(f?"Wind "+fmt(f[1]," km/h")+" from "+fmt(f[2],"°"):"Wind unavailable")+(i&&before?" · "+rows.filter(r=>!before.has(id(r))).length+" unique to B":"")+(t-6*H<this.data.now-Math.min(this.retention*24,this.data.window||this.retention*24)*H||this.data.truncated||this.data.gaps?.some(x=>+x>=Math.floor((t-6*H)/86400)&&+x<=Math.floor(t/86400))?" · Partial":"");
          maps[i]=new Set(rows.map(id))
       })
    }
@@ -196,7 +213,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
    }
    records17(){
      const rows=this.alarms16;
-     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.0/":"/ha_fire_watch_za/";
+     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.1/":"/ha_fire_watch_za/";
      const sound=box("FIRE WATCH ZA  /  6.75 s",this.t18("Emergency sound","Noodklank"),
        `<p>One original tone · optional for new detector alarms. Download and set it up on each phone before opting in. No playback or phone test here.</p>
        <div class="control18"><a download="FireWatchZA.wav" href="${downloads}FireWatchZA.wav">↓ iPhone · Float WAV</a><a download="FireWatchZA-Android.wav" href="${downloads}FireWatchZA-Android.wav">↓ Android · PCM WAV</a></div>
@@ -209,7 +226,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
              if(!groups.has(episode))groups.set(episode,[]);
              groups.get(episode).push([t,state])
           });
-          const records=d.maintenance||[],reminder=records.findLast(r=>["remind","cancel"].includes(r[0]));
+          const records=d.maintenance||[],reminder=d.schedule18||records.findLast(r=>["remind","cancel"].includes(r[0]));
           const gaps=d.breaks||[];
           return `<article class="report18"><h3>${esc(d.room)} · ${esc(d.kind)}</h3>
           <p>Last report · ${time(d.reported)}<br>State change · ${time(d.changed)} · ${gaps.length} restart gaps</p>
@@ -242,19 +259,28 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        <select id="status17"`).replace('<option value="resolved">','<option value="update">Update</option><option value="correction">Correction</option><option value="resolved">')+
        box("MANUAL CITATIONS","Incident threads",[...chains.values()].reverse().map(a=>`<details><summary>${esc(a[0].title)} · ${a.length}</summary>${a.map(x=>`<p>${esc(x.status)} · ${esc(x.title)} · ${esc(x.publisher||"Publisher unspecified")}<br>Published ${time(x.published)} · entered ${time(x.time)} · <a href="${esc(x.url)}" rel="noopener noreferrer" target="_blank">Source ↗</a></p>`).join("")}</details>`).join("")||"<p>No saved publications.</p>")
    }
+   async change(el){
+     if(["rule18a","rule18b"].includes(el.id)){
+       const ui=this.session18;ui.rules={a:+this.root.getElementById("rule18a").value,b:+this.root.getElementById("rule18b").value};
+       ui.output=null;this.sequence18=(this.sequence18||0)+1;
+       this.root.getElementById("response18").replaceChildren();return
+     }
+     return super.change(el)
+   }
    async request18(actionName,item){
      if(!this.admin||this.mask11)return;
      const ui=this.session18,seq=this.sequence18=(this.sequence18||0)+1,tab=this.tab;
+     if(actionName==="compare18")ui.rules={a:+item.a,b:+item.b};
      let output;
      try{
         if(this.data.demo){output="<p>Offline preview · use Home Assistant for local checks.</p>"}
         else{
          const result=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:actionName,place:this.place.id,item});
          if(actionName==="compare18"){
-           output=`<p>${result.count} evaluations · ${time(result.start)} – ${time(result.end)} · up to 48 h since upgrade. Starts armed. Uses current cooldown and reset. No historical gaps filled.</p>`+
+           output=!result.count?(result.history===false?"<p>History disabled · comparison unavailable</p>":"<p>No evaluation samples yet · comparison unavailable</p>"):`<p>${result.count===1?"One evaluation only · limited evidence":result.count+" evaluations"} · ${time(result.start)} – ${time(result.end)} · up to 48 h since upgrade. Starts armed. Uses current cooldown and reset. No historical gaps filled.</p>`+
            result.results.map((r,i)=>{
               const unique=r.events.filter(t=>!result.results[1-i].events.includes(t));
-              return `<p><b>${r.hours} h · ${r.events.length} would fire</b> · ${r.held} held · ${r.unknown} gaps / uncertain<br>Only this rule (${unique.length}) · ${unique.slice(-10).map(time).join(", ")||"—"}</p>`
+              return `<p><b>${r.hours} h · ${r.events.length} would fire</b> · ${r.held} held · ${r.missing??r.unknown} uncertain evaluations · ${r.intervals??0} gaps<br>Only this rule (${unique.length}) · ${unique.slice(-10).map(time).join(", ")||"—"}</p>`
            }).join("")
          }else if(actionName==="scan18"){
            output="<p>Configure compatible sensors manually in integration settings. Pair PM2.5 indoors and outdoors. Wind needs speed and direction. Reports must be within 30 minutes.</p>"+
@@ -292,7 +318,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
           ui.selected=x;
           this.group17={place:this.place.id,time:x[1],rows:this.events17.filter(v=>v[1]===x[1])};
           if(x[0]==="heat"){
-            const p=this.points17.find(v=>id(v)===x[2]);if(p){this.layers[p[3]]=true;this.map.focus(p[1],p[2],10)}
+            const p=this.receipts18.find(v=>id(v)===x[2]);if(p){this.layers[p[3]]=true;this.map.focus(p[1],p[2],10)}
           }
           this.ensureHistory();break
        }

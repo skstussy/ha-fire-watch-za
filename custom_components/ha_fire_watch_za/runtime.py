@@ -1925,6 +1925,16 @@ class Watch:
             result[k] = list(compact_frames(a for a in v if a[0] >= t - hours * 3600))
         return result
 
+    def receipts18(self, stop, start):
+        if stop >= len(self.rows):
+            return []
+        if getattr(self, "_receipt_rows18", None) is not self.rows:
+            self._receipt_rows18 = self.rows
+            self._late18 = [
+                (i, r) for i, r in enumerate(self.rows) if len(r) > 7 and r[7] and r[7] > r[0]
+            ]
+        return [r for i, r in self._late18 if i >= stop and r[7] >= start]
+
     def detector_data(self):
         from .household import payload
 
@@ -1944,6 +1954,9 @@ class Watch:
             cap=self.max_rows,
             started=self.boot12,
             first_evaluation=self.first12,
+            # Home normally requests 24 h by observation time. Do not silently
+            # drop late receipts outside that slice.
+            receipts18=self.receipts18(stop, t - hours * 3600),
             recent_rows=bisect_right(self.rows, -(t - DAY), key=lambda r: -r[0]),
             desks={
                 k: desk.public_desk(self.desks.get(k, {}), p, admin) for k, p in self.places.items()

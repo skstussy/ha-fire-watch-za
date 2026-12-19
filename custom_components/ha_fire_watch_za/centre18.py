@@ -37,11 +37,11 @@ def compare(log, settings):
             raise ValueError
         state = {}
         times = []
-        unknown = held = 0
+        unknown = held = gaps = 0
         prior = None
         for t, run, flags in log:
             if prior is not None and t - prior > 600:
-                unknown += 1
+                gaps += 1
                 state.get("wind17", {}).pop("clear", None)
             prior = t
             if "?" in flags[:required]:
@@ -63,7 +63,16 @@ def compare(log, settings):
                 times.append(t)
             elif run >= required and "?" not in flags[:required]:
                 held += 1
-        results.append(dict(hours=required, events=times, unknown=unknown, held=held))
+        results.append(
+            dict(
+                hours=required,
+                events=times,
+                unknown=unknown + gaps,
+                missing=unknown,
+                intervals=gaps,
+                held=held,
+            )
+        )
     return dict(
         results=results,
         count=len(log),
@@ -112,6 +121,13 @@ def exercise():
         snap["outlook"], _ = outlook({}, snap, live, t)
         capture(log, snap, t)
     result = compare(log, {2: (180, 30), 3: (180, 30)})
+    two, three = result["results"]
+    # A latched rule, a known short run and an unknown hour are distinct.
+    short = compare([[3600, 2, "++-"]], {3: (180, 30)})["results"][0]
+    held = compare([[3600, 2, "++"], [3900, 2, "++"]], {2: (180, 30)})["results"][0]
+    cooldown = compare(
+        [[3600, 2, "++"], [3900, 0, "--"], [4200, 0, "--"], [4500, 2, "++"]], {2: (180, 5)}
+    )["results"][0]
     row = {}
     observe(row, "on", 1)
     complete(row, row["episode"], ["Failed"])
@@ -119,9 +135,21 @@ def exercise():
         ["Before receipt · no qualifying heat", log[0][1] == 0],
         ["Heat observed at 3300 · received at 3900 · wind from 90° to 270°", log[1][1] == 2],
         [
-            "Two-hour rule fires once · three-hour rule held",
-            result["results"][0]["events"] == [3900] and not result["results"][1]["events"],
+            "Two-hour rule fires once · third hour unknown",
+            two["events"] == [3900]
+            and not three["events"]
+            and three["missing"] == 2
+            and not three["held"],
         ],
+        [
+            "Short run with known third hour",
+            not short["events"] and not short["unknown"] and not short["held"],
+        ],
+        [
+            "Repeated qualifying reading held by active rule",
+            held["events"] == [3600] and held["held"] == 1,
+        ],
+        ["Rearmed rule held by cooldown", cooldown["events"] == [3600] and cooldown["held"] == 1],
         ["Simultaneous smoke and gas alarms", steps[1]["events"][:2] == [["detector_alarm"]] * 2],
         ["Third detector unavailable", steps[2]["events"][2] == ["detector_lost"]],
         ["Mock destination failed", row.get("delivery") == "Failed"],
@@ -136,10 +164,9 @@ def due(rt, t):
     today = datetime.fromtimestamp(t, SAST).date().isoformat()
     for key, devices in rt.household.items():
         for eid, row in devices.items():
-            records = [x for x in row.get("maintenance", []) if x[0] in ("remind", "cancel")]
-            if not records:
+            last = row.get("schedule18")
+            if not last:
                 continue
-            last = records[-1]
             if last[0] == "remind" and last[1] <= today and row.get("reminded18") != last:
                 row["reminded18"] = last
                 yield (
@@ -164,9 +191,12 @@ def request(rt, hass, action, msg):
     a, b = (int(item[k]) for k in ("a", "b"))
     if a == b:
         raise ValueError
-    return compare(
-        rt.samples18[place["id"]],
-        {v: (place.get("cool17", 180), place.get("reset17", 30)) for v in (a, b)},
+    return dict(
+        history=rt.history,
+        **compare(
+            rt.samples18[place["id"]],
+            {v: (place.get("cool17", 180), place.get("reset17", 30)) for v in (a, b)},
+        ),
     )
 
 

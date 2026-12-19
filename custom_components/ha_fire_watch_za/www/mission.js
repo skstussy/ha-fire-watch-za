@@ -238,7 +238,7 @@ export function missionDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}){
           const c=this.files12[+b],r=a==="point13"?this.snap.contributors[+b]?.point:c?.passes?.at(-1);if(!r)break;
           if(a==="inspect13")this.caseId9=c.id;
           this.click("tab:0");this.layers[r[3]]=true;this.direction11=0;this.map.focus(r[1],r[2],11);
-          if(a==="point13"){this.source14=key(r);this.arrows10=true;this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===this.snap.contributors[+b].at))}
+          if(a==="point13"){this.source14=this.sourceKey18(r);this.arrows10=true;this.hour6=Math.max(0,this.forecast.findIndex(h=>h.time===this.snap.contributors[+b].at))}
           else if(this.data.now-r[0]>=86400)this.message="Historical position · choose Replay case for older observations";
           break
         }

@@ -226,7 +226,7 @@ def archive(desk, s, t):
             ]
             for h in s["hours"][:24]
         ],
-        masks17=[[c["point"][:4], c["mask17"]] for c in s.get("contributors", []) if c.get("mask17")],
+        masks17=[[c["point"][:6], c["mask17"]] for c in s.get("contributors", []) if c.get("mask17")],
         provenance=dict(
             source="Open-Meteo",
             captured=t,
