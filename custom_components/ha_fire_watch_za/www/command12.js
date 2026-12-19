@@ -53,9 +53,9 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        <div class="title18"><div class="tag18">${l("HOME  /  WATCH LOG","TUIS  /  WAGLOG")} · ${esc(this.place.name)} · ${this.place.radius} km</div>
        <h2>${since?l("Since your last review","Sedert jou laaste oorsig"):l("The last 24 hours","Die afgelope 24 uur")}</h2>
        <small>${since?time(since)+"  →  ":""}${time(this.data.now)} SAST ${partial?" · Partial archive":""}</small></div>
-       <div class="metrics18">${Object.entries(counts).filter(([k])=>this.admin||!["alarm","official"].includes(k)).map(([k,n])=>`<button data-do="filter18:${k}" aria-pressed="${ui.filter===k}"><strong>${n}</strong><span>${this.isAf?({heat:"Hitte",alarm:"Huis",forecast:"Weer",official:"Berigte"})[k]:labels[k]}</span></button>`).join("")}</div>
+       <div class="metrics18">${Object.entries(counts).filter(([k])=>this.admin||!["alarm","official"].includes(k)).map(([k,n])=>`<button data-do="filter18:${k}" aria-pressed="${ui.filter===k}"><strong>${n}</strong><span>${this.isAf?({heat:"Hitte",alarm:"Huis",forecast:"Weer",official:"Berigte"})[k]:(!ui.full&&this.clientWidth<=600?({heat:"Heat",forecast:"Risk",alarm:"Home",official:"News"})[k]:labels[k])}</span></button>`).join("")}</div>
        <div class="control18">${action("save18",l("Set checkpoint","Stel kontrolepunt"))}${action("overview18",ui.full?l("Compact","Kompak"):l("All details","Alle besonderhede"))}</div></section>
-       ${ui.full?super.overview7():`<div class="compact18">${super.overview7()}</div>`}`
+       ${super.overview7()}`
    }
    sidebar(){
      if(this.tab!==0||this.mask11||this.widget||this.layout==="wall")return super.sidebar();
@@ -90,7 +90,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        `<p>Since each checkpoint or the last 24 h · available records only. One observation may match several places.</p>${rows.map(({p,s,n})=>`<div class="metrics18">${action("visit18:"+this.data.places.indexOf(p),p.name)}${metric("Heat",n)}${metric("Wind run",s.run17==null?"—":s.run17+" h") }${metric("Missing",s.failed?.length??"—")}</div>`).join("")}`)+super.placesView()
    }
    get moments14(){
-      const cache=this.moments18,keys=[this.data,this.data.now,this.frames,this.desk.cases,this.only9,this.replayId9,this.place.id,this.retention,this.received,this.isAf,this.scope18];
+      const cache=this.moments18,keys=[this.data,this.data.now,this.data.journal,this.data.coverage,this.frames,this.desk.cases,this.only9,this.replayId9,this.place.id,this.retention,this.received,this.isAf,this.scope18];
       if(cache&&keys.every((k,i)=>cache.keys[i]===k))return cache.rows;
       const rows=super.moments14;
       this.moments18={keys,rows};
@@ -346,8 +346,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
      frame.classList.add("centre18");
      if(this.tab===0){
        frame.classList.add("home18");
-       const strip=frame.querySelector(".compact18 .situation14");
-       if(strip){strip.style.order="-2";frame.querySelector(".horizon18")?.after(strip)}
+       frame.classList.toggle("summary18",!this.session18.full);
      }
      const choices=[0,8,1,12],names=this.isAf?["Tuis","Rook","Herhaling","Huishouding"]:["Home","Smoke","Replay","Household"];
      const more=document.createElement("div");more.className="extra18";

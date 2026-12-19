@@ -714,7 +714,6 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .duo18>article{flex:1 1 205px}
 .track18{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:4px 0 10px}
 .track18 button{padding:3px;min-height:32px;font-size:12px;border-radius:4px}
-.centre18 .compact18{display:contents}
 :host(:fullscreen) .extra18{display:none}
 :host(:not(:fullscreen)) .centre18 .strip16{position:sticky;top:0;z-index:5}
 .centre18 .extra18[hidden]{display:none}
@@ -726,11 +725,6 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 @container (min-width:960px){
  .home18 .board{grid-template-columns:minmax(0,1fr) minmax(310px,30%)}
  .home18:not(.wide) .map{min-height:530px}
- .home18 .content:has(.compact18){display:flex;flex-direction:column;gap:10px}
- .home18 .content:has(.compact18) .horizon18{order:-3}
- .home18 .content:has(.compact18) .board{order:-2}
- .home18 .content:has(.compact18) .compact18{display:block;order:2}
- .home18 .content:has(.compact18) .fold{order:1}
 }
 @container (max-width:900px){
  .horizon18{grid-template-columns:1fr 1fr;padding:14px;gap:12px}
@@ -748,11 +742,52 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
  .horizon18 .metrics18 strong{font-size:20px}
  .horizon18 .metrics18 span{font-size:10px}
  .horizon18 .control18 button{flex:1;font-size:12px}
- .home18 .content:has(.compact18){display:flex;flex-direction:column}
- .home18 .content:has(.compact18) .board{order:-1}
  .home18 .horizon18{order:-3}
- .home18 .compact18{display:block}
  .track18{grid-template-columns:repeat(6,minmax(0,1fr))}
  .panel18 .control18 button{min-height:44px}
+}
+
+.home18 .horizon18{order:-6}
+.frame.centre18 .extra18:not([hidden]){overflow-x:auto;flex-wrap:nowrap;padding:3px 8px;scrollbar-width:thin}
+.frame.centre18 .extra18>button{flex:none;white-space:nowrap}
+.frame.home18.summary18 .content>.board{order:-3!important}
+@container(max-width:960px){
+ .home18.summary18 .horizon18{margin:4px 0}
+
+ .home18.summary18 .content>.board{order:-3!important}
+ .home18.summary18 .content>.pulse13{order:1!important}
+ .frame.centre18 .extra18:not([hidden]){padding:1px 5px}
+ .frame.centre18 .extra18 button{min-height:30px;padding:5px 9px}
+}
+@container(min-width:601px) and (max-width:960px){
+ .home18.summary18 .horizon18{display:grid;grid-template-columns:1fr 1.6fr auto;padding:9px;gap:10px}
+ .home18.summary18 .horizon18 h2{font-size:15px;margin:2px 0}
+ .home18.summary18 .metrics18{grid-area:auto;flex-wrap:nowrap}
+ .home18.summary18 .metrics18 button{padding:6px}
+ .home18.summary18 .control18{flex-direction:column;align-items:stretch}
+}
+@container(max-width:600px){
+ .frame.home18.summary18 .horizon18{order:-6;padding:7px 8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px}
+ .home18.summary18 .title18 .tag18{display:none}
+ .home18.summary18 .title18 h2{font-size:14px;margin:0}
+ .home18.summary18 .title18 small{font-size:10px}
+ .home18.summary18 .horizon18 .control18{grid-area:1/2/3/3;flex-direction:column;align-items:stretch;gap:4px}
+ .home18.summary18 .horizon18 .control18 button{font-size:11px;min-height:36px;padding:3px 5px}
+ .home18.summary18 .horizon18 .metrics18{grid-area:2/1;display:flex;gap:3px;flex-wrap:nowrap}
+ .home18.summary18 .horizon18 .metrics18 button{flex:1 1 0;align-items:center;padding:3px 1px;justify-content:center}
+ .home18.summary18 .metrics18 strong{font-size:16px}
+ .home18.summary18 .metrics18 span{font-size:10px}
+ .frame.home18.summary18 .situation14 button{min-height:44px;padding:5px 8px;gap:2px}
+ .frame.home18.summary18 .situation14 button:not(:last-child) span{display:none}
+ .frame.home18.summary18 .situation14 small{font-size:9px}
+ .frame.home18.summary18 .situation14{margin-bottom:4px}
+ .frame.home18.summary18 .visit15{margin:0}
+ .frame.home18.summary18 .banner12{padding:8px 10px;gap:4px;margin-bottom:0}
+ .frame.home18.summary18 .banner12 h2{font-size:18px;margin:2px 0}
+ .frame.home18.summary18 .banner12>div:first-of-type{line-height:1.15}
+ .frame.home18.summary18 .situation14{margin:0}
+}
+@container(min-width:961px){
+ .home18.summary18 .content>.pulse13{order:0!important}
 }
 `;
