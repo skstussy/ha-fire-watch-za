@@ -82,6 +82,9 @@ def exposure(s, sources, t):
     s["contributors"] = sorted(
         rank, key=lambda r: (r["level"] != "supported", -r["score"], r["km"], -r["point"][0])
     )[:12]
+    by = s.pop("_by17", {})
+    for source in s["contributors"]:
+        source["mask17"] = by.get(tuple(source["point"][:4]))
     s["reversal_time"] = next(
         (a for a in (s.get("turns") or [[]])[0] if a >= t and s["wind_complete"]), None
     )
@@ -223,6 +226,7 @@ def archive(desk, s, t):
             ]
             for h in s["hours"][:24]
         ],
+        masks17=[[c["point"][:4], c["mask17"]] for c in s.get("contributors", []) if c.get("mask17")],
         provenance=dict(
             source="Open-Meteo",
             captured=t,

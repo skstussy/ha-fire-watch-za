@@ -1459,3 +1459,36 @@ def test_review9_fullscreen_evidence_hit_targets(browser, width, height):
     page.locator(".leave-full").first.click()
     page.wait_for_function("!document.fullscreenElement")
     page.close()
+
+
+def test_review9_audit172(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri())
+    page.locator(".alarm16").first.wait_for()
+    result = page.evaluate("""async()=>{
+      const c=document.querySelector("fire-watch-za"), checks={}, t=c.data.now-65;
+      const hour=Math.floor(c.data.now/3600)*3600;
+      Object.defineProperty(c,"alarms16",{value:[{entity:"e",room:"X",kind:"gas",history:[[t,"on"],[t,"off"],[t,"on"]],edges17:["a","b","c"]}]});
+      c.data.reviewed17={[c.place.id]:[["alarm",t,"a",t]]};
+      checks.single=(c.queue17().match(/mark17:/g)||[]).length===2;
+      c.group17={place:c.place.id,time:t,rows:c.events17.filter(e=>e[1]===t)};
+      c.cursor=t;c.tab=1;
+      checks.group=c.evidence17().includes("changes here");
+      c.data.calendar15={};
+      checks.week=(c.coverage17().match(/data-v="null"/g)||[]).length===35;
+      const f=(a,x,y,v)=>{const row=[a];row[22]={capture:{forecast:[[hour,2,x,y,v]]}};return row};
+      c.data.archive[c.place.id]=[f(t-4,10,0,"none"),f(t-3,10,0,"supported"),f(t-2,null,null,"unknown")];
+      checks.label=c.events17.some(v=>v[3].includes("Evidence changed"));
+      c.snap.contributors=[{point:[t-100,-33,18,"N20"],level:"conflict",mask17:["conflict"]}];
+      c.snap.outlook=[{time:hour,level:"possible",levels:[[10,10]]}];
+      checks.mask=c.wind17().includes("6 unavailable");
+      c.snap.contributors[0].mask17=["possible"];
+      checks.previous=c.wind17().includes("1 common hours");
+      c.config={shared17:true};c.counts17={clear:3};c.checked17=Date.now()-130000;c.render();
+      checks.stale=!c.root.querySelector(".bands17")&&c.root.textContent.includes("Stale");
+      c.checked17=Date.now();c.counts17={clear:0};c.render();
+      checks.zero=c.root.textContent.includes("No permitted");
+      return checks
+    }""")
+    assert all(result.values()), result
+    page.close()

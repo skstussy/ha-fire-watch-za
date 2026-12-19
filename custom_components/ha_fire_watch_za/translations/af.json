@@ -65,7 +65,7 @@
           "room6": "Kamer 6 PM2.5",
           "opening": "Buitedeur- of vensterkontak",
           "hvac": "Ventilasiewaaier of klimaattoestel",
-          "persist17": "Aaneenlopende windure (0 = af)",
+          "persist17": "Opeenvolgende windure (0 = af, minimum 2, voorheen 1 gebruik 2)",
           "cool17": "Windwagtyd",
           "reset17": "Minute buite windrigting vir herstel"
         }
@@ -171,7 +171,7 @@
           "room6": "Kamer 6 PM2.5",
           "opening": "Buitedeur- of vensterkontak",
           "hvac": "Ventilasiewaaier of klimaattoestel",
-          "persist17": "Aaneenlopende windure (0 = af)",
+          "persist17": "Opeenvolgende windure (0 = af, minimum 2, voorheen 1 gebruik 2)",
           "cool17": "Windwagtyd",
           "reset17": "Minute buite windrigting vir herstel"
         }

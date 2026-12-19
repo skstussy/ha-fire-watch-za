@@ -36,6 +36,9 @@ def observe(row, state, t, *, initial=False):
     row.setdefault("since", t)
     events = []
     if previous != state:
+        if "edges17" not in row:
+            row["edges17"] = [uuid4().hex for _ in log]
+        row["edges17"] = [*row["edges17"], uuid4().hex][-256:]
         log.append([t, state, row.get("room")])
         row["changed"] = t
         if previous in KNOWN and state not in KNOWN:
@@ -236,6 +239,15 @@ def payload(rt):
     return result
 
 
+def complete(row, episode, results):
+    """Apply a recipient result only to its original episode."""
+    row["attempts"] = ([*row.get("attempts", []), [episode, int(time()), results]])[-32:]
+    if row.get("episode") != episode:
+        return False
+    row.update(results=results, delivery=outcome(results))
+    return True
+
+
 def attach(hass, entry, rt):
     from homeassistant.core import callback
     from homeassistant.helpers import entity_registry as er
@@ -261,9 +273,7 @@ def attach(hass, entry, rt):
         results = await deliver(hass, det, place, reason)
         if rt.closed or not results:
             return
-        row["attempts"] = ([*row.get("attempts", []), [episode, int(time()), results]])[-32:]
-        if row.get("episode") == episode:
-            row.update(results=results, delivery=outcome(results))
+        complete(row, episode, results)
         await persist(rt)
 
     @callback

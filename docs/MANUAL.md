@@ -1,8 +1,18 @@
 # Fire Watch ZA · User manual
 
-**Version 1.7.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.7.2** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.7.2
+
+Update via Marketplace or HACS, restart Home Assistant and refresh the card. Phone routes stay as configured.
+
+- Sustained forecast alignment now follows each satellite observation independently through ranking changes. Review existing automations before upgrading. Previously missed qualifying windows can now trigger. Select 0 for off or 2–12 hours. A legacy value of 1 uses the two-hour minimum. Individual wind conflicts are excluded. Older archives without separate source flags can only show the retained aggregate evidence.
+- Ranked windows compare mutually usable samples and report their count. The inbox separates changes in support from revisions to weather or particles. Previous and Next group simultaneous records. Open the group to focus an individual entry.
+- Persistent transition and citation identifiers preserve separate review marks through repeated timestamps and retention. Ambiguous legacy marks may need review again. Failed manual saves roll back and retried requests are deduplicated.
+- Shared displays expire after two missed minutes and refresh when visible. A request times out after 12 seconds. The coverage grid always spans seven consecutive SAST dates. Support reports separate scheduled checks, backoff, rate limits and pauses.
+- Rehearsal now passes two fictional completions through the household result handler. It checks that a delayed earlier response cannot overwrite the new episode. No real notification or automation is sent.
 
 ## Using v1.7.1
 

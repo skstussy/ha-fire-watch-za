@@ -65,7 +65,7 @@
           "room6": "Room 6 PM2.5",
           "opening": "Exterior door or window contact",
           "hvac": "Ventilation fan or climate entity",
-          "persist17": "Consecutive forecast wind hours for trigger (0 = off)",
+          "persist17": "Consecutive wind hours (0 = off, minimum 2, legacy 1 uses 2)",
           "cool17": "Wind trigger cooldown",
           "reset17": "Minutes outside alignment to reset wind trigger"
         }
@@ -171,7 +171,7 @@
           "room6": "Room 6 PM2.5",
           "opening": "Exterior door or window contact",
           "hvac": "Ventilation fan or climate entity",
-          "persist17": "Consecutive forecast wind hours for trigger (0 = off)",
+          "persist17": "Consecutive wind hours (0 = off, minimum 2, legacy 1 uses 2)",
           "cool17": "Wind trigger cooldown",
           "reset17": "Minutes outside alignment to reset wind trigger"
         }

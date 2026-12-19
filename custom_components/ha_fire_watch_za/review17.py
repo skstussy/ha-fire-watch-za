@@ -4,7 +4,9 @@ from datetime import date
 from math import isfinite
 from time import time
 from urllib.parse import urlsplit
+from uuid import uuid4
 
+from . import household
 from .const import VERSION
 from .household import observe, routes
 
@@ -19,6 +21,8 @@ def aligned(hour):
 def sustained(state, place, snap, t):
     """Require consecutive forecasts for one observation, plus distinct clear evaluations."""
     required = int(place.get("persist17", 0))
+    if required == 1:
+        required = 2
     if not required:
         state.pop("wind17", None)
         return False
@@ -30,7 +34,12 @@ def sustained(state, place, snap, t):
     if None in flags or "weather" in snap.get("failed", []):
         tracker.pop("clear", None)
         return False
-    if not all(flags) or len({tuple(h["point"][:4]) for h in hours}) != 1:
+    qualifies = (
+        snap["run17"] >= required
+        if "run17" in snap
+        else all(flags) and len({tuple(h["point"][:4]) for h in hours}) == 1
+    )
+    if not qualifies:
         if flags[0] is False:
             if t - tracker.get("last", t) > 600:
                 tracker.pop("clear", None)
@@ -69,9 +78,15 @@ def rehearsal():
         ]
         if at == 1:
             old = rows[0]["episode"]
-        result.append(
-            dict(name=name, states=states, events=events, ignored=at == 6 and old != rows[0]["episode"])
-        )
+        ignored = False
+        if at == 5:
+            household.complete(rows[0], rows[0]["episode"], ["Service accepted"])
+        if at == 6:
+            ignored = (
+                not household.complete(rows[0], old, ["Failed"])
+                and rows[0]["delivery"] == "Service accepted"
+            )
+        result.append(dict(name=name, states=states, events=events, ignored=ignored))
     return result
 
 
@@ -124,7 +139,11 @@ def support(rt):
             dict(
                 errors=int(values.get("errors", 0)),
                 last_ms=latency[-1] if latency else None,
-                backoff=values.get("due", 0) > now,
+                backoff=bool(values.get("errors") or values.get("error"))
+                and values.get("due", 0) > now,
+                paused=values.get("circuit_until", 0) > now,
+                limited=values.get("error") in ("Provider rate limit", "HTTP 429")
+                and values.get("due", 0) > now,
             )
         )
     return dict(
@@ -138,6 +157,32 @@ def support(rt):
     )
 
 
+def migrate(rt):
+    """Resolve legacy indices only when the original review is unambiguous."""
+    for key, notices in rt.notices17.items():
+        for item in notices:
+            item.setdefault("id", uuid4().hex)
+        devices = rt.household.get(key, {})
+        for d in devices.values():
+            if len(d.get("edges17", [])) != len(d.get("history", [])):
+                d["edges17"] = [uuid4().hex for _ in d["history"]]
+        for mark in rt.review17[key]:
+            category, stamp, ref, _ = mark
+            if category == "official":
+                ids = [x["id"] for x in notices if x["time"] == stamp]
+            elif category == "alarm" and ref in devices:
+                d = devices[ref]
+                ids = [
+                    i
+                    for edge, i in zip(d.get("history", []), d.get("edges17", []), strict=True)
+                    if edge[0] == stamp
+                ]
+            else:
+                continue
+            if len(ids) == 1:
+                mark[2] = ids[0]
+
+
 async def mark(rt, key, item):
     """Append only. Never modify observed states, phone acknowledgements or official cases."""
     async with rt.lock:
@@ -146,6 +191,14 @@ async def mark(rt, key, item):
         ):
             raise ValueError
         kind = item["kind"]
+        request = str(item.get("request", ""))
+        if len(request) > 80:
+            raise ValueError
+        if not hasattr(rt, "writes17"):
+            rt.writes17 = {}
+        saved = rt.writes17.get(key, [])
+        if request and request in saved:
+            return
         at = int(time())
         if kind == "publication":
             url = item["url"].strip()
@@ -162,7 +215,8 @@ async def mark(rt, key, item):
             ):
                 raise ValueError
             entries = rt.notices17.setdefault(key, [])
-            entries.append(dict(time=at, title=label, url=url, status=item["status"]))
+            previous = entries[:]
+            entries.append(dict(id=uuid4().hex, time=at, title=label, url=url, status=item["status"]))
             del entries[:-64]
         elif kind == "review":
             category = item["category"]
@@ -173,6 +227,7 @@ async def mark(rt, key, item):
             if len(index) > 255:
                 raise ValueError
             entries = rt.review17.setdefault(key, [])
+            previous = entries[:]
             entries.append([category, stamp, index, at])
             del entries[:-128]
         else:
@@ -182,7 +237,15 @@ async def mark(rt, key, item):
             day = date.fromisoformat(item["date"])
             if kind != "replace" and day > date.today():
                 raise ValueError
-            records = row.setdefault("maintenance", [])
+            records = entries = row.setdefault("maintenance", [])
+            previous = entries[:]
             records.append([kind, day.isoformat(), at])
             del records[:-64]
-        await rt.save()
+        if request:
+            rt.writes17[key] = [*saved, request][-256:]
+        try:
+            await rt.save()
+        except BaseException:
+            entries[:] = previous
+            rt.writes17[key] = saved
+            raise

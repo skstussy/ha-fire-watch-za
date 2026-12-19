@@ -75,7 +75,9 @@ def place_schema(hass, p):
         vol.Optional(
             "purifier", description={"suggested_value": p["purifier"]} if p.get("purifier") else {}
         ): selector({"entity": {"filter": [{"domain": "fan"}, {"domain": "switch"}]}}),
-        vol.Required("persist17", default=p.get("persist17", 0)): number(0, 12, "h"),
+        vol.Required(
+            "persist17", default=str(max(2, int(p["persist17"])) if int(p.get("persist17", 0)) else 0)
+        ): choices(["0", *[str(n) for n in range(2, 13)]]),
         vol.Required("cool17", default=p.get("cool17", 180)): number(0, 1440, "min"),
         vol.Required("reset17", default=p.get("reset17", 30)): number(5, 180, "min"),
         vol.Required("group_push", default=p.get("group_push", False)): bool,

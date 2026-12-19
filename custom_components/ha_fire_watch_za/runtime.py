@@ -369,9 +369,13 @@ class Watch:
         self.client.blocked = data.get("blocked", {})
         from .household import initialise
 
+        self.writes17 = data.get("writes17", {})
         self.notices17 = {k: data.get("notices17", {}).get(k, []) for k in self.places}
         self.review17 = {k: data.get("review17", {}).get(k, []) for k in self.places}
         self.household = initialise(self.places, data.get("household", {}))
+        from .review17 import migrate
+
+        migrate(self)
         self.calendar15 = data.get("calendar15", {})
         self.coverage14 = data.get("coverage14", data.get("coverage", []))[:]
         self.stats14 = {}
@@ -433,6 +437,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                writes17=self.writes17,
                 notices17=self.notices17,
                 review17=self.review17,
                 household={

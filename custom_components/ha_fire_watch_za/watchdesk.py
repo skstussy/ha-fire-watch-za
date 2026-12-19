@@ -187,11 +187,27 @@ def outlook(p, s, live, t):
         s.get("disagreement"),
     )
     if cache.get("outkey") == key and cache.get("series") == series:
+        s.update(run17=cache["run17"], _by17=cache["by17"])
         return [dict(h) for h in cache["forecast"]], list(cache["windows"])
     hours = {h["time"]: h for h in series}
     windows, _, _ = outlook_windows(p, live, series, t)
     windows.sort(key=lambda w: w["km"])
     first = t - t % 3600
+    # Hold each observation fixed. The strongest source in an hour is only
+    # a summary and may change while another source remains aligned.
+    by = {}
+    run = 0
+    for w in windows:
+        flags = by.setdefault(tuple(w["point"]), ["none"] * 24)
+        for stamp in range(max(first, w["start"]), min(first + DAY, w["end"]), 3600):
+            other = stamp + 3600 if stamp + 3600 < w["end"] else stamp - 3600
+            flags[(stamp - first) // 3600] = assessment.level(
+                [hours[stamp], hours[other]], w["exact"], stamp == first and s.get("disagreement")
+            )
+    for flags in by.values():
+        run = max(run, next((i for i, v in enumerate(flags) if v not in ("possible", "supported")), 24))
+    s.update(run17=run, _by17=by)
+    cache.update(run17=run, by17=by)
     result = []
     for stamp in range(first, first + 2 * DAY, 3600):
         h = hours.get(stamp, {})

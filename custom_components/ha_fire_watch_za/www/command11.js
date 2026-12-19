@@ -26,6 +26,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
  }
  const sourceRows=s=>s.map(h=>[h.time,h.pm,h.levels?.[0]?.[0],h.levels?.[0]?.[1],h.level]);
  const line=r=>`<div class="run17" role="img" aria-label="${r.longest} consecutive hours aligned, ${r.missing} unknown">${r.cells.map(v=>`<i data-v="${v}">${v==null?"?":v?"◆":"·"}</i>`).join("")}</div>`;
+ const maskRows=(rows,mask)=>rows.map((r,i)=>[...r.slice(0,4),mask?.[i]??r[4]]);
  const label=(d,af)=>({gas:"Gas",smoke:af?"Rook":"Smoke",carbon_monoxide:"CO"})[d.kind];
  return class extends Base{
    setConfig(cfg){
@@ -48,19 +49,26 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
          this.counts17=null;this.render()
       }
    }
+   connectedCallback(){
+      super.connectedCallback();
+      this.wake17=()=>{if(this.config?.shared17&&!document.hidden){this.render();this.read()}};
+      document.addEventListener("visibilitychange",this.wake17)
+   }
    async read(...args){
       if(!this.config?.shared17)return super.read(...args);
       if(!this._hass||this.loading17||!this.isConnected)return;
       if(this.checked17&&Date.now()-this.checked17<50000&&this.counts17)return;
       const generation=this.sharedGeneration17;
       this.loading17=true;
+      let timer;
       try{
-        const counts=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"shared17"});
+        const counts=await Promise.race([this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:"shared17"}),
+          new Promise((_,reject)=>{timer=setTimeout(reject,12000)})]);
         if(generation===this.sharedGeneration17&&this._hass.connected!==false&&this._hass.connection?.connected!==false){
-          this.checked17=Date.now();this.counts17=counts
+          this.checked17=Date.now();this.counts17=counts;clearTimeout(this.expire17);this.expire17=setTimeout(()=>{if(this.config?.shared17&&this.isConnected)this.render()},120050)
         }
-      }catch{this.counts17=null}
-      finally{this.loading17=false;if(this.config.shared17)this.render()}
+      }catch{if(generation===this.sharedGeneration17)this.counts17=null}
+      finally{clearTimeout(timer);this.loading17=false;if(this.config.shared17)this.render()}
    }
    get archived(){
       if(this.data.gaps?.some(d=>+d===Math.floor(this.end/86400)))return undefined;
@@ -69,8 +77,8 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
    showRow6(r){
       return (!this.past||!this.original17||seen(r,this.end))&&super.showRow6(r)
    }
-   close17(){this.result17=null;this.panel17=null;this.request17=(this.request17||0)+1}
-   disconnectedCallback(){this.close17();this.sharedGeneration17=(this.sharedGeneration17||0)+1;super.disconnectedCallback()}
+   close17(){this.group17=null;this.result17=null;this.panel17=null;this.request17=(this.request17||0)+1}
+   disconnectedCallback(){clearTimeout(this.expire17);document.removeEventListener("visibilitychange",this.wake17);this.close17();this.sharedGeneration17=(this.sharedGeneration17||0)+1;super.disconnectedCallback()}
    get marks17(){return this.data.reviewed17?.[this.place.id]||[]}
    get notices17(){return this.data.notices17?.[this.place.id]||[]}
    get points17(){
@@ -82,19 +90,20 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
    }
    get events17(){
       const events=[];
-      this.alarms16.forEach((d,i)=>(d.history||[]).forEach(([at,state,name])=>{
-        if(state!=="restart")events.push(["alarm",at,d.entity,(name||d.room)+" · "+label(d,this.isAf)+" · "+state])
+      this.alarms16.forEach((d,i)=>(d.history||[]).forEach(([at,state,name],j)=>{
+        if(state!=="restart")events.push(["alarm",at,d.edges17?.[j]||d.entity+"-"+j,(name||d.room)+" · "+label(d,this.isAf)+" · "+state])
       }));
       this.points17.forEach(r=>{if(r[7])events.push(["heat",r[7],key(r),r[3]+" · observed "+stamp(r[0])])});
-      this.notices17.forEach((r,i)=>events.push(["official",r.time,i,r.title+" · "+r.status,r.url]));
+      this.notices17.forEach((r,i)=>events.push(["official",r.time,r.id??i,r.title+" · "+r.status,r.url]));
       let previous=null;
       for(const f of this.frames){
          const capture=f[22]?.capture;
          if(!capture?.forecast?.length)continue;
-         const changed=!previous||capture.forecast.some(r=>{
+         const weather=!previous||capture.forecast.some(r=>{const old=previous.get(r[0]);return old&&old.slice(1,4).join()!==r.slice(1,4).join()});
+         const changed=weather||capture.forecast.some(r=>{
             const old=previous.get(r[0]);return old&&old.slice(1).join()!==r.slice(1).join()
          });
-         if(changed)events.push(["forecast",f[0],0,"Forecast snapshot · "+(f[22].priority||"unknown")]);
+         if(changed)events.push(["forecast",f[0],0,(weather?"Forecast snapshot · ":"Evidence changed · ")+(f[22].priority||"unknown")]);
          previous=new Map(capture.forecast.map(r=>[r[0],r]))
       }
       return events.filter(r=>r[1]<=this.data.now&&r[1]>=this.data.now-this.retention*86400).sort((a,b)=>b[1]-a[1])
@@ -105,10 +114,12 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
       const r=later[0]||obs[0],af=this.isAf;
       const notices=this.admin&&!this.mask11?this.notices17.filter(v=>!this.original17||v.time<=t).at(-1):null;
       const [speed,angle]=this.selectedWind;
+      const group=this.group17?.time===t&&this.group17.place===this.place.id&&this.admin&&!this.mask11?this.group17.rows:[];
       const mode=this.original17?(af?"Destyds bekend":"Known then"):(af?"Latere bewyse":"Later evidence");
       return `<div class="evidence17"><div class="kicker17">${af?"OPNAME":"RECORDED"} · ${time(t)}</div>
         ${bands([["Wind · "+[10,80,180][this.height6||0]+" m",valid&&this.past?fmt(speed," km/h",1):"—"],["From",valid&&this.past?fmt(angle,"°"):"—"],["PM2.5",valid?fmt(f[3]," µg/m³",1):"—"]])}
         <small>${valid?"Capture · "+time(f[0]):"Archive gap · no matching capture"} · ${this.original17?"Later reports hidden":later.length+" later receipts within 6 h"}</small>
+        ${group.length>1?`<details><summary>${group.length} changes here</summary>${group.map((x,i)=>button("focus17:"+i,x[3])).join("")}</details>`:""}
         ${r?`<p>${esc(r[3])} · ${later.length?"Later receipt":"Received by cursor"}<br>Observed ${time(r[0])} · received ${time(r[7])}</p>`:""}
         ${notices?`<p class="private17">Citation · ${notices.time>t?"recorded later · ":""}${time(notices.time)} · ${esc(notices.title)} · ${esc(notices.status)}</p>`:""}
         <div class="controls17">${button("before17",af?"‹ Vorige":"‹ Previous")}${button("mode17",mode,!!this.original17)}${button("after17",af?"Volgende ›":"Next ›")}</div>
@@ -121,20 +132,22 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
       const n=this.hours17||6,base=hour(this.data.now),hours=sourceRows(this.forecast);
       const rows=(this.snap.contributors||[]).map((s,i)=>{
         const [km,b]=polar(this.place.location,s.point);
-        const w=window17(hours,base,n,b);
+        const current=maskRows(hours,s.mask17),w=window17(current,base,n,b);
+        let old=null,common=0;
         const prior=this.frames.filter(f=>f[0]>=(s.point[7]||s.point[0])&&f[0]<this.data.now&&f[22]?.capture?.forecast?.length).reverse().find(f=>{
-          const past=f[22].capture.forecast;
-          return past.some(r=>r[0]>=base&&r[0]<base+n*H&&r[4]&&hours.some(h=>h[0]===r[0]&&(h[2]!==r[2]||h[3]!==r[3])))
+          const c=f[22].capture,mask=c.masks17?.find(([p])=>key(p)===key(s.point))?.[1];
+          const past=maskRows(c.forecast,mask).filter(r=>r[0]>=base&&r[0]<base+n*H&&status(r,b)!=null&&current.some(h=>h[0]===r[0]&&status(h,b)!=null));
+          if(!past.some(r=>current.some(h=>h[0]===r[0]&&(h[2]!==r[2]||h[3]!==r[3]))))return false;
+          common=past.length;old=window17(past,base,n,b);return true
         });
-        const old=prior&&window17(prior[22].capture.forecast,base,n,b);
-        return {km,w,i,s,old,prior}
+        return {km,w,i,s,old,prior,common}
       }).sort((a,b)=>b.w.longest-a.w.longest||a.w.missing-b.w.missing||a.km-b.km||b.s.point[0]-a.s.point[0]);
       const tools=`<div class="controls17">${[6,24].map(k=>button("hours17:"+k,k+" h",k===n)).join("")}</div>`;
-      return section("WIND  /  "+esc(this.place.name),this.isAf?"Windvensters":"Ranked wind windows",tools+rows.map(({km,w,i,s,old,prior})=>`
+      return section("WIND  /  "+esc(this.place.name),this.isAf?"Windvensters":"Ranked wind windows",tools+rows.map(({km,w,i,s,old,prior,common})=>`
        <article class="source17">${button("source15:"+i,s.point[3]+" · "+fmt(km," km",1),this.source14===key(s.point))}
        <strong>${w.longest?w.longest+" h from "+tm(w.from):"No supported window"}</strong>
        ${line(w)}<small>Age ${Math.floor((this.data.now-s.point[0])/60)} min · ${w.missing} unavailable · ${esc(s.level)}</small>
-       <p>${old?"Earlier wind · "+stamp(prior[0])+" · "+old.longest+" h from "+time(old.from)+" · "+old.missing+" unknown":"No different overlapping wind forecast on file"}</p></article>`).join("")+
+       <p>${old?"Earlier wind · "+stamp(prior[0])+" · "+common+" common hours · "+(old.longest?old.longest+" h from "+time(old.from):"No alignment")+" · "+old.missing+" unknown":"No different wind with usable overlap"}</p></article>`).join("")+
        (!rows.length?empty("No recent qualifying source for this location."):"")+
        "<small>◆ aligned · dot outside · ? unavailable, calm or conflicting. Ordered by longest run, coverage, distance and age. Open-Meteo capture times are local receipts. Model issue times unavailable. Alignment does not confirm smoke.</small>")
    }
@@ -155,7 +168,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
    }
    joint12(){return super.joint12()+this.wind17()+this.station17()}
    coverage17(){
-      const days=Object.entries(this.data.calendar15||{}).sort(([a],[b])=>+b-+a).slice(0,7).reverse();
+      const days=Array.from({length:7},(_,i)=>{const d=Math.floor((this.data.now+7200)/86400)-6+i;return [d,this.data.calendar15?.[d]||{}]});
       const layers=["N20","N21","MODIS","weather","air"];
       return section("COVERAGE  /  SAST",this.isAf?"Sewe dae":"Seven days of source coverage",
        layers.map(k=>{
@@ -253,15 +266,27 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
       const input=id=>this.root.getElementById(id)?.value;
       const save=item=>{
         if(this.data.demo){this.message="Preview only · nothing saved";this.render();return}
-        this.read("mark17",item)
+        this.read("mark17",{...item,request:globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random()})
       };
       switch(a){
         case "mode17":this.original17=!this.original17;if(this.original17){this.ghost16=false;this.received=false}break;
+        case "focus17":{
+          const hit=this.group17?.rows[+b];
+          if(hit&&this.group17.place===this.place.id&&this.admin&&!this.mask11){
+            this.message=hit[3];this.queueKey17=hit[0];
+            if(hit[0]==="heat"){
+              const p=this.points17.find(r=>key(r)===hit[2]);
+              if(p)this.map.focus(p[1],p[2],10)
+            }
+          }
+          break
+        }
         case "before17":case "after17":{
           const rows=this.events17,back=a==="before17",hit=back?rows.find(r=>r[1]<this.end):rows.findLast(r=>r[1]>this.end);
           if(hit){
              this.stop();this.original17=true;this.ghost16=false;this.span=this.retention*24;this.received=false;
              this.cursor=hit[1];this.tab=1;
+             this.group17={place:this.place.id,time:hit[1],rows:rows.filter(x=>x[1]===hit[1])};
              if(hit[0]==="heat"){
                 const point=this.points17.find(r=>key(r)===hit[2]);this.layers[point[3]]=true;this.map.focus(point[1],point[2],10)
              }
@@ -300,9 +325,10 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
    }
    render(){
       if(this.config?.shared17){
-         const d=this.counts17;
+         const stale=this.counts17&&Date.now()-this.checked17>=120000;
+         const d=stale?null:this.counts17;
          this.root.innerHTML=`<style>${styles}</style><section class="wall17"><div class="kicker17">FIRE WATCH ZA  /  HOUSEHOLD</div>
-            ${d?bands([["Alarm",d.alarms],["Unresolved",d.unresolved],["Unknown",d.unknown],["Clear",d.clear]])+"<small>Last check · "+tm(this.checked17/1000)+" · checks every minute</small>":"Waiting for verified counts"}</section>`;
+            ${d&&!Object.values(d).some(Boolean)?"No permitted detectors":d?bands([["Alarm",d.alarms],["Unresolved",d.unresolved],["Unknown",d.unknown],["Clear",d.clear]])+"<small>Last check · "+tm(this.checked17/1000)+" · checks every minute</small>":stale?"Stale · refresh required":"Waiting for verified counts"}</section>`;
          return
       }
       super.render();
