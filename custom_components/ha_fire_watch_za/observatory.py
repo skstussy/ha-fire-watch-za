@@ -3,6 +3,7 @@
 from itertools import pairwise
 from statistics import mean
 
+from .analytics import room_values
 from .const import SENSORS
 from .studio import episodes
 
@@ -135,7 +136,7 @@ def rooms(p, s, state, edge):
         room_mean=round(mean(values), 1) if values else None,
         rooms_high=sum(v >= p.get("indoor_limit", 35) for v in values) if values else None,
     )
-    if s.get("local") is not None and s["rooms_high"] is not None:
+    if s.get("local") is not None and s["rooms_high"] is not None and room_values(s, ROOMS, True):
         edge("inside_only", s["rooms_high"] > 0 and s["local"] < p.get("local_threshold", 35))
     delta = s["particles"].get("indoor", {}).get("delta")
     if delta is not None:

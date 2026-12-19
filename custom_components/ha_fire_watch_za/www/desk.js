@@ -127,7 +127,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
      const s=this.snap;
      return super.household()+`<section class="card pad">${title("Indoor and outdoor trends","air")}
        <div class="tiles6">${tile("Indoor minus outdoor",fmt(s.pm_gap," µg/m³",1))}${tile("Purifier",s.purifier==null?"—":s.purifier?"On":"Off")}</div>
-       <div class="means6"><b>µg/m³</b><b>15 min</b><b>1 h</b><b>6 h</b>${Object.entries(s.particles||{}).map(([k,r])=>`<small>${({local:"Outdoor",indoor:"Indoor",room2:"Room 2",room3:"Room 3",pm10_in:"Inside PM10",pm10_out:"Outside PM10"})[k]}</small>${(r.means||[[null,0],[null,0],[null,0]]).map(([m,n])=>`<span>${fmt(m,"",1)} <small>×${n}</small></span>`).join("")}`).join("")}</div><p>Mean × available samples. A drop while a purifier runs cannot establish its cause.</p></section>`
+       <div class="means6"><b>µg/m³</b><b>15 min</b><b>1 h</b><b>6 h</b>${Object.entries(s.particles||{}).map(([k,r])=>`<small>${({local:"Outdoor",indoor:"Indoor",room2:"Room 2",room3:"Room 3",pm10_in:"Inside PM10",pm10_out:"Outside PM10"})[k]||esc(k)}</small>${(r.means||[[null,0],[null,0],[null,0]]).map(([m,n],i)=>{const [pct,age,sparse]=r.coverage191?.[i]||[];return `<span>${fmt(m,"",1)} <small>×${n}${age!=null?` · ${pct}% · ${Math.floor(age/60)} min${sparse?" · sparse":""}`:""}</small></span>`}).join("")}`).join("")}</div><p>Mean × distinct samples · recorded span % · age in minutes. Indoor and outdoor differences require readings within 5 min. A drop while a purifier runs cannot establish its cause.</p></section>`
    }
    investigation(){
      const cases=Object.values(this.desk.cases||{}).sort((a,b)=>(+!!b.star)-(+!!a.star)||b.last-a.last);

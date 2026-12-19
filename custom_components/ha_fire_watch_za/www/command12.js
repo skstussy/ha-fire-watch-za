@@ -213,7 +213,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
    }
    records17(){
      const rows=this.alarms16;
-     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/":"/ha_fire_watch_za/";
+     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/":"/ha_fire_watch_za/";
      const sound=box("FIRE WATCH ZA  /  6.75 s",this.t18("Emergency sound","Noodklank"),
        `<p>One original tone · optional for new detector alarms. Set it up on each phone before opting in. Downloads are silent.</p>
        <div class="control18"><a download="FireWatchZA.wav" href="${downloads}FireWatchZA.wav">↓ iPhone · Float WAV</a><a download="FireWatchZA-Android.wav" href="${downloads}FireWatchZA-Android.wav">↓ Android · PCM WAV</a></div>
@@ -284,7 +284,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
            }).join("")+this.decisions19(result)
          }else if(actionName==="scan18"){
            output="<p>Configure compatible sensors manually in integration settings. Pair PM2.5 indoors and outdoors. Wind needs speed and direction. Reports must be within 30 minutes.</p>"+
-              (result.map(x=>`<p>${esc(x.entity)} · ${esc(x.role)} · ${esc(x.unit||"—")} · ${esc(x.reason)}</p>`).join("")||"<p>No wind or PM2.5 candidates found.</p>")
+              (result.map(x=>`<p>${esc(x.entity)} · ${esc(x.role)} · ${esc(x.unit||"—")} · ${time(x.at)} · ${esc(x.reason)}</p>`).join("")||"<p>No wind, PM2.5 or PM10 candidates found.</p>")
          }else output="<h3>Fictional drill</h3>"+result.map(([label,pass])=>`<p>${pass?"✓ Pass":"× Failed"} · ${esc(label)}</p>`).join("")
         }
      }catch{output="<p>Request unavailable. Check permissions or select two different rules.</p>"}

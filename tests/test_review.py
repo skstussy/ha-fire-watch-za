@@ -26,7 +26,15 @@ def test_two_group_truth_table_including_unavailable(outside, inside, speed, reg
         outer_join=outer,
         weather_join=inner,
     )
-    data = dict(rule_distance=10, local=outside, indoor=inside, wind=speed, pm=regional)
+    data = dict(
+        rule_distance=10,
+        local=outside,
+        indoor=inside,
+        local_time=NOW,
+        indoor_time=NOW,
+        wind=speed,
+        pm=regional,
+    )
 
     def rank(x):
         return 1 if x is None else 2 if x >= 30 else 0
@@ -139,7 +147,7 @@ def test_pass_comparison_and_new_evidence():
 
 
 def test_lag_and_gap():
-    s = dict(local=50, indoor=10)
+    s = dict(local=50, indoor=10, local_time=NOW + 300, indoor_time=NOW + 900)
     state = {
         "air_history": {
             "local": [[NOW, 10], [NOW + 300, 50]],
@@ -147,7 +155,10 @@ def test_lag_and_gap():
         }
     }
     r.household(s, state, P, NOW + 900)
-    assert (s["air_lag"], s["air_recovery"], s["air_ratio"]) == (5, 5, 0.2)
+    assert (s["air_lag"], s["air_recovery"], s["air_ratio"]) == (5, 5, None)
+    s["local_time"] = NOW + 600
+    r.household(s, state, P, NOW + 900)
+    assert s["air_ratio"] == 0.2
     state["air_history"]["indoor"][0][0] -= 1800
     r.household(s, state, P, NOW + 900)
     assert s["air_lag"] is None and s["air_recovery"] is None

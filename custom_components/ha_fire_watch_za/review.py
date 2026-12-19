@@ -7,7 +7,7 @@ from hashlib import sha256
 from statistics import median
 
 from . import assessment
-from .analytics import power
+from .analytics import paired, power
 from .const import DAY, SENSORS
 from .model import SAST, position
 
@@ -208,7 +208,9 @@ def household(s, state, p, t):
     s["air_lag"] = (b[0] - a[0]) // 60 if a and b and 0 < b[0] - a[0] <= 3 * HOUR else None
     s["air_recovery"] = completed
     s["air_ratio"] = (
-        round(s["indoor"] / s["local"], 2) if s["indoor"] is not None and s["local"] else None
+        round(s["indoor"] / s["local"], 2)
+        if paired(s) and s["indoor"] is not None and s["local"]
+        else None
     )
 
 
@@ -424,7 +426,7 @@ def evaluate(p, s, state, items, live, fresh, t, days, edge, emit):
         edge("coincide_now", bool(start and start <= t))
         edge("long_window", bool(start and s["coincidence_length"] >= 180))
     edge("turn_watch", s["turn_max"] >= 60 if s["turn_max"] is not None else None)
-    if s["local"] is not None and s["indoor"] is not None:
+    if paired(s) and s["local"] is not None and s["indoor"] is not None:
         edge("paired_rise", s["air_lag"] is not None)
         edge(
             "indoor_still",

@@ -110,13 +110,20 @@ def candidates(states, now):
     """Admin-initiated scan. Reuse production validators. Never assign an entity."""
     result = []
     for state in states:
-        role = {"wind_speed": "wind", "wind_direction": "direction", "pm25": "pm25"}.get(
-            state.attributes.get("device_class")
-        )
+        role = {
+            "wind_speed": "wind",
+            "wind_direction": "direction",
+            "pm25": "pm25",
+            "pm10": "pm10",
+        }.get(state.attributes.get("device_class"))
         if not role:
             continue
         unit = state.attributes.get("unit_of_measurement")
-        value = measurement(state, now) if role == "pm25" else reading(state, role, now)
+        try:
+            stamp = int(state.last_reported.timestamp())
+        except AttributeError, ValueError, TypeError, OverflowError:
+            stamp = None
+        value = measurement(state, now, role) if role.startswith("pm") else reading(state, role, now)
         reason = (
             "Compatible"
             if value
@@ -124,11 +131,13 @@ def candidates(states, now):
             if not unit
             else "Unavailable"
             if state.state in ("unknown", "unavailable")
+            else "Invalid time"
+            if stamp is None or stamp > now
             else "Stale report"
-            if now - state.last_reported.timestamp() > 1800
+            if now - stamp > 1800
             else "Check units or range"
         )
-        result.append(dict(entity=state.entity_id, role=role, unit=unit, reason=reason))
+        result.append(dict(entity=state.entity_id, role=role, unit=unit, at=stamp, reason=reason))
     return result
 
 

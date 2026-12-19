@@ -3,7 +3,7 @@
 from datetime import datetime
 from math import isfinite
 
-from .analytics import measurement, power, trend
+from .analytics import mapped, power, trend
 from .const import DAY, PARTICLES
 from .intelligence import boundary_distance, schedule
 from .model import SAST, clock, quiet
@@ -85,7 +85,7 @@ def vertical(s):
 
 
 def particle_readings(hass, p, t):
-    readings = {k: measurement(hass.states.get(p[k]), t) for k in PARTICLES if p.get(k)}
+    readings = {k: mapped(hass, p, k, t) for k in PARTICLES if p.get(k)}
     environment = {}
     for k in ("opening", "hvac"):
         if p.get(k):
@@ -167,7 +167,7 @@ def insight_events(p, s, state, events, valid, fresh, gaps, t, initial):
         else:
             before.pop(wind, None)
     indoor = s["particles"]["indoor"].get("delta")
-    edge("indoor_rise", False if indoor is None else indoor >= 10)
+    edge("indoor_rise", None if indoor is None else indoor >= 10)
     coarse = s["particles"].get("pm10_out", {}).get("value")
     edge("coarse", None if coarse is None else coarse >= p.get("pm10_limit", 50))
     edge("dry_period", None if s["dry_span"] is None else s["dry_span"] >= p.get("dry_limit", 7))

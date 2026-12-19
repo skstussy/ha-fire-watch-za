@@ -4,6 +4,7 @@ from collections import defaultdict
 from itertools import combinations, pairwise
 from statistics import mean
 
+from .analytics import paired, room_values
 from .const import DAY, SENSORS
 from .model import position
 
@@ -43,17 +44,13 @@ def rooms(p, s, state, t, edge):
             and all(0 < b[0] - a[0] <= 1800 for a, b in pairwise(data))
         ):
             s["cleaner_change"] = round(s["indoor"] - base[1], 1)
-    values = [
-        v["value"]
-        for k, v in s.get("particles", {}).items()
-        if k in ("indoor", "room2", "room3", "room4", "room5", "room6") and v.get("value") is not None
-    ]
+    values = room_values(s, ("indoor", "room2", "room3", "room4", "room5", "room6"))
     s["room_range"] = round(max(values) - min(values), 1) if len(values) >= 2 else None
     edge("room_diverge", s["room_range"] >= 15 if s["room_range"] is not None else None)
     edge("cleaner_review", s["cleaner_change"] >= 5 if s["cleaner_change"] is not None else None)
     edge("indoor_cycle", s["indoor_episodes"] >= 2 if s["indoor_episodes"] is not None else None)
     edge("outdoor_cycle", s["local_episodes"] >= 2 if s["local_episodes"] is not None else None)
-    if s["indoor"] is not None and s["local"] is not None:
+    if paired(s) and s["indoor"] is not None and s["local"] is not None:
         edge(
             "air_review",
             s["indoor"] >= p.get("indoor_limit", 35)

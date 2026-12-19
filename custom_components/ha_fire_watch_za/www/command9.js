@@ -169,7 +169,7 @@ export function command9(Base,{btn,esc,fmt,tm,stamp,title,polar}){
    }
    air12(){
       const inputs=this.data.sensors15?.[this.place.id]||{},rooms=this.snap.rooms14||[];
-      return panel("Sensor readiness","home",grid(["PM2.5","State","Reported","µg/m³"],Object.entries(inputs).map(([k,[state,t,v]])=>[esc(k.replace("_pm","")),value(state),when(t),fmt(v,"",1)]))+`<p>Reports must be at most 30 minutes old with supported mass units. <a href="/config/integrations/integration/ha_fire_watch_za">Open integration settings</a> → Configure → edit the property sensors.</p>`+
+      return panel("Sensor readiness","home",grid(["Particles","State","Reported","µg/m³"],Object.entries(inputs).map(([k,[state,t,v]])=>[esc(({pm10_out:"Outdoor PM10",pm10_in:"Indoor PM10",local_pm:"Outdoor PM2.5",indoor_pm:"Indoor PM2.5"})[k]||k),value(state),when(t),fmt(v,"",1)]))+`<p>Reports must be at most 30 minutes old with supported mass units. <a href="/config/integrations/integration/ha_fire_watch_za">Open integration settings</a> → Configure → edit the property sensors.</p>`+
        (rooms.length?grid(["Room","Samples","Covered min","High min","Return below limit","Equipment at return"],rooms.map(r=>[value(r.key),r.n,r.cover15,r.minutes,when(r.return15),r.context15?.map((v,i)=>["Opening","HVAC","Purifier"][i]+" "+(v==null?"?":v?"on":"off")).join(" · ")])):"No retained room samples."))+super.air12()
    }
    matrix11(){

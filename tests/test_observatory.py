@@ -60,7 +60,7 @@ def test_skill_frozen(lead):
 
 
 def test_six_rooms_and_missing():
-    s = dict(particles={k: dict(value=42) for k in o.ROOMS}, local=20)
+    s = dict(particles={k: dict(value=42, time=100) for k in o.ROOMS}, local=20, local_time=100)
     s["particles"]["room6"]["value"] = None
     flags = {}
     o.rooms(dict(P, room6="sensor.six"), s, {}, flags.__setitem__)

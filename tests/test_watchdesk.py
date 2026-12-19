@@ -112,7 +112,13 @@ def test_invalid_rule(field, value):
 
 @pytest.mark.parametrize("age", [0, 1, 899, 900, 901, 3599, 3600, 3601, 21599, 21600, 21601])
 def test_sample_ages(age):
-    s = dict(particles={"local": dict(time=NOW, value=40)}, local=40, indoor=16)
+    s = dict(
+        particles={"local": dict(time=NOW, value=40)},
+        local=40,
+        indoor=16,
+        local_time=NOW,
+        indoor_time=NOW,
+    )
     state = {"air_history": {"local": [[NOW - age, 40]]}, "purifier_base": [NOW - age, 23]}
     assert desk.air_history(s, state, NOW, True) == (900 <= age <= 21600)
     assert [x[1] for x in s["particles"]["local"]["means"]] == [

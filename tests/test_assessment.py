@@ -36,7 +36,14 @@ def test_two_hour_agreement(surface, aloft, disagreement):
 def test_rule_distance_and_missing_measurements(join, outdoor, inside, distance):
     rule = dict(same=True, join=join, pm=35, indoor=20, support=True, km=10)
     s = dict(
-        failed=[], wind_complete=True, rule_distance=1, same_km=distance, local=outdoor, indoor=inside
+        failed=[],
+        wind_complete=True,
+        rule_distance=1,
+        same_km=distance,
+        local=outdoor,
+        indoor=inside,
+        local_time=100,
+        indoor_time=100,
     )
     result = a.condition(rule, s)
     checks = [x >= y for x, y in ((outdoor, 35), (inside, 20)) if x is not None]

@@ -89,7 +89,7 @@ def test_rule_versions_are_shadow_only():
 def test_readiness(unit, age, v):
     item = SimpleNamespace(
         state=v,
-        attributes={"unit_of_measurement": unit},
+        attributes={"unit_of_measurement": unit, "device_class": "pm25"},
         last_reported=datetime.fromtimestamp(NOW - age, UTC),
     )
     h = SimpleNamespace(states={"a": item})

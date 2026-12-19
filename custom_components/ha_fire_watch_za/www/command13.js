@@ -188,20 +188,21 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
        }
        const score=good&&pair?.[2]>=5&&v[1]>=5&&pair[3]!=null?shape(pair[3],d[1]):null;
        const badge=!good?"?":v[1]<5?l("Calm","Kalm"):fmt(d[1],"°");
-       byHour.set(h,[h,pair?.[3],badge,score,issued?Math.ceil((h-issued[0])/H):null,f[3],f[4],f[5],f[22]?.capture?.forecast?.find(x=>x[0]===h)?.[4]]);
+       byHour.set(h,[h,pair?.[3],badge,score,issued?Math.ceil((h-issued[0])/H):null,f[3],f[4],f[5],f[22]?.capture?.forecast?.find(x=>x[0]===h)?.[4],f[12]?.local?.time,f[12]?.indoor?.time]);
        for(const x of f[22]?.capture?.forecast||[])if(x[0]>f[0]&&x[2]!=null&&x[3]!=null)checks.set(x[0],[...(checks.get(x[0])||[]),[f[0],x]])
      }
      const end=floor(this.data.now);
      for(let i=0;i<24;i++){const t=end-i*H;rows.push(byHour.get(t)||[t])}
      const scores=rows.filter(x=>x[3]!=null);
-     const table=rows.map(([t,dir,local,error,lead,pm,outside,inside,aligned])=>`<tr><td>${tm(t)}</td><td>${fmt(lead," h")}</td><td>${fmt(dir,"°")}</td><td>${local||"?"}</td><td>${fmt(error,"°")}</td><td>${fmt(pm,"",1)}</td><td>${fmt(outside,"",1)}</td><td>${fmt(inside,"",1)}</td><td>${esc(aligned||"?")}</td></tr>`).join("");
+     const sample=(val,t,h)=>val==null?"—":fmt(val,"",1)+"<br><small>"+(t?tm(t)+(floor(t)!==h?l(" · carried"," · oorgedra"):""):"?")+"</small>";
+     const table=rows.map(([t,dir,local,error,lead,pm,outside,inside,aligned,ot,it])=>`<tr><td>${tm(t)}</td><td>${fmt(lead," h")}</td><td>${fmt(dir,"°")}</td><td>${local||"?"}</td><td>${fmt(error,"°")}</td><td>${fmt(pm,"",1)}</td><td>${sample(outside,ot,t)}</td><td>${sample(inside,it,t)}</td><td>${esc(aligned||"?")}</td></tr>`).join("");
      const leads=[1,3,24].map((n,i)=>{
        const a=errors.filter(([lead])=>lead>([0,1,3][i])&&lead<=n);
        return ["1 h","2–3 h","4–24 h"][i]+" · "+(a.length?Math.round(a.reduce((s,r)=>s+r[1],0)/a.length)+"° ("+a.length+")":"—")
      });
      return box(l("WIND / PARTICLES","WIND / DEELTJIES"),l("Measured and modelled","Gemeet en gemodelleer"),
        `<p>${scores.length}/24 ${l("paired hours · mean angular error by lead","gepaarde ure · gemiddelde hoekfout per tydperk")}</p><div class="metrics18">${leads.map(x=>"<span>"+x+"</span>").join("")}</div>
-       <p>${l("PM2.5 in µg/m³ · last sample per hour. A gap gives no evidence of clean air.","PM2.5 in µg/m³ · laaste meting per uur. ’n Gaping bewys nie skoon lug nie.")}</p>
+       <p>${l("PM2.5 in µg/m³ · first hourly snapshot with sample times. A gap gives no evidence of clean air.","PM2.5 in µg/m³ · eerste uurlikse opname met meettye. ’n Gaping bewys nie skoon lug nie.")}</p>
        <small>${!rows.some(x=>x[6]!=null)?l("Outdoor PM2.5 missing · ","Buite-PM2.5 ontbreek · "):""}${!rows.some(x=>x[7]!=null)?l("Indoor PM2.5 missing","Binne-PM2.5 ontbreek"):""}</small>
        <details><summary>${l("Hourly evidence","Uurlikse bewyse")}</summary><div class="scroll19"><table><thead><tr>${l(["SAST","Lead","Model","Station","Error","Model PM","Outside","Inside","Alignment"],["SAST","Vooruit","Model","Stasie","Fout","Model PM","Buite","Binne","Belyning"]).map(k=>"<th>"+k+"</th>").join("")}</tr></thead><tbody>${table}</tbody></table></div></details>`)
    }
@@ -266,7 +267,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
         })
      });
      const frames=this.frames.filter(f=>f[0]>=at&&f[0]<=end);
-     const sensors=[l("Outdoor","Buite"),l("Indoor","Binne")].map((label,i)=>checks(label,(a,b)=>frames.some(f=>f[0]>=a&&f[0]<=b&&f[i+4]!=null)?"✓":"?"));
+     const sensors=[l("Outdoor","Buite"),l("Indoor","Binne")].map((label,i)=>checks(label,(a,b)=>frames.some(f=>{const t=f[12]?.[i?"indoor":"local"]?.time;return t>=a&&t<=b&&f[i+4]!=null})?"✓":"?"));
      const rooms=this.alarms16.map(d=>checks(d.room+" · "+d.kind,(a,b)=>{
        const h=d.history||[],s=h.findLast(x=>x[0]<=a)?.[1];
        return !["on","off"].includes(s)||d.breaks?.some(x=>x[0]<b&&x[1]>a)||h.some(([t,x])=>t>a&&t<=b&&!["on","off"].includes(x))?"?":"✓"
@@ -406,7 +407,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      if(a==="setup19"){const e=this.root.getElementById("setup19");e.open=!e.open;e.scrollIntoView({block:"nearest"});return}
      if(a==="preview19"){
        const out=this.root.getElementById("audio19");if(!out)return;
-       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
+       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
        this.sound19=sound;sound.volume=.08;
        sound.onended=()=>{out.textContent=l("Preview finished","Voorskou klaar");this.sound19=null};
        sound.play().then(()=>{out.textContent=l("Local preview","Plaaslike voorskou")}).catch(()=>{out.textContent=l("Preview unavailable","Voorskou onbeskikbaar")});return

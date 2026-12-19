@@ -7,7 +7,7 @@ from hashlib import sha256
 from math import floor
 
 from . import assessment, briefing, flows14, horizon, mission, observatory, review, studio
-from .analytics import power
+from .analytics import paired, power
 from .const import DAY, SENSORS
 from .insights import checked_number, profile
 from .intelligence import boundary_distance
@@ -290,11 +290,27 @@ def air_history(s, state, t, purifier):
             series.append([r["time"], r["value"]])
         history[k] = series[-96:]
         r["means"] = []
+        r["coverage191"] = []
         for seconds in (900, 3600, 21600):
-            values = [v for ts, v in series if ts >= t - seconds]
+            window = [(ts, v) for ts, v in series if ts >= t - seconds]
+            values = [v for ts, v in window]
+            observed = sum(
+                b[0] - a[0] for a, b in itertools.pairwise(window) if 0 < b[0] - a[0] <= 1800
+            )
+            age = t - window[-1][0] if window else None
+            r["coverage191"].append(
+                [
+                    round(100 * observed / seconds),
+                    age,
+                    len(window) < 3
+                    or observed * 2 < seconds
+                    or age is None
+                    or age > min(1800, seconds // 2),
+                ]
+            )
             r["means"].append([round(sum(values) / len(values), 1) if values else None, len(values)])
     a, b = s.get("indoor"), s.get("local")
-    s["pm_gap"] = round(a - b, 1) if a is not None and b is not None else None
+    s["pm_gap"] = round(a - b, 1) if a is not None and b is not None and paired(s) else None
     s["purifier"] = purifier
     if purifier is not True or a is None:
         state.pop("purifier_base", None)

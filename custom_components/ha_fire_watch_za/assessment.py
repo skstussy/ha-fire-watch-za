@@ -1,5 +1,6 @@
 """Per-observation evidence, time-aligned revisions and quiet rule decisions."""
 
+from .analytics import paired
 from .const import SENSORS
 from .insights import angle, profile
 
@@ -204,7 +205,7 @@ def assess(p, s, state, live, windows, t, edge, emit):
         / 48
     )
     edge("coverage_drop", s["wind_coverage"] < 50)
-    if s.get("indoor") is not None and s.get("local") is not None:
+    if paired(s) and s.get("indoor") is not None and s.get("local") is not None:
         edge(
             "indoor_outdoor",
             s["indoor"] >= p.get("indoor_limit", 35) and s["local"] >= p.get("local_threshold", 35),
@@ -285,6 +286,8 @@ def condition(rule, s):
     checks = []
     if rule["support"] and not same:
         checks.append(None if s["assessment"] == "incomplete" else s["assessment"] == "supported")
+    if rule["pm"] and rule.get("indoor") and rule.get("join") != "any" and not paired(s):
+        checks.append(None)
     for field, limit in (("local", rule["pm"]), ("indoor", rule.get("indoor", 0))):
         if limit:
             checks.append(None if s.get(field) is None else s[field] >= limit)

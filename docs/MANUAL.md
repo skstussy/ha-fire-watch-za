@@ -1,8 +1,16 @@
 # Fire Watch ZA · User manual
 
-**Version 1.9.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.9.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.9.1
+
+Fire Watch ZA now checks the particle device class, units and sample time on every read. A direct indoor–outdoor comparison needs measurements within five minutes. A gap over 30 minutes restarts the trend. Unknown evidence cannot count as a recovery. PM10 is included in discovery and readiness. Each particle entity can occupy only one slot per property.
+
+The hourly archive shows the first snapshot with actual sample times where available. Earlier measurements are marked as carried over. Averages include a distinct sample count, elapsed coverage and age. Sparse means fewer than three readings, less than half the interval covered, or a last reading older than half the window or 30 minutes, whichever is shorter. The percentages count intervals between recorded samples up to 30 minutes apart.
+
+Review the sensor readiness panel after upgrading. Duplicate assignments or missing device classes need correction before reuse. Phone settings remain unchanged.
 
 ## Using v1.9.0
 
@@ -61,8 +69,8 @@ Version 1.8.1 isolates recipient failures, retains outstanding reminders separat
 Fire Watch ZA includes one original 6.75-second rising and falling tone encoded for both platforms. All detector phone destinations are optional. Nothing plays automatically during setup. With no recipients, phone delivery stays off. A configured household alarm can notify during regional quiet hours. The app cannot verify handset permissions, silence settings or receipt.
 
 1. Choose Household and find Emergency sound. Download the version for your phone. The files are also attached to the release.
-2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
-3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
+2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
+3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.1/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
 4. In the integration options open detector phone delivery, select a detector and choose recipients. Assign at most one optional sound profile per selected phone. Leave profiles empty to use standard delivery. Remove both the profile and the recipient to disable a phone. Unavailable destinations remain until explicitly removed. Preview routes is silent.
 5. Critical payloads apply only to a new physical detector alarm episode reported through HA. Replays, wind estimates, smoke forecasts, reminders, scans and drills never use the emergency tone. Phone notifications are supplementary. Physical alarms remain essential.
 
@@ -90,7 +98,7 @@ Episodes link activations, unavailable periods, restarts, restorations, clear re
 
 Choose a future date under **Plan or correct a date** to schedule a dashboard reminder. **Detector maintenance reminder due** is an optional visual trigger filtered by place, room, entity and type. It runs on the first evaluation on or after the due SAST date. It has no built-in phone destination. Cancel or replace a reminder explicitly. Corrections append a record alongside the original. Records cannot test, silence or reset equipment.
 
-**Check local sensors** inspects existing HA wind and PM2.5 sensor candidates on request for administrators. Check device classes, units and freshness. Map compatible entities explicitly in integration settings. Diagnostic gas values remain separate. **Run silent drill** tests a fictional delayed receipt, changing wind, simultaneous alarms, outage, failed mock outcome and restart using private in-memory state.
+**Check local sensors** inspects existing HA wind, PM2.5 and PM10 sensor candidates on request for administrators. Check device classes, units and freshness. Map compatible entities explicitly in integration settings. Diagnostic gas values remain separate. **Run silent drill** tests a fictional delayed receipt, changing wind, simultaneous alarms, outage, failed mock outcome and restart using private in-memory state.
 
 Use the **Published** inbox to enter a public source, publication time if known and HTTPS link. Choose a new report or link an update, correction or explicit resolution to the same incident. Entries remain administrator-supplied citations. They cannot confirm a different incident, and the absence of further detections cannot resolve one.
 

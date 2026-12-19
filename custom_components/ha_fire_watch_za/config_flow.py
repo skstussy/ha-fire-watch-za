@@ -8,6 +8,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
+from .analytics import conflicts
 from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
 from .household import SOUNDS, destinations, sound_routes
 from .operations import STATION
@@ -192,7 +193,7 @@ def valid(place, others):
         1 <= len(place["name"].strip()) <= 36
         and max(place.get("inner", 0), place.get("outer", 0)) < place["radius"]
         and (not place.get("outer") or place["outer"] > place.get("inner", 0))
-        and (not place.get("indoor_pm") or place["indoor_pm"] != place.get("local_pm"))
+        and not conflicts(place)
         and (not place.get("require_local") or bool(place.get("local_pm")))
         and -35 <= loc["latitude"] <= -22
         and 16 <= loc["longitude"] <= 33.1

@@ -3,6 +3,7 @@
 from datetime import datetime
 from secrets import token_hex
 
+from .analytics import room_values
 from .const import DAY
 from .insights import angle
 from .model import SAST
@@ -103,12 +104,10 @@ def assess(p, s, state, t, days, edge, emit):
         if score and 0 <= t - score["latest"][0] < HOUR:
             edge(event, abs(score["latest"][1]) >= limit)
     s["rooms"] = {}
-    vals = []
     for k in ("indoor", "room2", "room3", "room4", "room5", "room6"):
         reading = s["particles"].get(k, {})
         streak = room(state.get("air_history", {}).get(k, []), reading, p.get("indoor_limit", 35))
         if streak:
-            vals.append(reading["value"])
             s["rooms"][k] = streak
             if k == "indoor" and streak["minutes"] >= 60:
                 last = state.get("indoor_run")
@@ -119,6 +118,7 @@ def assess(p, s, state, t, days, edge, emit):
                 elif streak["high"] and not last:
                     emit("sustained")
                 state["indoor_run"] = [streak["high"], t]
+    vals = room_values(s, s["rooms"])
     edge("room_gap", max(vals) - min(vals) >= 15 if len(vals) >= 2 else None)
     if any(h.get("unusual") for h in s["hotspots"]):
         emit("unusual_time")

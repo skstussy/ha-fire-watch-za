@@ -413,7 +413,7 @@ def test_measurements_and_alert_rules():
 
     entity = SimpleNamespace(
         state="0.042",
-        attributes={"unit_of_measurement": "mg/m³"},
+        attributes={"unit_of_measurement": "mg/m³", "device_class": "pm25"},
         last_reported=datetime.fromtimestamp(NOW, UTC),
     )
     reading = measurement(entity, NOW)

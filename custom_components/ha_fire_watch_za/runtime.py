@@ -9,7 +9,7 @@ from time import monotonic, time
 from . import assessment, flows14, inspector15, mission, studio
 from . import intelligence14 as intel
 from . import watchdesk as desk
-from .analytics import measurement, power
+from .analytics import mapped, power
 from .const import DAY, DOMAIN, SENSORS, VERSION
 from .insights import (
     MESSAGES,
@@ -1242,12 +1242,12 @@ class Watch:
                 target.add(tuple(row[:4]))
             prior = str(self.states)
             readings = {
-                key: measurement(self.hass.states.get(p["local_pm"]), t)
+                key: mapped(self.hass, p, "local_pm", t)
                 for key, p in self.places.items()
                 if p.get("local_pm")
             }
             indoor = {
-                key: measurement(self.hass.states.get(p["indoor_pm"]), t)
+                key: mapped(self.hass, p, "indoor_pm", t)
                 for key, p in self.places.items()
                 if p.get("indoor_pm")
             }

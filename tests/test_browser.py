@@ -1618,3 +1618,19 @@ def test_review9_command13(browser, width, height):
     assert not errors, errors
     assert all(result.values()), [key for key in result if not result[key]]
     page.close()
+
+
+def test_review9_capture191(browser):
+    page = browser.new_page()
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    result = page.evaluate("""()=>{
+       const c=document.querySelector('fire-watch-za'),h=Math.floor(c.data.now/3600)*3600;
+       const f=[h,null,null,14,34,19];f[12]={local:{time:h-60},indoor:{time:h}};
+       Object.defineProperty(c,'frames',{get:()=>[f]});
+       const text=c.local19(),el=document.createElement("div");el.innerHTML=c.dataTracks19();
+       const slots=[...el.querySelectorAll(".row19")].map(e=>e.lastElementChild.textContent);
+       return [text.includes("carried"),text.includes("first hourly snapshot"),slots[3].endsWith("✓?"),slots[4].endsWith("?✓")]
+    }""")
+    assert all(result), result
+    page.close()

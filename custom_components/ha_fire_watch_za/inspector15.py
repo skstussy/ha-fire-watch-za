@@ -3,19 +3,23 @@
 from types import SimpleNamespace
 
 from . import flows14
-from .analytics import measurement
+from .analytics import CHANNELS, conflicts, measurement
 from .const import DAY, SENSORS
 from .model import merge, nearby
 
 
 def readiness(hass, p, t):
     result = {}
-    for k in ("local_pm", "indoor_pm", "room2", "room3", "room4", "room5", "room6"):
+    for k in CHANNELS:
         if not p.get(k):
             result[k] = ["unset", None, None]
             continue
         entity = hass.states.get(p[k])
-        reading = measurement(entity, t)
+        role = "pm10" if k.startswith("pm10") else "pm25"
+        if k in conflicts(p):
+            result[k] = ["duplicate assignment", None, None]
+            continue
+        reading = measurement(entity, t, role)
         if reading:
             result[k] = ["ready", *reading]
             continue
@@ -26,6 +30,8 @@ def readiness(hass, p, t):
         reason = (
             "missing"
             if entity is None or entity.state in ("unknown", "unavailable")
+            else "check device class"
+            if entity.attributes.get("device_class") != role
             else "invalid time"
             if stamp is None or stamp > t
             else "stale"

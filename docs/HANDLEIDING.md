@@ -1,6 +1,10 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.9.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.9.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Weergawe 1.9.1
+
+Die integrasie toets die sensortipe, eenheid en tyd van elke meting. Kies elke deeltjiesensor slegs een keer per plek. Vergelykings vereis metings binne vyf minute. ’n Gaping langer as dertig minute begin die tendens van voor af. Hersien PM10 en PM2.5 in die sensortabel. Die eerste uurlikse opname wys die werklike meettyd indien beskikbaar. Kyk na die aantal metings, dekking en ouderdom wanneer ’n gemiddelde min data het.
 
 ## Weergawe 1.9.0
 

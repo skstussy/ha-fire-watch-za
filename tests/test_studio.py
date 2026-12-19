@@ -174,7 +174,9 @@ def test_trial_air_change_and_interrupted_baseline():
         indoor=22,
         local=25,
         purifier=True,
-        particles=dict(indoor=dict(value=22), room2=dict(value=40), room3=dict(value=None)),
+        particles=dict(
+            indoor=dict(value=22, time=NOW), room2=dict(value=40, time=NOW), room3=dict(value=None)
+        ),
     )
     state = dict(purifier_base=[NOW - 900, 35], air_history=dict(indoor=[[NOW - 900, 35], [NOW, 22]]))
     alerts = {}
