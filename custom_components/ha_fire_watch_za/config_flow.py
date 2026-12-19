@@ -9,7 +9,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
 from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
-from .household import destinations
+from .household import SOUNDS, destinations, sound_routes
 from .operations import STATION
 
 
@@ -377,6 +377,7 @@ class Manage(config_entries.OptionsFlowWithReload):
                         room=room,
                         health=self.health16(eid),
                         targets=prior.get("targets", []),
+                        sounds18=prior.get("sounds18", {}),
                         identity=prior.get("identity"),
                     )
                 )
@@ -449,8 +450,13 @@ class Manage(config_entries.OptionsFlowWithReload):
             for s in self.hass.services.async_services().get("notify", {})
             if s.startswith("mobile_app_")
         )
+        try:
+            sound_map = sound_routes(d, phones, user_input or {})
+        except ValueError:
+            sound_map = None
         if (
             user_input
+            and sound_map is not None
             and user_input["room"].strip()
             and set(user_input.get("targets", [])) <= set(phones)
         ):
@@ -458,6 +464,7 @@ class Manage(config_entries.OptionsFlowWithReload):
                 dict(
                     v,
                     room=user_input["room"].strip(),
+                    sounds18=sound_map,
                     targets=user_input.get("targets", [])
                     if user_input.get("drop_offline")
                     else destinations(d, phones, user_input.get("targets", [])),
@@ -475,8 +482,15 @@ class Manage(config_entries.OptionsFlowWithReload):
             fields[vol.Optional("targets", default=[x for x in d["targets"] if x in phones])] = choices(
                 phones, True
             )
+            for mode in SOUNDS:
+                selected = [
+                    k
+                    for k, v in d.get("sounds18", {}).items()
+                    if v == mode and k in phones and k in d["targets"]
+                ]
+                fields[vol.Optional(mode, default=selected)] = choices(phones, True)
         return self.async_show_form(
             step_id="room16",
             data_schema=vol.Schema(fields),
-            errors={"base": "detector"} if user_input else {},
+            errors={"base": "sound18" if sound_map is None else "detector"} if user_input else {},
         )

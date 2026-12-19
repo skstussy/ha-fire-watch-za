@@ -1,8 +1,54 @@
 # Fire Watch ZA · User manual
 
-**Version 1.7.2** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.8.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.8.0
+
+**Command Centre 12** brings review checkpoints, source-specific wind comparisons, short replays and household history to the visual card. Install via Marketplace or HACS, restart Home Assistant and refresh the dashboard. Existing locations and phone routes stay in place. This release adds no provider requests, account requirements or mandatory keys.
+
+![Command Centre with fictional detections](command12.png)
+
+<img src="mobile12.png" width="320" alt="Home on mobile"> <img src="wind12.png" width="320" alt="Wind detail on mobile">
+
+### Optional emergency sound
+
+Fire Watch ZA includes one original 6.75-second rising and falling tone encoded for both platforms. All detector phone destinations are optional. Nothing plays automatically during setup. With no recipients, phone delivery stays off. A configured household alarm can notify during regional quiet hours. The app cannot verify handset permissions, silence settings or receipt.
+
+1. Choose Household and find Emergency sound. Download the version for your phone. The files are also attached to the release.
+2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.0/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
+3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.0/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
+4. In the integration options open detector phone delivery, select a detector and choose recipients. Assign at most one optional sound profile per selected phone. Leave profiles empty to use standard delivery. Remove both the profile and the recipient to disable a phone. Unavailable destinations remain until explicitly removed. Preview routes is silent.
+5. Critical payloads apply only to a new physical detector alarm episode reported through HA. Replays, wind estimates, smoke forecasts, reminders, scans and drills never use the emergency tone. Phone notifications are supplementary. Physical alarms remain essential.
+
+### Home and Places
+
+Choose **Home**. The four counters show retained receipts and changes in the last day, or since **Set checkpoint**. Checkpoints are explicit, local to this browser, HA user and place. Clearing browser storage removes them. They never acknowledge an alert. Counts can be incomplete when only a shorter slice is loaded, the archive is truncated or an outage spans the interval. Select a category and open a row. Use **Back to review** to return to the map. Inspect source checks and exclusions below it. The receipt count can differ from the observation-time map and its filters. Neither a successful check nor an empty map establishes that an area is clear.
+
+**More** opens the remaining sections, including Places, Activity, Fire danger, Air quality via Household, Provinces, Alerts and Sources. Places compares new receipts, wind runs and unavailable providers. One observation may be counted at more than one property. Shared screens retain their restricted counts-only response. The user-specific review controls require a signed-in account.
+
+### Smoke
+
+Choose a ranked observation and select **Pin this source**. Even if another observation takes first place, the original remains selected until released. Pins last for this card session. Inspect 6 or 24 hours in SAST. The rows compare the current snapshot with an earlier distinct local wind capture for the same source where available. Select an hour to inspect the bearing, angular difference, speed, vertical agreement and optional particle threshold. Older archives can lack individual source masks. The hour symbols describe a qualifying pair, conflicting inputs, no qualifying pair or an unknown. A plus or minus shows a gain or loss between comparable hours. Neither the model issue time nor smoke arrival is inferred.
+
+The rule strip shows the strongest same-source run from the current hour, persistence, reset and cooldown. **Compare silently** runs two different persistence lengths through independent copies of the wind tracker with the current cooldown and reset. Both start armed. Up to 48 hours of evaluation inputs accumulate with history enabled after upgrade. The summary includes events unique to either rule, held evaluations, missing inputs and gaps. It cannot recreate missing observations or predict phone receipt. No automation fires from this comparison.
+
+### Replay
+
+Pin A, move the time control and pin B. The paired maps use the same scale, location, six-hour observation window and evidence basis. Switch both between records available at each moment and all retained observations including late receipts. Compare unique observations and captured winds. Availability tracks independently report satellite checks, wind captures, measured particles and household history over twelve hours. A checkmark means a sample or known state was retained. Select a cell to inspect limitations.
+
+Select **Replay around cursor** or open a Home change and choose **Replay change**. The short replay uses 15, 30 or 60 minutes on either side within retained bounds. Repeat is optional. The live detector strip stays independent. Use **Go live** to exit.
+
+### Household
+
+Episodes link activations, unavailable periods, restarts, restorations, clear reports and recorded delivery outcomes from this version onward. History is bounded. Reports do not assume a fixed device cadence. The latest 168 hourly or changed health summaries are retained per detector. No health reading means the device did not supply that diagnostic.
+
+Choose a future date under **Plan or correct a date** to schedule a dashboard reminder. **Detector maintenance reminder due** is an optional visual trigger filtered by place, room, entity and type. It runs on the first evaluation on or after the due SAST date. It has no built-in phone destination. Cancel or replace a reminder explicitly. Corrections append a record alongside the original. Records cannot test, silence or reset equipment.
+
+**Check local sensors** inspects existing HA wind and PM2.5 sensor candidates on request for administrators. Check device classes, units and freshness. Map compatible entities explicitly in integration settings. Diagnostic gas values remain separate. **Run silent drill** tests a fictional delayed receipt, changing wind, simultaneous alarms, outage, failed mock outcome and restart using private in-memory state.
+
+Use the **Published** inbox to enter a public source, publication time if known and HTTPS link. Choose a new report or link an update, correction or explicit resolution to the same incident. Entries remain administrator-supplied citations. They cannot confirm a different incident, and the absence of further detections cannot resolve one.
 
 ## Using v1.7.2
 

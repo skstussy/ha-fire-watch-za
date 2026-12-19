@@ -667,4 +667,92 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
  :host(:fullscreen) .frame .map .float17{right:10px;bottom:54px;max-width:min(350px,calc(100% - 20px))}
  :host(:fullscreen) .frame .map .float17.active17{max-height:calc(100% - 60px)}
 }
+
+/* Command Centre 12. Reserve the toolbar and live strip even in compact layouts. */
+.centre18{--mint18:#67e5cd;--heat18:#ffad67;--edge18:#34475b;--base18:#101c2a}
+.centre18 nav{display:flex;gap:8px;overflow:auto}
+.centre18 nav button{padding:10px 15px;min-height:43px;font-weight:600}
+.extra18:not([hidden]){display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px;background:var(--panel);border-bottom:1px solid var(--edge18)}
+.extra18 button{font-size:12px;min-height:36px}
+.extra18 .active{box-shadow:inset 0 -2px var(--heat18)}
+.horizon18,.panel18{min-width:0;border:1px solid var(--edge18);border-radius:17px;background:linear-gradient(126deg,#142535,#0e1927 78%);color:#f4f7fa;overflow-wrap:anywhere;padding:18px;position:relative}
+.horizon18{display:grid;grid-template-columns:minmax(190px,1fr) minmax(340px,1.5fr) auto;align-items:center;gap:18px;padding:18px 22px;background:radial-gradient(ellipse at 4% 0%,#6a402d66,transparent 45%),linear-gradient(115deg,#202334,#0c1f2d 72%,#122e35);border-left:3px solid var(--heat18);margin-bottom:8px}
+.horizon18 h2,.panel18 h3{margin:4px 0 9px;font-size:19px;line-height:1.25;letter-spacing:-.025em}
+.horizon18 h2{font-size:clamp(18px,2.2cqw,25px)}
+.tag18{font-size:11px;font-weight:750;letter-spacing:.13em;color:var(--heat18);text-transform:uppercase}
+.panel18 small,.horizon18 small,.panel18 p{color:#bccfe0;font-size:12px;line-height:1.6}
+.panel18 button,.horizon18 button,.panel18 select,.panel18 input{color:#f1f5fc;background:#1c3448;min-height:38px;max-width:100%;font-weight:600;white-space:normal;min-width:0;padding:8px 11px;border-radius:10px}
+.panel18 option{color:white;background:#132433}
+.panel18 button:hover,.horizon18 button:hover,.panel18 .primary,.panel18 button[aria-pressed=true],.horizon18 button[aria-pressed=true]{background:#344e61;box-shadow:inset 0 0 0 1px var(--heat18)}
+.metrics18,.checks18,.duo18,.hours18,.control18,.delta18{display:flex;gap:7px;flex-wrap:wrap;min-width:0;align-items:stretch}
+.metrics18>*{flex:1 1 70px;min-width:0;display:flex;flex-direction:column;padding:10px 12px;text-align:left;background:#ffffff09;border-radius:12px;align-items:flex-start;gap:1px}
+.metrics18 strong{font-size:18px;font-weight:650}
+.horizon18 .metrics18 strong{font-size:25px;letter-spacing:-.035em}
+.metrics18 span{font-size:12px;color:#c6dae7}
+.horizon18 .metrics18 button:first-child strong{color:var(--heat18)}
+.horizon18 .metrics18 button:nth-child(2) strong{color:var(--mint18)}
+.control18{margin:9px 0}
+.horizon18 .control18{flex-direction:column;margin:0}
+.horizon18 .control18 button:first-child{background:#fdae70;color:#241505}
+.horizon18 button:focus-visible,.panel18 button:focus-visible{outline:3px solid white;outline-offset:2px}
+.entries18 button{display:flex;align-items:center;width:100%;text-align:left;gap:10px;padding:12px 3px;background:none;border-radius:0;border-bottom:1px solid var(--edge18)}
+.entries18 button span{flex:1;min-width:0}
+.entries18 time{font:600 12px monospace;color:var(--mint18)}
+.entries18 small,.checks18 small,.track18+small{display:block}
+.entries18 b{color:var(--heat18);font-size:19px}
+.checks18>div,.duo18>article{flex:1 1 100px;min-width:0;border-top:2px solid var(--mint18);padding:10px;background:#ffffff06;border-radius:6px}
+.checks18>div[data-off=true]{border-top-color:var(--heat18)}
+.report18{border-top:1px solid var(--edge18);padding:14px 0}
+.panel18 summary{padding:8px 0;cursor:pointer}
+.report18 strong{color:var(--heat18)}
+.rule18{margin-top:14px;padding:12px;border-left:2px solid var(--mint18);background:#1b3541}
+.hours18,.delta18{flex-wrap:nowrap;overflow:auto;padding:4px 0 9px}
+.hours18 button,.delta18 span{flex:1 0 32px;min-width:32px;flex-direction:column;padding:6px 2px;text-align:center;font-size:16px;color:#d1ddea}
+.hours18 button[data-level=supported],.track18 button[data-v="✓"]{color:var(--mint18);background:#18413f}
+.hours18 button[data-level=conflict],.track18 button[data-v="×"]{color:#ffab94;background:#4d2a29}
+.duo18 canvas{width:100%;height:210px;border-radius:10px;display:block;margin:8px 0}
+.duo18>article{flex:1 1 205px}
+.track18{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:4px 0 10px}
+.track18 button{padding:3px;min-height:32px;font-size:12px;border-radius:4px}
+.centre18 .compact18{display:contents}
+:host(:fullscreen) .extra18{display:none}
+:host(:not(:fullscreen)) .centre18 .strip16{position:sticky;top:0;z-index:5}
+.centre18 .extra18[hidden]{display:none}
+.centre18 .panel18 input{border:1px solid #57728b}
+.centre18 .panel18 h3,.centre18 .horizon18 h2{color:#f4f7fa}
+.centre18 .control18 label{max-width:100%}
+.centre18 .panel18 select{max-width:100%}
+
+@container (min-width:960px){
+ .home18 .board{grid-template-columns:minmax(0,1fr) minmax(310px,30%)}
+ .home18:not(.wide) .map{min-height:530px}
+ .home18 .content:has(.compact18){display:flex;flex-direction:column;gap:10px}
+ .home18 .content:has(.compact18) .horizon18{order:-3}
+ .home18 .content:has(.compact18) .board{order:-2}
+ .home18 .content:has(.compact18) .compact18{display:block;order:2}
+ .home18 .content:has(.compact18) .fold{order:1}
+}
+@container (max-width:900px){
+ .horizon18{grid-template-columns:1fr 1fr;padding:14px;gap:12px}
+ .horizon18 .metrics18{grid-row:2;grid-column:1/-1}
+ .horizon18 .control18{flex-direction:row;justify-content:flex-end;align-items:center}
+}
+@container (max-width:620px){
+ .centre18 nav{gap:0;overflow:auto}
+ .centre18 nav button{flex:1 0 auto;padding:10px 7px;font-size:12px}
+ .centre18 nav svg{display:none}
+ .panel18{padding:13px}
+ .horizon18{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+ .horizon18 .metrics18{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .horizon18 .metrics18 button{padding:6px}
+ .horizon18 .metrics18 strong{font-size:20px}
+ .horizon18 .metrics18 span{font-size:10px}
+ .horizon18 .control18 button{flex:1;font-size:12px}
+ .home18 .content:has(.compact18){display:flex;flex-direction:column}
+ .home18 .content:has(.compact18) .board{order:-1}
+ .home18 .horizon18{order:-3}
+ .home18 .compact18{display:block}
+ .track18{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .panel18 .control18 button{min-height:44px}
+}
 `;

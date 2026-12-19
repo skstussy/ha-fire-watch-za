@@ -1,6 +1,10 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.7.2** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.8.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Weergawe 1.8.0
+
+Gebruik Tuis om ’n kontrolepunt per gebruiker en plek te stel. Kies ’n verandering vir herhaling of vergelyk twee tye met A en B. Rook wys die wind vir ’n gekose bron. Vergelyk twee reëls sonder kennisgewings. Huishouding wys alarmgeskiedenis, handmatige herinnerings en ’n oefening met fiktiewe inligting. Meer open die ander afdelings. Die nuwe Engelse detailtekste word in die volledige handleiding verduidelik.
 
 ## Weergawe 1.7.2
 

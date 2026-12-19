@@ -55,6 +55,9 @@ async def async_setup(hass, config):
                     "preview17",
                     "mark17",
                     "exercise17",
+                    "exercise18",
+                    "scan18",
+                    "compare18",
                     "compare15",
                     "simulate",
                     "read",
@@ -99,6 +102,11 @@ async def async_setup(hass, config):
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action in ("exercise18", "scan18", "compare18"):
+                    from .centre18 import request
+
+                    connection.send_result(msg["id"], request(rt, hass, action, msg))
+                    return
                 if action == "support17":
                     connection.send_result(msg["id"], review17.support(rt))
                     return

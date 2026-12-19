@@ -25,9 +25,15 @@ def package():
     with ZipFile(dest) as z:
         assert z.testzip() is None
         assert "custom_components/ha_fire_watch_za/manifest.json" in z.namelist()
+    audio = []
+    for name in ("FireWatchZA.wav", "FireWatchZA-Android.wav"):
+        target = dest.parent / name
+        target.write_bytes((WWW / name).read_bytes())
+        audio.append(target)
     (dest.parent / "SHA256SUMS.txt").write_text(
         "".join(
-            hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n" for p in (dest, preview)
+            hashlib.sha256(p.read_bytes()).hexdigest() + "  " + p.name + "\n"
+            for p in (dest, preview, *audio)
         )
     )
     print(dest)

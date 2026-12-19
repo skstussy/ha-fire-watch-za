@@ -226,18 +226,23 @@
       },
       "room16": {
         "title": "Verklikkerkamer en foonwaarskuwings",
-        "description": "Geen ontvangers beteken af. Gekose fone kry een boodskap per nuwe alarm, ook tydens stil ure. Geen toetsboodskap word gestuur nie. Vanlyn ontvangers bly bewaar.",
+        "description": "Kies ontvangers en hoogstens een klank per foon. Geen ontvangers beteken af. Kritieke klanke kan stilmodus omseil. Voer die klanklêer eers in. Geen toets word gestuur nie. Ontkoppelde ontvangers bly gestoor tensy verwyder.",
         "data": {
           "room": "Kamernaam",
           "targets": "Fone vir slegs dié alarm",
-          "drop_offline": "Verwyder ook vanlyn ontvangers"
+          "drop_offline": "Verwyder ook vanlyn ontvangers",
+          "ios_fire": "iPhone · FireWatchZA.wav · kritiek, 100%",
+          "ios_default": "iPhone · standaard, kritiek, 100%",
+          "android_fire": "Android · Fire Watch ZA kanaal",
+          "android_alarm": "Android · alarmstroom"
         }
       }
     },
     "error": {
       "place": "Kontroleer die plek, sensors en ringgroottes.",
       "dashboard": "Voer ’n pad soos /lovelace/fire in.",
-      "detector": "Kies 'n ondersteunde alarm vir een plek en bevestig die kamernaam."
+      "detector": "Kies 'n ondersteunde alarm vir een plek en bevestig die kamernaam.",
+      "sound18": "Kies hoogstens een klank per gekose foon."
     },
     "abort": {
       "limit": "Hoogstens 20 plekke word ondersteun.",
@@ -1835,6 +1840,25 @@
     "detector_restored": {
       "name": "Verklikkerstatus herstel",
       "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        },
+        "entity": {
+          "name": "Verklikker"
+        },
+        "room": {
+          "name": "Kamer"
+        },
+        "detector": {
+          "name": "Alarmtipe"
+        }
+      }
+    },
+    "detector_maintenance": {
+      "name": "Melder se onderhoud is verskuldig",
+      "description": "Slegs vir ’n handmatige herinnering. Geen toestelbeheer nie.",
       "fields": {
         "place": {
           "name": "Pleknaam",

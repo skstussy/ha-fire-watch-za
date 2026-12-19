@@ -1,7 +1,7 @@
 """Fire Watch ZA shared settings."""
 
 DOMAIN = "ha_fire_watch_za"
-VERSION = "1.7.2"
+VERSION = "1.8.0"
 NAME = "Fire Watch ZA"
 DAY = 86400
 SENSORS = {
@@ -143,6 +143,7 @@ ADVANCED = [
 EVENTS = (
     "sustained_wind",
     "detector_alarm",
+    "detector_maintenance",
     "detector_clear",
     "detector_lost",
     "detector_restored",

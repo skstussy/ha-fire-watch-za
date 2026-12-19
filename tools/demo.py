@@ -460,6 +460,7 @@ def build():
             "command9.js",
             "command10.js",
             "command11.js",
+            "command12.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

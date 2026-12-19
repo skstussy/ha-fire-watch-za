@@ -10,7 +10,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
  const seen=(r,t)=>Number.isFinite(r[7])&&r[7]<=t&&r[0]<=t;
  const status=(h,b)=>{
    if(!h||["unknown","conflict"].includes(h[4])||!h[4]||h[2]==null||h[3]==null||h[2]<5)return null;
-   return arc(h[3],b)<=30
+   return h[4]!=="outside"&&arc(h[3],b)<=30
  };
  function window17(hours,start,n,b){
     const by=new Map(hours.map(h=>[h[0],h]));
@@ -26,7 +26,11 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
  }
  const sourceRows=s=>s.map(h=>[h.time,h.pm,h.levels?.[0]?.[0],h.levels?.[0]?.[1],h.level]);
  const line=r=>`<div class="run17" role="img" aria-label="${r.longest} consecutive hours aligned, ${r.missing} unknown">${r.cells.map(v=>`<i data-v="${v}">${v==null?"?":v?"◆":"·"}</i>`).join("")}</div>`;
- const maskRows=(rows,mask)=>rows.map((r,i)=>[...r.slice(0,4),mask?.[i]??r[4]]);
+ const maskRows=(rows,mask)=>rows.map((r,i)=>{
+   const quality=mask?.[i];
+   if(quality==="none")return [...r.slice(0,4),"outside"];
+   return [...r.slice(0,4),quality??r[4]]
+ });
  const label=(d,af)=>({gas:"Gas",smoke:af?"Rook":"Smoke",carbon_monoxide:"CO"})[d.kind];
  return class extends Base{
    setConfig(cfg){
@@ -252,7 +256,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
          const rehearsal=action==="exercise17";
          this.result17=`<section class="demo17"><h3>${rehearsal?"Fictional rehearsal":"Routing preview"}</h3><p>No messages or automation events sent.</p>`+
           result.map(r=>rehearsal?`<p>${esc(r.name)} · Smoke A ${esc(r.states[0])} · Gas B ${esc(r.states[1])} · Smoke C ${esc(r.states[2])} ${r.ignored?"· stale result ignored":""}</p>`:
-           `<p>${esc(r.room)} · ${esc(r.kind)} · ${r.destinations.map(d=>esc(d.service)+(d.available?" available":" unavailable")).join(", ")||"Off"}</p>`).join("")+
+           `<p>${esc(r.room)} · ${esc(r.kind)} · ${r.destinations.map(d=>esc(d.service)+(d.available?" available":" unavailable")+" · "+esc(d.sound||"standard")).join(", ")||"Off"}</p>`).join("")+
           button("return17","Return to live")+"</section>"
       }catch{if(valid())this.result17=empty("Request unavailable. Check the connection and permissions.")}
       if(valid()){

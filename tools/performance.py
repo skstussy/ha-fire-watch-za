@@ -61,6 +61,7 @@ def run(browser, path):
         after,
         path.stat().st_size,
         round(median(paint), 2),
+        *[round(sorted(x)[int(0.95 * len(x))], 2) for x in times],
     ]
 
 

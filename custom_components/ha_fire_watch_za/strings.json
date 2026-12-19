@@ -227,18 +227,23 @@
       },
       "room16": {
         "title": "Detector room and phone alerts",
-        "description": "Empty recipients means off. Selected phones receive a new alarm once per episode, including during wildfire quiet hours. No test message is sent.Unavailable recipients are kept unless explicitly removed.",
+        "description": "Empty recipients means off. A new detector alarm can notify selected phones during wildfire quiet hours. Choose at most one optional sound per recipient. Critical alerts can bypass mute. Set up the sound on your phone first. Offline recipients remain saved unless removed. No test message is sent.",
         "data": {
           "room": "Room label",
           "targets": "Phones for this alarm only",
-          "drop_offline": "Also remove saved recipients currently unavailable"
+          "drop_offline": "Also remove saved recipients currently unavailable",
+          "ios_fire": "iPhone · FireWatchZA.wav · critical, 100%",
+          "ios_default": "iPhone · default, critical, 100%",
+          "android_fire": "Android · Fire Watch ZA sound channel",
+          "android_alarm": "Android · alarm stream"
         }
       }
     },
     "error": {
       "place": "Check the unique South African location, different PM sensors and increasing rings below the monitoring radius.",
       "dashboard": "Enter a dashboard path such as /lovelace/fire.",
-      "detector": "Choose a supported alarm assigned to one property and check its room label."
+      "detector": "Choose a supported alarm assigned to one property and check its room label.",
+      "sound18": "Choose each phone in recipients first, then select at most one sound for it."
     },
     "abort": {
       "limit": "A maximum of 20 locations is supported.",
@@ -1836,6 +1841,25 @@
     "detector_restored": {
       "name": "Detector state restored",
       "description": "Local detector transition. Independent of wildfire rules.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        },
+        "entity": {
+          "name": "Detector entity"
+        },
+        "room": {
+          "name": "Room label"
+        },
+        "detector": {
+          "name": "Alarm type"
+        }
+      }
+    },
+    "detector_maintenance": {
+      "name": "Detector maintenance reminder due",
+      "description": "Only for a scheduled manual reminder. No hardware action.",
       "fields": {
         "place": {
           "name": "Location name",

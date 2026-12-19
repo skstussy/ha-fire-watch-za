@@ -1492,3 +1492,46 @@ def test_review9_audit172(browser):
     }""")
     assert all(result.values()), result
     page.close()
+
+
+@pytest.mark.parametrize(
+    "width,height", [(320, 568), (390, 844), (740, 360), (1536, 864), (2560, 1440)]
+)
+def test_review9_command12(browser, width, height):
+    page = browser.new_page(viewport=dict(width=width, height=height), reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.goto(build().as_uri())
+    page.locator(".horizon18").first.wait_for()
+    checks = page.evaluate("""async()=>{
+      const c=document.querySelector('fire-watch-za'),q=s=>c.root.querySelector(s),all=s=>[...c.root.querySelectorAll(s)],act=a=>c.click(a),ok={};
+      const fits=()=>q('.frame').scrollWidth<=q('.frame').clientWidth+1;
+      ok.home=fits()&&all('nav button').length===5&&!!q('.entries18');
+      act('nav18');ok.collapse=q('.extra18').hidden;act('nav18');
+      act('filter18:heat');const x=c.session18.rows[0],p=c.map.z;act("open18:0");
+      ok.focus=c.tab===1&&c.end===x[1]&&!!q('[data-do=back18]');
+      act('back18');ok.restore=c.tab===0&&c.map.z===p;
+      act('save18');ok.checkpoint=c.checkpoint18(c.place)===c.data.now&&!c.recent18().list.length;
+      act('tab:8');act('hours17:24');act('slot18:5');act('pin18');
+      ok.wind=!!c.session18.pin&&all('.hours18 button').length===48&&fits();
+      const old=c.snap.contributors;c.snap.contributors=[];c.render();
+      ok.pinned=!!q('[data-do=pin18]')&&!c.active18;c.snap.contributors=old;
+      act('tab:1');c.playAt(c.data.now-3600);act('a18');c.playAt(c.data.now-900);act('b18');act('basis18');
+      ok.compare=all('.duo18 canvas').length===2&&fits();
+      act("gap18:23");ok.gap=q("#detail18").textContent.includes("wind revisions");
+      act('duration18');act('clip18');ok.clip=!!c.clipTimer18&&c.playing;act('live');ok.live=!c.clipTimer18&&!c.past;
+      act('tab:12');act('queue17:official');
+      ok.house=!!q('#publisher18')&&!!q('#incident18')&&all('.report18').length===3&&fits();
+      c.data.demo=false;
+      const calls=[];
+      c._hass={user:{id:"fixture",is_admin:true},states:{},callWS:async m=>{calls.push(m.action);
+        return m.action==="compare18"?{results:[{events:[1]},{events:[]}],count:1}:m.action==="scan18"?[{entity:"sensor.fixture",role:"pm25",unit:"ug/m3",reason:"Compatible"}]:[["Simulated",true]]}};
+      await c.request18('scan18',{});ok.scan=q('#response18').textContent.includes('sensor.fixture');
+      await c.request18('exercise18',{});ok.drill=q('#response18').textContent.includes("Pass");
+      c.tab=8;c.render();await c.request18("compare18",{a:2,b:3});ok.rules=q('#response18').textContent.includes("would fire")&&calls.join()==="scan18,exercise18,compare18";
+      c.mask11=true;c.update16();ok.private=!q('.private17,.report18,.entries18');
+      return ok
+    }""")
+    assert not errors, errors
+    assert all(checks.values()), [k for k, v in checks.items() if not v]
+    page.close()

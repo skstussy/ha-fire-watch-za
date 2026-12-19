@@ -181,12 +181,23 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
        <div class="toolbar">${go("planStore6","Save locally","pin")}${go("pack6","Download offline pack")}${go("planRemove6","Delete plan")}</div>
        <p>Save a private copy including the meeting point, contacts, checklist and coordinates. Anyone using this browser profile can read saved plans.</p></section>`
    }
+   stamps18(min){
+      const seen=new Set();
+      for(const r of this.ordered){
+        const at=r[this.indexCol];
+        if(at<min)break;
+        if(seen.has(at)||!this.layers[r[3]]||!this.matchesRow(r)||polar(this.place.location,r)[0]>this.place.radius)continue;
+        seen.add(at);
+        if(seen.size===100)break
+      }
+      return [...seen]
+   }
    historyTools(){
       const min=this.data.now-this.span*3600, list=this.entries.filter(e=>e.time>=min);
       return super.historyTools()+`<div class="toolbar">${go("zoom6:in","Zoom in","plus")}${go("zoom6:out","Zoom out","minus")}${go("session6","Save session","pin")}${go("export6","Offline replay","clock")}</div>
       ${(this.saved.sessions||[]).map((x,i)=>go("resume6:"+i,stamp(x.time))).join("")}
       <div class="markers6">${list.map(e=>`<button data-do="event6:${e.id}" style="left:${Math.min(98,100*(e.time-min)/(this.span*3600))}%" title="${stamp(e.time)} · ${esc(e.status)}">${e.status==="ack"?"✓":"◆"}</button>`).join("")}</div>
-      <small>◆ Decision · ✓ Acknowledged · Satellite passes</small><div class="passList6">${[...new Set(this.ordered.filter(r=>r[this.indexCol]>=min&&this.matchesRow(r)&&this.layers[r[3]]&&polar(this.place.location,r)[0]<=this.place.radius).map(r=>r[this.indexCol]))].slice(0,100).map(v=>go("pass6:"+v,stamp(v))).join("")}</div>`
+      <small>◆ Decision · ✓ Acknowledged · Satellite passes</small><div class="passList6">${this.stamps18(min).map(v=>go("pass6:"+v,stamp(v))).join("")}</div>`
    }
    replayFile(){
      const min=this.data.now-this.span*3600;

@@ -1,3 +1,4 @@
+import { command12 } from "./command12.js";
 import { command11 } from "./command11.js";
 import { command10 } from "./command10.js";
 import { command9 } from "./command9.js";
@@ -814,7 +815,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         if(!(r[col]>=start&&r[col]<start+86400))continue;
         if(this.scope13?.[i]&&!this.scope13[i].has(r.slice(0,4).join()))continue;
         if(!this.layers[r[3]]||polar(loc,r)[0]>this.place.radius)continue;
-        const bin=bins[+tm(r[col]).slice(0,2)];
+        const bin=bins[Math.floor((r[col]-start)/3600)];
         bin.count++;if(r[8]!=null)bin.peakMW=Math.max(bin.peakMW??0,r[8]);
         points.push(r)
       }
@@ -868,14 +869,13 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   timeline() {
     const col=this.received&&this.past?7:0,min = this.data.now - 3600 * this.span,
       bins = Array(48).fill(0);
-    for (const r of this.data.rows)
-      if (
-        r[col] >= min &&
-        r[col] <= this.data.now && this.matchesRow(r) &&
-        this.layers[r[3]] &&
-        polar(this.place.location, r)[0] <= this.place.radius
-      )
-        bins[Math.min(47, Math.floor((r[col] - min) / (75 * this.span)))]++;
+    for (const r of this.ordered) {
+      if(r[col]<min)break;
+      if (r[col]<=this.data.now && this.layers[r[3]] && this.matchesRow(r)){
+        if(!this.dist16.has(r))this.dist16.set(r,polar(this.place.location,r)[0]);
+        if(this.dist16.get(r)<=this.place.radius)bins[Math.min(47, Math.floor((r[col]-min)/(75*this.span)))]++
+      }
+    }
     const max = Math.max(...bins, 1);
     return `<section class="card timeline">${title("Detection playback", "clock", `<div class="switch">${[1,3,6,12,24,48,72,168,336,720,1440,2160].filter(n=>n<=this.retention*24).map((n) => btn("span:" + n, null, n + " hours", this.span === n ? "active" : "", n >= 168 ? n/24+"d" : n + "h")).join("")}</div>`)}
    ${this.past?this.historyTools()+`<div class="toolbar replay-basis"><span class="caps">Time basis</span><div class="switch">${btn("basis:0",null,"Satellite time",!this.received?"active":"","Observed")}${btn("basis:1",null,"First local receipt",this.received?"active":"","Received")}</div></div>`:""}<div class="chart"><div class="bars">${bins.map((v, i) => `<i title="${v} observations" style="height:${v ? Math.max(12, (100 * v) / max) : 4}%;opacity:${(i + 1) / 48 > (this.end - min) / (this.span * 3600) ? 0.26 : 1}"></i>`).join("")}</div><input type="range" id="scrub" aria-label="Historical observations in SAST" min="${min}" max="${this.data.now}" step="1" value="${this.end}"></div>
@@ -1298,7 +1298,7 @@ class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,pola
 class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
 const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
 class HouseholdBase extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
-class FireWatch extends command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}){}
+class FireWatch extends command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

@@ -369,6 +369,10 @@ class Watch:
         self.client.blocked = data.get("blocked", {})
         from .household import initialise
 
+        self.samples18 = {
+            k: data.get("samples18", {}).get(k, []) if unchanged and self.history else []
+            for k in self.places
+        }
         self.writes17 = data.get("writes17", {})
         self.notices17 = {k: data.get("notices17", {}).get(k, []) for k in self.places}
         self.review17 = {k: data.get("review17", {}).get(k, []) for k in self.places}
@@ -437,6 +441,7 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                samples18=self.samples18,
                 writes17=self.writes17,
                 notices17=self.notices17,
                 review17=self.review17,
@@ -1259,6 +1264,7 @@ class Watch:
             )
             if self.closed:
                 return
+            from . import centre18
             from .review17 import sustained
 
             for key, place in self.places.items():
@@ -1266,6 +1272,14 @@ class Watch:
                     events.setdefault(key, {})["sustained_wind"] = (
                         "Sustained forecast alignment. Smoke exposure remains uncertain."
                     )
+                snap = self.snap[key]
+                snap["tracker18"] = dict(self.states[key].get("wind17", {}))
+                if self.history:
+                    centre18.capture(self.samples18[key], snap, t)
+            centre18.record_health(self, t)
+            for args in centre18.due(self, t):
+                self.dispatch(*args)
+                changed = True
             messages = []
             reminders = []
             for token, action in list(self.actions.items()):

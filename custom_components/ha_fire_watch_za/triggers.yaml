@@ -841,3 +841,21 @@ sustained_wind:
     place:
       selector:
         text:
+detector_maintenance:
+  fields:
+    place:
+      selector:
+        text:
+    entity:
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+              device_class: [smoke, gas, carbon_monoxide]
+    room:
+      selector:
+        text:
+    detector:
+      selector:
+        select:
+          options: [smoke, gas, carbon_monoxide]

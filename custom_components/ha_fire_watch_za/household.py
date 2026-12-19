@@ -27,6 +27,8 @@ def observe(row, state, t, *, initial=False):
     if previous == state and not initial:
         return []
     log = row.setdefault("history", [])
+    if initial:
+        row["boots18"] = [*row.get("boots18", []), [t, state, row.get("open")]][-64:]
     if initial and previous is not None:
         start = row.get("saved", row.get("changed", t))
         row["startup"] = [t, state]
@@ -51,6 +53,12 @@ def observe(row, state, t, *, initial=False):
             row.pop("results", None)
             row.pop("delivery", None)
             events.append("detector_alarm")
+        edge = row["edges17"][-1]
+        if row.get("open"):
+            row.setdefault("links18", {})[edge] = row.get("episode")
+            if len(row["links18"]) > 256:
+                keys = set(row["edges17"])
+                row["links18"] = {k: v for k, v in row["links18"].items() if k in keys}
         if state == "off" and row.pop("open", None) is not None:
             events.append("detector_clear")
     row["history"] = log[-256:]
@@ -115,7 +123,7 @@ def bind(rt, registry):
                 row = {}
                 pending = True
             if pending:
-                det.update(targets=[], health={}, room=eid)
+                det.update(targets=[], health={}, room=eid, sounds18={})
                 row["replaced"] = True
             else:
                 row.pop("replaced", None)
@@ -157,6 +165,44 @@ def routes(hass, det):
     }
 
 
+SOUNDS = ("ios_fire", "ios_default", "android_fire", "android_alarm")
+
+
+def sound_routes(det, phones, submitted):
+    """A sound selector cannot grant a new route. Preserve offline choices only."""
+    selected = set(submitted.get("targets", []))
+    result = (
+        {}
+        if submitted.get("drop_offline")
+        else {
+            k: v
+            for k, v in det.get("sounds18", {}).items()
+            if k in det.get("targets", []) and k not in phones and v in SOUNDS
+        }
+    )
+    for mode in SOUNDS:
+        for destination in submitted.get(mode, []):
+            if destination not in phones or destination not in selected or destination in result:
+                raise ValueError
+            result[destination] = mode
+    return result
+
+
+def alarm_payload(det, phone, place, reason):
+    """Only the household alarm path can request critical delivery."""
+    payload = {"title": "Fire Watch ZA · " + place, "message": reason}
+    mode = det.get("sounds18", {}).get(phone)
+    if phone not in det.get("targets", []) or mode not in SOUNDS:
+        return payload
+    if mode.startswith("ios_"):
+        name = "FireWatchZA.wav" if mode == "ios_fire" else "default"
+        payload["data"] = {"push": {"sound": {"name": name, "critical": 1, "volume": 1.0}}}
+    else:
+        channel = "Fire Watch ZA" if mode == "android_fire" else "alarm_stream"
+        payload["data"] = {"channel": channel, "importance": "high", "priority": "high", "ttl": 0}
+    return payload
+
+
 async def deliver(hass, det, place, reason):
     from homeassistant.exceptions import HomeAssistantError
 
@@ -171,7 +217,7 @@ async def deliver(hass, det, place, reason):
                     await hass.services.async_call(
                         "notify",
                         phone,
-                        {"title": "Fire Watch ZA · " + place, "message": reason},
+                        alarm_payload(det, phone, place, reason),
                         blocking=True,
                     )
                 return "Service accepted"

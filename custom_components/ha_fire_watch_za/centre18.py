@@ -1,0 +1,190 @@
+"""Local-only review, wind comparison and detector maintenance."""
+
+from datetime import datetime
+from time import time
+
+from .analytics import measurement
+from .const import DOMAIN
+from .model import SAST
+from .operations import reading
+from .review17 import aligned, rehearsal, sustained
+
+
+def capture(log, snap, t):
+    """Compact evaluation inputs. Never reconstruct an observation from later data."""
+    base = t - t % 3600
+    slots = {h["time"]: h for h in snap["outlook"]}
+    flags = "".join(
+        "?"
+        if "weather" in snap.get("failed", [])
+        else {None: "?", True: "+", False: "-"}[aligned(slots.get(base + i * 3600))]
+        for i in range(12)
+    )
+    row = [t, snap.get("run17", 0), flags]
+    if log and log[-1][0] == t:
+        log[-1] = row
+    else:
+        log.append(row)
+    while log and (len(log) > 580 or log[0][0] < t - 172800):
+        del log[0]
+
+
+def compare(log, settings):
+    """Replay two independent trackers through the live transition function."""
+    results = []
+    for required in settings:
+        if not 2 <= required <= 12:
+            raise ValueError
+        state = {}
+        times = []
+        unknown = held = 0
+        prior = None
+        for t, run, flags in log:
+            if prior is not None and t - prior > 600:
+                unknown += 1
+                state.get("wind17", {}).pop("clear", None)
+            prior = t
+            if "?" in flags[:required]:
+                unknown += 1
+            outlook = [
+                dict(
+                    time=t - t % 3600 + i * 3600,
+                    level={"+": "possible", "-": "none", "?": "unknown"}[v],
+                    point=[0],
+                )
+                for i, v in enumerate(flags[:required])
+            ]
+            if sustained(
+                state,
+                dict(persist17=required, cool17=settings[required][0], reset17=settings[required][1]),
+                dict(run17=run, outlook=outlook),
+                t,
+            ):
+                times.append(t)
+            elif run >= required and "?" not in flags[:required]:
+                held += 1
+        results.append(dict(hours=required, events=times, unknown=unknown, held=held))
+    return dict(
+        results=results,
+        count=len(log),
+        start=log[0][0] if log else None,
+        end=log[-1][0] if log else None,
+    )
+
+
+def candidates(states, now):
+    """Admin-initiated scan. Reuse production validators. Never assign an entity."""
+    result = []
+    for state in states:
+        role = {"wind_speed": "wind", "wind_direction": "direction", "pm25": "pm25"}.get(
+            state.attributes.get("device_class")
+        )
+        if not role:
+            continue
+        unit = state.attributes.get("unit_of_measurement")
+        value = measurement(state, now) if role == "pm25" else reading(state, role, now)
+        reason = (
+            "Compatible"
+            if value
+            else "Missing unit"
+            if not unit
+            else "Unavailable"
+            if state.state in ("unknown", "unavailable")
+            else "Stale report"
+            if now - state.last_reported.timestamp() > 1800
+            else "Check units or range"
+        )
+        result.append(dict(entity=state.entity_id, role=role, unit=unit, reason=reason))
+    return result
+
+
+def exercise():
+    """No services or runtime references. Run production functions on private fixtures."""
+    from .household import complete, observe
+    from .watchdesk import outlook
+
+    steps = rehearsal()
+    log = []
+    for i, angle in enumerate([90, 270]):
+        t = 3600 + i * 300
+        snap = dict(hours=[dict(time=h, wind=12, direction=angle) for h in [3600, 7200]], failed=[])
+        live = [([3300, -30, 20, "N21"], 4, 270)] if i else []
+        snap["outlook"], _ = outlook({}, snap, live, t)
+        capture(log, snap, t)
+    result = compare(log, {2: (180, 30), 3: (180, 30)})
+    row = {}
+    observe(row, "on", 1)
+    complete(row, row["episode"], ["Failed"])
+    return [
+        ["Before receipt · no qualifying heat", log[0][1] == 0],
+        ["Heat observed at 3300 · received at 3900 · wind from 90° to 270°", log[1][1] == 2],
+        [
+            "Two-hour rule fires once · three-hour rule held",
+            result["results"][0]["events"] == [3900] and not result["results"][1]["events"],
+        ],
+        ["Simultaneous smoke and gas alarms", steps[1]["events"][:2] == [["detector_alarm"]] * 2],
+        ["Third detector unavailable", steps[2]["events"][2] == ["detector_lost"]],
+        ["Mock destination failed", row.get("delivery") == "Failed"],
+        ["Restart without repeated activation", not any(steps[3]["events"])],
+        ["Late completion ignored", steps[6]["ignored"]],
+        ["Last active alarm observed clear", steps[7]["events"][0] == ["detector_clear"]],
+    ]
+
+
+def due(rt, t):
+    """Only an explicit future reminder creates a maintenance trigger."""
+    today = datetime.fromtimestamp(t, SAST).date().isoformat()
+    for key, devices in rt.household.items():
+        for eid, row in devices.items():
+            records = [x for x in row.get("maintenance", []) if x[0] in ("remind", "cancel")]
+            if not records:
+                continue
+            last = records[-1]
+            if last[0] == "remind" and last[1] <= today and row.get("reminded18") != last:
+                row["reminded18"] = last
+                yield (
+                    rt.hass,
+                    DOMAIN + "_household",
+                    "detector_maintenance",
+                    rt.places[key]["name"],
+                    "Manual reminder due " + last[1],
+                    row["room"],
+                    row["kind"],
+                    eid,
+                )
+
+
+def request(rt, hass, action, msg):
+    if action == "exercise18":
+        return exercise()
+    if action == "scan18":
+        return candidates(hass.states.async_all("sensor"), int(time()))
+    place = rt.places[msg["place"]]
+    item = msg["item"]
+    a, b = (int(item[k]) for k in ("a", "b"))
+    if a == b:
+        raise ValueError
+    return compare(
+        rt.samples18[place["id"]],
+        {v: (place.get("cool17", 180), place.get("reset17", 30)) for v in (a, b)},
+    )
+
+
+def record_health(rt, t):
+    """Bounded local history. No assumed device reporting interval."""
+    for key, rows in rt.household.items():
+        for det in rt.places[key].get("detectors", []):
+            eid = det["entity"]
+            row = rows[eid]
+            current = rt.hass.states.get(eid)
+            reported = int(current.last_reported.timestamp()) if current else None
+            labels = []
+            for role, entity in det.get("health", {}).items():
+                value = rt.hass.states.get(entity)
+                if value:
+                    labels.append(role + " " + str(value.state)[:22])
+            log = row.setdefault("reports18", [])
+            status = ", ".join(labels)
+            if not log or t - log[-1][0] >= 3600 or status != log[-1][2]:
+                log.append([t, reported, status])
+                del log[:-168]

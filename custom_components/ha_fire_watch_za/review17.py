@@ -1,6 +1,6 @@
 """Independent wind persistence, rehearsal and privacy-safe summaries."""
 
-from datetime import date
+from datetime import date, datetime
 from math import isfinite
 from time import time
 from urllib.parse import urlsplit
@@ -9,6 +9,7 @@ from uuid import uuid4
 from . import household
 from .const import VERSION
 from .household import observe, routes
+from .model import SAST
 
 
 def aligned(hour):
@@ -98,7 +99,10 @@ def route_preview(hass, p):
             dict(
                 room=d["room"],
                 kind=d["kind"],
-                destinations=[dict(service=k, available=v) for k, v in choices.items()],
+                destinations=[
+                    dict(service=k, available=v, sound=d.get("sounds18", {}).get(k, "standard"))
+                    for k, v in choices.items()
+                ],
             )
         )
     return items
@@ -211,12 +215,34 @@ async def mark(rt, key, item):
                 and not source.password
                 and len(url) <= 500
                 and 0 < len(label) <= 90
-                and item["status"] in ("reported", "resolved")
+                and item["status"] in ("reported", "resolved", "update", "correction")
             ):
                 raise ValueError
             entries = rt.notices17.setdefault(key, [])
             previous = entries[:]
-            entries.append(dict(id=uuid4().hex, time=at, title=label, url=url, status=item["status"]))
+            identity = uuid4().hex
+            publisher = item.get("publisher", "").strip()
+            published = item.get("published")
+            if len(publisher) > 90 or (published and not 0 < int(published) <= at):
+                raise ValueError
+            ref = item.get("incident") or identity
+            if item["status"] != "reported":
+                if not any(x.get("incident", x["id"]) == ref for x in entries):
+                    raise ValueError
+            else:
+                ref = identity
+            entries.append(
+                dict(
+                    id=identity,
+                    time=at,
+                    title=label,
+                    url=url,
+                    status=item["status"],
+                    incident=ref,
+                    publisher=publisher,
+                    published=int(published) if published else None,
+                )
+            )
             del entries[:-64]
         elif kind == "review":
             category = item["category"]
@@ -231,15 +257,36 @@ async def mark(rt, key, item):
             entries.append([category, stamp, index, at])
             del entries[:-128]
         else:
-            if kind not in ("test", "battery", "manufactured", "replace"):
+            if kind not in (
+                "test",
+                "battery",
+                "manufactured",
+                "replace",
+                "remind",
+                "cancel",
+                "correction",
+            ):
                 raise ValueError
             row = rt.household[key][item["entity"]]
-            day = date.fromisoformat(item["date"])
-            if kind != "replace" and day > date.today():
+            today = datetime.fromtimestamp(at, SAST).date()
+            day = today if kind == "cancel" else date.fromisoformat(item["date"])
+            if kind == "remind" and day <= today:
+                raise ValueError
+            if kind not in ("replace", "remind", "correction") and day > today:
                 raise ValueError
             records = entries = row.setdefault("maintenance", [])
             previous = entries[:]
-            records.append([kind, day.isoformat(), at])
+            if kind == "correction":
+                index = int(item["index"])
+                if (
+                    not 0 <= index < len(records)
+                    or records[index] != item["original"]
+                    or records[index][0] in ("remind", "cancel", "correction")
+                ):
+                    raise ValueError
+                records.append([kind, day.isoformat(), at, records[index][:3]])
+            else:
+                records.append([kind, day.isoformat(), at])
             del records[:-64]
         if request:
             rt.writes17[key] = [*saved, request][-256:]
