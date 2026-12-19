@@ -87,7 +87,11 @@ async def test_records_are_separate():
     assert row["open"] == 4 and row["state"] == "on" and len(row["maintenance"]) == 1
     assert rt.review17["k"][0][:3] == ["alarm", 4, "entity"]
     notice = dict(
-        kind="publication", title="Fixture", url="https://example.org/notice", status="reported"
+        kind="publication",
+        publisher="Fixture",
+        title="Fixture",
+        url="https://example.org/notice",
+        status="reported",
     )
     for bad in ["javascript:void(0)", "http://example.org", "https://a:b@example.org"]:
         with pytest.raises(ValueError):

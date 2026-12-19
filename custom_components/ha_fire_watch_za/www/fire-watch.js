@@ -1,4 +1,5 @@
 import { command12 } from "./command12.js";
+import { command13 } from "./command13.js";
 import { command11 } from "./command11.js";
 import { command10 } from "./command10.js";
 import { command9 } from "./command9.js";
@@ -408,7 +409,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     this.root.querySelector(".legend").style.display = "";
     this.root.querySelector('[data-do="live"]').textContent = "Go live";
     this.root.querySelector(".selected")?.remove();
-    this.root.querySelector(".side").innerHTML = this.widget?this.archivedPanel():this.sidebar();
+    this.refreshSide19();
     if(this.sync)this.syncComparison();
     const note=this.root.querySelector(".flow-note");if(note) note.textContent="";
     this.root
@@ -1298,7 +1299,7 @@ class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,pola
 class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
 const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
 class HouseholdBase extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
-class FireWatch extends command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}){}
+class FireWatch extends command13(command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}),{btn,esc,fmt,tm,stamp,polar,localize}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

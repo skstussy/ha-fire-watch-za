@@ -232,6 +232,8 @@
           "room": "Room label",
           "targets": "Phones for this alarm only",
           "drop_offline": "Also remove saved recipients currently unavailable",
+          "feedback19": "Request Companion receipt and acknowledgement for this detector",
+          "ready19": "I checked sound setup on these phones (save the profile first)",
           "ios_fire": "iPhone · FireWatchZA.wav · critical, 100%",
           "ios_default": "iPhone · default, critical, 100%",
           "android_fire": "Android · Fire Watch ZA sound channel",

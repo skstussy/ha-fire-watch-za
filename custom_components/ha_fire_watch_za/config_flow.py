@@ -378,6 +378,8 @@ class Manage(config_entries.OptionsFlowWithReload):
                         health=self.health16(eid),
                         targets=prior.get("targets", []),
                         sounds18=prior.get("sounds18", {}),
+                        ready19=prior.get("ready19", []),
+                        feedback19=prior.get("feedback19", False),
                         identity=prior.get("identity"),
                     )
                 )
@@ -465,6 +467,13 @@ class Manage(config_entries.OptionsFlowWithReload):
                     v,
                     room=user_input["room"].strip(),
                     sounds18=sound_map,
+                    feedback19=user_input.get("feedback19", False),
+                    ready19=[
+                        k
+                        for k in user_input.get("ready19", [])
+                        if k in user_input.get("targets", [])
+                        and sound_map.get(k) == d.get("sounds18", {}).get(k)
+                    ],
                     targets=user_input.get("targets", [])
                     if user_input.get("drop_offline")
                     else destinations(d, phones, user_input.get("targets", [])),
@@ -478,7 +487,11 @@ class Manage(config_entries.OptionsFlowWithReload):
         fields = {vol.Required("room", default=d["room"]): str}
         if set(d["targets"]) - set(phones):
             fields[vol.Optional("drop_offline", default=False)] = bool
+        fields[vol.Optional("feedback19", default=d.get("feedback19", False))] = bool
         if phones:
+            fields[
+                vol.Optional("ready19", default=[x for x in d.get("ready19", []) if x in phones])
+            ] = choices(phones, True)
             fields[vol.Optional("targets", default=[x for x in d["targets"] if x in phones])] = choices(
                 phones, True
             )

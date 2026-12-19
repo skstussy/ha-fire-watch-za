@@ -1,8 +1,50 @@
 # Fire Watch ZA · User manual
 
-**Version 1.8.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.9.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.9.0
+
+Install from Marketplace or HACS, restart Home Assistant and reload the dashboard. Locations, provider schedules and existing notification choices are preserved. **Leave recipients empty to keep phone alerts off.** No new API keys are required.
+
+### Home and Household
+
+Home puts the live detector strip above the map and Watch log. Use **Collapse details** for more map space. On Places, review open alarms first, then monitoring gaps and changed wind windows. Two places can share a leading observation while retaining independent settings.
+
+![Three fictional devices and their independent phone settings](household19.png)
+
+In **Household**, select a detector for its mapping, live readings and history. The two timestamps distinguish changes from reports. Startup is a baseline, so an already active detector can be visible without a new activation message. Loss of contact leaves open episodes unresolved. The live warning stays visible during replay for authorised administrators. Missing battery reports leave gaps. Numeric gas readings are diagnostic only.
+
+1. **Silent drill** runs fictional cases with no notification, automation event, physical test or audio.
+2. **Sound setup** shows QR links to the public WAV files. They contain no Home Assistant address or location. Follow [the import guide](#optional-emergency-sound) for your platform. **Play here** requests 8% volume until playback ends or you select **Stop**. Lower device volume first as phones may ignore the request.
+3. To opt in, save the desired recipient and profile in detector options. Check setup on that phone, then mark it as checked in options. This is an owner declaration. Changing the profile requires a new check.
+4. **Review phone test** shows the selected destination and profile. Confirming within 45 seconds makes one real TEST attempt to that phone. Critical audio may override mute. A five-minute cooldown applies per recipient until reload. No automatic retries. A detector with an open episode cannot be tested.
+5. Optional [Companion receipts](https://companion.home-assistant.io/docs/notifications/notification-received/) and [actions](https://companion.home-assistant.io/docs/notifications/actionable-notifications/) are disabled by default. A service call, an app receipt and **I've seen this** are separate records. A missing receipt stays unknown. Neither receipt nor acknowledgement proves audio played. Feedback uses separate single-use identifiers per attempt, valid for up to one hour while the same episode is open, expiring on reload. It never silences hardware or changes the alarm. **Open incident** targets the standard /fire-watch-za/command-centre dashboard path. Custom paths may require manual navigation.
+
+Up to 64 attempts per detector stay in local storage. Treat the phone names and the Home Assistant event history as private. Platform support and phone permissions vary. Automated checks use mock recipients only. Verify sound on your own phone before relying on it.
+
+### Smoke and wind
+
+Pin a heat observation to follow it on the map or jump to its receipt in Replay. The live list ranks 12 observations and can follow pins down to rank 256. A source leaving this list may still exist. **Since review** compares the same forecast hours with a retained capture near the checkpoint. Without matching evidence a revision stays unknown. A change in alignment cannot establish where smoke actually travelled.
+
+**Measured and modelled** pairs same-hour station readings with previously retained forecasts. The hourly table shows the most recent qualifying forecast. The lead groups include earlier forecasts too. Angular error excludes missing direction and speeds below 5 km/h. Indoor and outdoor PM2.5 need separate measurements. A blank cell gives no evidence of clean air.
+
+In the private 48-hour rule comparison set persistence, cooldown and reset for each rule. Open **Reasons** for timestamped inputs. An asterisk marks a sample with different or unknown settings. The simulation uses captured alignment flags, makes no calls to phones and leaves live rules untouched.
+
+<img src="mobile19.png" width="310" alt="Mobile Home"> <img src="smoke19.png" width="310" alt="Mobile smoke review">
+
+### Replay and a private report
+
+Set A and B, then drag the divider or focus it and use the arrow keys. Open **Observation differences** for a keyboard-accessible list. A late receipt changes the evidence available at a given time. Leaving a six-hour window does not establish resolution. The map and time controls update while scrubbing. Longer lists return after a short pause.
+
+![Replay with fictional evidence](replay19.png)
+
+Open **Source and detector coverage** to review 12 hours by satellite feed, particle channel and room. A tick means a usable check or known sample, a cross marks a failed check, a dot means a request was not due, and a question mark means unknown. Older records without scheduling information cannot establish that a request was not due.
+
+**Incident timeline & print** filters the 6, 12, 24 or 48 hours up to the cursor. Times use SAST. Select the evidence to include. Household events start unchecked. Time proximity does not connect a detector to a wildfire. Published records are manually cited. New citations require a publisher. A compact origin summary can survive rotation of the original entry. Only an explicit published resolution represents resolution.
+
+Administrators can review a redacted preview, download local HTML and print it from the browser. The timeline lists the latest 200 matching entries and the report includes up to 2,000. Room names, coordinates, phone identities and free-form citation text are excluded from the report. Check the times and categories before sharing. Export is unavailable on shared displays.
 
 ## Using v1.8.1
 
@@ -19,8 +61,8 @@ Version 1.8.1 isolates recipient failures, retains outstanding reminders separat
 Fire Watch ZA includes one original 6.75-second rising and falling tone encoded for both platforms. All detector phone destinations are optional. Nothing plays automatically during setup. With no recipients, phone delivery stays off. A configured household alarm can notify during regional quiet hours. The app cannot verify handset permissions, silence settings or receipt.
 
 1. Choose Household and find Emergency sound. Download the version for your phone. The files are also attached to the release.
-2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.1/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
-3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.1/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
+2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
+3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
 4. In the integration options open detector phone delivery, select a detector and choose recipients. Assign at most one optional sound profile per selected phone. Leave profiles empty to use standard delivery. Remove both the profile and the recipient to disable a phone. Unavailable destinations remain until explicitly removed. Preview routes is silent.
 5. Critical payloads apply only to a new physical detector alarm episode reported through HA. Replays, wind estimates, smoke forecasts, reminders, scans and drills never use the emergency tone. Phone notifications are supplementary. Physical alarms remain essential.
 

@@ -85,10 +85,14 @@ export function observatoryDesk(Base,{btn,esc,fmt,stamp,tm,polar,title,localize}
     compare12(){
        const f=this.archived,wx=f?.[22]?.weather||[],to=this.end,from=to-this.period;
        let observed=0,known=0,late=0;
-       for(const r of this.observations121(from,to)){
-          if(r[0]>to||r[0]<=from||!this.layers[r[3]]||this.only9&&!this.only9.has(keyOf(r))||polar(this.place.location,r)[0]>this.place.radius)continue;
+       const place=this.place,cache=this.compareCache19;
+       const signature=[this.data.rows,from,to,this.only9,place,place.radius,this.layers.N20,this.layers.N21,this.layers.MODIS];
+       if(cache&&signature.every((k,i)=>k===cache.signature[i]))({observed,known,late}=cache);
+       else for(const r of this.observations121(from,to)){
+          if(r[0]>to||r[0]<=from||!this.layers[r[3]]||this.only9&&!this.only9.has(keyOf(r))||(this.dist16?.get(r)??polar(place.location,r)[0])>place.radius)continue;
           observed++;if(r[7]<=to)known++;else if(r[7]>to)late++
        }
+       this.compareCache19={signature,observed,known,late};
        return `<div class="split12">${datum("Observed",observed)}${datum("Known by cursor",known)}${datum("Late",late)}</div>
        <p>${stamp(from)} – ${stamp(to)} SAST · local observation cohort · enabled instruments · ${this.only9?"this case":"all local cases"}.</p>
        ${f?`<p>Recorded ${stamp(f[0])} · ${fmt(wx[0]," °C",1)} · humidity ${fmt(wx[1],"%")} · rain ${fmt(wx[3]," mm",1)} · gust ${fmt(wx[2]," km/h")} · regional PM2.5 ${fmt(f[3]," µg/m³",1)}</p>

@@ -149,8 +149,8 @@ export function situationDesk(Base,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){
        return items.filter(([t])=>t<=this.data.now&&t>=this.data.now-this.retention*86400).sort((a,b)=>b[0]-a[0]).slice(0,256)
     }
     studio12(){
-       const entries=this.moments14;
-       return panel("Activity timeline","clock",`<div class="tools9">${button("event14","Event speed",this.auto14)}${button("follow14","Track camera",this.camera14)}${button("four14","Four views",this.four14)}</div><small>Event speed jumps to retained evidence changes. Pause at events also stops on these chapters.</small><details><summary>${entries.length} changes · SAST</summary><div class="moments14">${entries.map(([t,label])=>button("moment14:"+t,stamp(t)+" · "+label)).join("")}</div></details>`)+super.studio12()
+       const entries=this.moments14,page=Math.min(this.session18.page||0,Math.max(0,Math.ceil(entries.length/32)-1));
+       return panel("Activity timeline","clock",`<div class="tools9">${button("event14","Event speed",this.auto14)}${button("follow14","Track camera",this.camera14)}${button("four14","Four views",this.four14)}</div><small>Event speed jumps to retained evidence changes. Pause at events also stops on these chapters.</small><details><summary>${entries.length} changes · SAST</summary><div class="moments14">${page?button("page19:"+(page-1),this.isAf?"Vorige":"Previous"):""}${entries.length>32*(page+1)?button("page19:"+(page+1),this.isAf?"Volgende":"Next"):""}${entries.slice(page*32,page*32+32).map(([t,label])=>button("moment14:"+t,stamp(t)+" · "+label)).join("")}</div></details>`)+super.studio12()
     }
     timeline(){
        return super.timeline()+(this.past&&this.four14?panel("Synchronized review","clock",`<div id="four14"></div><small>One cursor · current local observation window · receipt excludes pixels delivered later. Recorded conditions only. Gaps are unknown.</small>`):"")

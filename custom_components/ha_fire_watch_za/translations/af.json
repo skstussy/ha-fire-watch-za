@@ -231,6 +231,8 @@
           "room": "Kamernaam",
           "targets": "Fone vir slegs dié alarm",
           "drop_offline": "Verwyder ook vanlyn ontvangers",
+          "feedback19": "Vra vir ontvangs en erkenning van alarms",
+          "ready19": "Klank op hierdie fone self nagegaan (stoor eers die profiel)",
           "ios_fire": "iPhone · FireWatchZA.wav · kritiek, 100%",
           "ios_default": "iPhone · standaard, kritiek, 100%",
           "android_fire": "Android · Fire Watch ZA kanaal",

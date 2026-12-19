@@ -248,16 +248,26 @@ async def mark(rt, key, item):
             identity = uuid4().hex
             publisher = item.get("publisher", "").strip()
             published = item.get("published")
-            if len(publisher) > 90 or (published and not 0 < int(published) <= at):
+            if not publisher or len(publisher) > 90 or (published and not 0 < int(published) <= at):
                 raise ValueError
             ref = item.get("incident") or identity
             if item["status"] != "reported":
-                if not any(x.get("incident", x["id"]) == ref for x in entries):
+                if not any(x.get("incident", x.get("id")) == ref for x in entries):
                     raise ValueError
             else:
                 ref = identity
+            root = next((x for x in entries if x.get("incident", x.get("id")) == ref), None)
+            summary = (
+                (
+                    root.get("origin19")
+                    or {k: root.get(k) for k in ("title", "time", "publisher", "status")}
+                )
+                if root
+                else None
+            )
             entries.append(
                 dict(
+                    origin19=summary,
                     id=identity,
                     time=at,
                     title=label,

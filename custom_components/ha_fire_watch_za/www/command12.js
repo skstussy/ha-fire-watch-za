@@ -123,7 +123,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        const c=f[22]?.capture;
        if(!c||f[0]<(src.point[7]||src.point[0])||!c.masks17?.some(x=>id(x[0])===id(src.point)))return false;
        const mask=c.masks17.find(x=>id(x[0])===id(src.point))[1];
-       return c.forecast.some((r,j)=>{const h=rows.find(v=>v.time===r[0]);return r[0]>=base&&r[0]<base+n*H&&r[2]!=null&&r[3]!=null&&h?.levels?.[0]?.[0]!=null&&h.levels[0][1]!=null&&(r[2]!==h.levels[0][0]||r[3]!==h.levels[0][1]||p.require_pm&&r[1]!==h.pm||mask?.[j]&&src.mask17?.[(r[0]-base)/H]&&mask[j]!==src.mask17[(r[0]-base)/H])})
+       return c.forecast.some((r,j)=>{const h=rows.find(v=>v.time===r[0]);return r[0]>=base&&r[0]<base+n*H&&r[2]!=null&&r[3]!=null&&h?.levels?.[0]?.[0]!=null&&h.levels[0][1]!=null&&(r[2]!==h.levels[0][0]||r[3]!==h.levels[0][1]||p.require_pm&&r[1]!==h.pm||c.profiles19?.some(([at,levels])=>at===r[0]&&levels.slice(1).some(([speed,from],i)=>speed!==h.levels?.[i+1]?.[0]||from!==h.levels?.[i+1]?.[1]))||mask?.[j]&&src.mask17?.[(r[0]-base)/H]&&mask[j]!==src.mask17[(r[0]-base)/H])})
      });
      const tape=(caption,values)=>`<small>${caption}</small><div class="hours18">${Array.from({length:n},(_,j)=>`<button data-do="slot18:${j}" data-level="${values[j]}" aria-pressed="${j===i}"><small>${tm(base+j*H).slice(0,2)}</small>${glyph(values[j])}</button>`).join("")}</div>`;
      let content="";
@@ -213,9 +213,9 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
    }
    records17(){
      const rows=this.alarms16;
-     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.8.1/":"/ha_fire_watch_za/";
+     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v1.9.0/":"/ha_fire_watch_za/";
      const sound=box("FIRE WATCH ZA  /  6.75 s",this.t18("Emergency sound","Noodklank"),
-       `<p>One original tone · optional for new detector alarms. Download and set it up on each phone before opting in. No playback or phone test here.</p>
+       `<p>One original tone · optional for new detector alarms. Set it up on each phone before opting in. Downloads are silent.</p>
        <div class="control18"><a download="FireWatchZA.wav" href="${downloads}FireWatchZA.wav">↓ iPhone · Float WAV</a><a download="FireWatchZA-Android.wav" href="${downloads}FireWatchZA-Android.wav">↓ Android · PCM WAV</a></div>
        <details><summary>Phone setup</summary><p>iOS · Import FireWatchZA.wav into Companion sounds. Allow critical alerts. Android · select the downloaded tone on the Fire Watch ZA channel once it exists. Alarm stream uses phone alarm settings. In integration options choose a detector, recipients and at most one sound per phone. Blank sound choices retain standard delivery to selected recipients. To keep phones off leave recipients empty.</p></details>`);
      return sound+super.records17()+box("HOUSEHOLD  /  LOCAL",this.t18("Alarm episodes","Alarmgeskiedenis"),
@@ -257,7 +257,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
        <label>Published SAST (if known)<input type="datetime-local" id="published18"></label>
        <select id="incident18" aria-label="Incident for update">${option("New report","")}${[...chains].map(([k,a])=>option(a[0].title+" · "+time(a[0].time),k)).join("")}</select>
        <select id="status17"`).replace('<option value="resolved">','<option value="update">Update</option><option value="correction">Correction</option><option value="resolved">')+
-       box("MANUAL CITATIONS","Incident threads",[...chains.values()].reverse().map(a=>`<details><summary>${esc(a[0].title)} · ${a.length}</summary>${a.map(x=>`<p>${esc(x.status)} · ${esc(x.title)} · ${esc(x.publisher||"Publisher unspecified")}<br>Published ${time(x.published)} · entered ${time(x.time)} · <a href="${esc(x.url)}" rel="noopener noreferrer" target="_blank">Source ↗</a></p>`).join("")}</details>`).join("")||"<p>No saved publications.</p>")
+       box("MANUAL CITATIONS","Incident threads",[...chains.values()].reverse().map(a=>`<details><summary>${esc(a[0].origin19?.title||a[0].title)} · ${a.length}</summary>${a[0].origin19?"<small>Original outside retention · "+time(a[0].origin19.time)+" · "+esc(a[0].origin19.publisher||"—")+"</small>":""}${a.map(x=>`<p>${esc(x.status)} · ${esc(x.title)} · ${esc(x.publisher||"Publisher unspecified")}<br>Published ${time(x.published)} · entered ${time(x.time)} · <a href="${esc(x.url)}" rel="noopener noreferrer" target="_blank">Source ↗</a></p>`).join("")}</details>`).join("")||"<p>No saved publications.</p>")
    }
    async change(el){
      if(["rule18a","rule18b"].includes(el.id)){
@@ -277,11 +277,11 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
         else{
          const result=await this._hass.callWS({type:"ha_fire_watch_za/dashboard",action:actionName,place:this.place.id,item});
          if(actionName==="compare18"){
-           output=!result.count?(result.history===false?"<p>History disabled · comparison unavailable</p>":"<p>No evaluation samples yet · comparison unavailable</p>"):`<p>${result.count===1?"One evaluation only · limited evidence":result.count+" evaluations"} · ${time(result.start)} – ${time(result.end)} · up to 48 h since upgrade. Starts armed. Uses current cooldown and reset. No historical gaps filled.</p>`+
+           output=!result.count?(result.history===false?"<p>History disabled · comparison unavailable</p>":"<p>No evaluation samples yet · comparison unavailable</p>"):`<p>${result.count===1?"One evaluation only · limited evidence":result.count+" evaluations"} · ${time(result.start)} – ${time(result.end)} · up to 48 h since upgrade. Starts armed. Uses simulation settings. No historical gaps filled.</p>`+
            result.results.map((r,i)=>{
               const unique=r.events.filter(t=>!result.results[1-i].events.includes(t));
               return `<p><b>${r.hours} h · ${r.events.length} would fire</b> · ${r.held} held · ${r.missing??r.unknown} uncertain evaluations · ${r.intervals??0} gaps<br>Only this rule (${unique.length}) · ${unique.slice(-10).map(time).join(", ")||"—"}</p>`
-           }).join("")
+           }).join("")+this.decisions19(result)
          }else if(actionName==="scan18"){
            output="<p>Configure compatible sensors manually in integration settings. Pair PM2.5 indoors and outdoors. Wind needs speed and direction. Reports must be within 30 minutes.</p>"+
               (result.map(x=>`<p>${esc(x.entity)} · ${esc(x.role)} · ${esc(x.unit||"—")} · ${esc(x.reason)}</p>`).join("")||"<p>No wind or PM2.5 candidates found.</p>")

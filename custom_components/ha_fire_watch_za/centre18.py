@@ -10,7 +10,7 @@ from .operations import reading
 from .review17 import aligned, rehearsal, sustained
 
 
-def capture(log, snap, t):
+def capture(log, snap, t, place=None):
     """Compact evaluation inputs. Never reconstruct an observation from later data."""
     base = t - t % 3600
     slots = {h["time"]: h for h in snap["outlook"]}
@@ -21,6 +21,20 @@ def capture(log, snap, t):
         for i in range(12)
     )
     row = [t, snap.get("run17", 0), flags]
+    if place is not None:
+        row.append(
+            [
+                place.get(k, d)
+                for k, d in (
+                    ("persist17", 0),
+                    ("cool17", 180),
+                    ("reset17", 30),
+                    ("require_pm", False),
+                    ("threshold", 35),
+                    ("radius", 25),
+                )
+            ]
+        )
     if log and log[-1][0] == t:
         log[-1] = row
     else:
@@ -39,7 +53,8 @@ def compare(log, settings):
         times = []
         unknown = held = gaps = 0
         prior = None
-        for t, run, flags in log:
+        decisions = []
+        for t, run, flags, *_ in log:
             if prior is not None and t - prior > 600:
                 gaps += 1
                 state.get("wind17", {}).pop("clear", None)
@@ -54,6 +69,8 @@ def compare(log, settings):
                 )
                 for i, v in enumerate(flags[:required])
             ]
+            tracker = state.get("wind17", {})
+            latch = tracker.get("active")
             if sustained(
                 state,
                 dict(persist17=required, cool17=settings[required][0], reset17=settings[required][1]),
@@ -61,8 +78,13 @@ def compare(log, settings):
                 t,
             ):
                 times.append(t)
+                reason = "event"
             elif run >= required and "?" not in flags[:required]:
                 held += 1
+                reason = "latched" if latch else "cooldown"
+            else:
+                reason = "unknown" if "?" in flags[:required] else "short"
+            decisions.append([t, reason, run, flags[:required]])
         results.append(
             dict(
                 hours=required,
@@ -70,6 +92,9 @@ def compare(log, settings):
                 unknown=unknown + gaps,
                 missing=unknown,
                 intervals=gaps,
+                decisions=decisions,
+                cooldown=settings[required][0],
+                reset=settings[required][1],
                 held=held,
             )
         )
@@ -189,15 +214,35 @@ def request(rt, hass, action, msg):
     place = rt.places[msg["place"]]
     item = msg["item"]
     a, b = (int(item[k]) for k in ("a", "b"))
-    if a == b:
+    if a == b and not all(k in item for k in ("coola", "reseta", "coolb", "resetb")):
         raise ValueError
-    return dict(
-        history=rt.history,
-        **compare(
-            rt.samples18[place["id"]],
-            {v: (place.get("cool17", 180), place.get("reset17", 30)) for v in (a, b)},
-        ),
-    )
+
+    def settings(k):
+        cool = int(item.get("cool" + k, place.get("cool17", 180)))
+        reset = int(item.get("reset" + k, place.get("reset17", 30)))
+        if not (0 <= cool <= 1440 and 0 <= reset <= 1440):
+            raise ValueError
+        return (cool, reset)
+
+    log = rt.samples18[place["id"]]
+    current = [
+        place.get(k, d)
+        for k, d in (
+            ("persist17", 0),
+            ("cool17", 180),
+            ("reset17", 30),
+            ("require_pm", False),
+            ("threshold", 35),
+            ("radius", 25),
+        )
+    ]
+    changed = [row[0] for row in log if len(row) < 4 or row[3] != current]
+    left, right = settings("a"), settings("b")
+    if a == b and left == right:
+        raise ValueError
+    output = compare(log, {a: left})
+    output["results"].extend(compare(log, {b: right})["results"])
+    return dict(history=rt.history, prior19=changed, **output)
 
 
 def record_health(rt, t):

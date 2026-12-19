@@ -79,11 +79,15 @@ def exposure(s, sources, t):
         rank.append(
             dict(point=item["point"], km=item["km"], at=a, level=level, parts=parts, score=sum(parts))
         )
-    s["contributors"] = sorted(
+    ranked19 = sorted(
         rank, key=lambda r: (r["level"] != "supported", -r["score"], r["km"], -r["point"][0])
-    )[:12]
+    )
+    s["contributors"] = ranked19[:12]
+    # Keep a separate index for following a pin outside the ranking.
+    s["reserve19"] = ranked19[12:256]
+    s["more19"] = len(ranked19) > 256
     by = s.pop("_by17", {})
-    for source in s["contributors"]:
+    for source in ranked19[:256]:
         source["mask17"] = by.get(tuple(source["point"][:4]))
     s["reversal_time"] = next(
         (a for a in (s.get("turns") or [[]])[0] if a >= t and s["wind_complete"]), None
@@ -227,6 +231,10 @@ def archive(desk, s, t):
             for h in s["hours"][:24]
         ],
         masks17=[[c["point"][:6], c["mask17"]] for c in s.get("contributors", []) if c.get("mask17")],
+        profiles19=[
+            [h["time"], [list(pair[:2]) for pair in h.get("levels", [])]]
+            for h in s.get("outlook", [])[:24]
+        ],
         provenance=dict(
             source="Open-Meteo",
             captured=t,

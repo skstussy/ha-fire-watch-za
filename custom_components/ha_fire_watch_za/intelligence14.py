@@ -10,7 +10,7 @@ HOUR = 3600
 
 def coverage(checks, t):
     out = {}
-    for at, source, ok in checks:
+    for at, source, ok, *_schedule in checks:
         if 0 <= t - at < 30 * DAY:
             row = out.setdefault(source, [0, 0, 0, 0])
             row[2] += 1

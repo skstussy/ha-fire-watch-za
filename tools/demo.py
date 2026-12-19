@@ -401,6 +401,9 @@ def sample():
                     since=t - 86400,
                     changed=t - i * 900 - 900,
                     reported=t - 300,
+                    reports18=[
+                        [t - 300, t - 300, "battery 98" if i == 0 else "battery 91" if i == 1 else ""]
+                    ],
                     routes=0,
                     history=[[t - 86400, "off"], [t - 7200, "unavailable"], [t - i * 900 - 900, "off"]],
                 )
@@ -461,6 +464,7 @@ def build():
             "command10.js",
             "command11.js",
             "command12.js",
+            "command13.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

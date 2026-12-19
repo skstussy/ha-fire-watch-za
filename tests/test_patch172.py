@@ -76,6 +76,7 @@ async def test_retry(kind):
         entity="e",
         request="test",
         title="Example",
+        publisher="Fixture",
         url="https://example.org",
         status="reported",
         stamp=4,
@@ -139,6 +140,12 @@ async def test_failed_eviction():
         await r.mark(
             rt,
             "k",
-            dict(kind="publication", title="Sample", status="reported", url="https://example.org"),
+            dict(
+                kind="publication",
+                publisher="Fixture",
+                title="Sample",
+                status="reported",
+                url="https://example.org",
+            ),
         )
     assert [x["time"] for x in rows] == list(range(64))

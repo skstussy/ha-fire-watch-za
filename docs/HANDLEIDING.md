@@ -1,6 +1,15 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 1.8.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 1.9.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Weergawe 1.9.0
+
+Herbegin Home Assistant ná die opdatering en herlaai die paneel. Bestaande plekke en ontvangers bly behoue. Laat die ontvangerlys leeg om foonwaarskuwings af te hou.
+
+- **Huishouding** wys elke verklikker, die laaste verandering, verslae en beskikbare batterywaardes. ’n Aktiewe alarm tydens herbegin stel die beginstaat vas. ’n Verbindingsverlies sluit geen alarm af nie. Die gaskanaal is slegs vir diagnose.
+- **Stil oefening** gebruik fiktiewe data sonder klank, boodskappe of outomatiserings. Die QR-kodes wys na openbare klanklêers. Verlaag die volume voor die plaaslike voorskou. ’n Bevestigde foontoets stuur een regte toets en kan op volle volume speel. Toepontvangs en erkenning is afsonderlik en opsioneel. Nie een bewys dat die klank gespeel het nie.
+- **Rook** vergelyk windure, stasiemetings en binne- en buite-PM2.5. Speld ’n bron vas om dit op die kaart of in die herhaling te volg. ’n Gaping bewys nie skoon lug nie. Toets wagtye en hersteltye sonder om die regstreekse reël te verander.
+- **Herhaling** vergelyk A en B met ’n skuifbalk. Bekyk dekking per bron en filter die tydlyn volgens bewystipe. Slegs administrateurs kan die plaaslike, geredigeerde drukverslag aflaai. Gelyktydige gebeure bewys geen verband nie. Slegs ’n uitdruklike gepubliseerde berig kan bevestig dat ’n brand geblus is.
 
 ## Weergawe 1.8.1
 

@@ -1070,7 +1070,7 @@ class Watch:
             snap["growth_rate"] = (
                 round(sum(full_days) / len(full_days) / 1e6, 4) if len(full_days) >= 2 else None
             )
-            checks = [v for ts, _, v in self.coverage if 0 <= t - ts < DAY]
+            checks = [v for ts, _, v, *_ in self.coverage if 0 <= t - ts < DAY]
             snap["provider_percent"] = round(100 * sum(checks) / len(checks), 1) if checks else None
             snap["_case_delay"] = {
                 i: c["delay"] for i, c in settings.get("cases", {}).items() if c.get("delay")
@@ -1192,8 +1192,9 @@ class Watch:
                     [t, round((monotonic() - start) * 1000), content is not None],
                 ][-24:]
                 changed = True
-                self.coverage.append([t, source, content is not None and not unavailable(h, t)])
-                inspector15.record_poll(self.calendar15, t, source, content, self.coverage[-1][-1])
+                usable = content is not None and not unavailable(h, t)
+                self.coverage.append([t, source, usable, h.get("due")])
+                inspector15.record_poll(self.calendar15, t, source, content, usable)
                 self.coverage14.append(self.coverage[-1])
                 self.coverage14 = [v for v in self.coverage14 if 0 <= t - v[0] < 30 * DAY][-30000:]
                 if content is None:
@@ -1275,7 +1276,7 @@ class Watch:
                 snap = self.snap[key]
                 snap["tracker18"] = dict(self.states[key].get("wind17", {}))
                 if self.history:
-                    centre18.capture(self.samples18[key], snap, t)
+                    centre18.capture(self.samples18[key], snap, t, place)
             centre18.record_health(self, t)
             for args in centre18.due(self, t):
                 self.dispatch(*args)

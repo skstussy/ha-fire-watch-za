@@ -123,7 +123,7 @@ def bind(rt, registry):
                 row = {}
                 pending = True
             if pending:
-                det.update(targets=[], health={}, room=eid, sounds18={})
+                det.update(targets=[], health={}, room=eid, sounds18={}, ready19=[], feedback19=False)
                 row["replaced"] = True
             else:
                 row.pop("replaced", None)
@@ -203,7 +203,7 @@ def alarm_payload(det, phone, place, reason):
     return payload
 
 
-async def deliver(hass, det, place, reason):
+async def deliver(hass, det, place, reason, *, tracking=None, testing=False):
     limit = asyncio.Semaphore(4)
 
     async def call(phone, ok):
@@ -212,10 +212,15 @@ async def deliver(hass, det, place, reason):
         async with limit:
             try:
                 async with asyncio.timeout(10):
+                    payload = alarm_payload(det, phone, place, reason)
+                    if testing:
+                        payload["title"] = "TEST ONLY · Fire Watch ZA"
+                    if tracking and tracking[phone][1]:
+                        payload.setdefault("data", {}).update(tracking[phone][1])
                     await hass.services.async_call(
                         "notify",
                         phone,
-                        alarm_payload(det, phone, place, reason),
+                        payload,
                         blocking=True,
                     )
                 return "Service accepted"
@@ -226,7 +231,13 @@ async def deliver(hass, det, place, reason):
                 logging.getLogger(__name__).warning("Household notification service failed")
                 return "Failed"
 
-    return await asyncio.gather(*(call(k, v) for k, v in routes(hass, det).items()))
+    async def run(k, v):
+        outcome = await call(k, v)
+        if tracking:
+            tracking[k][0].update(status=outcome, completed=int(time()))
+        return outcome
+
+    return await asyncio.gather(*(run(k, v) for k, v in routes(hass, det).items()))
 
 
 def outcome(results):
@@ -275,6 +286,9 @@ def payload(rt):
                 health=det.get("health", {}),
                 routes=len(det.get("targets", [])),
             )
+            from .feedback19 import phones
+
+            attrs["phones19"] = phones(rt, det, rows[eid])
             attrs.pop("identity", None)
             attrs.pop("configured", None)
             attrs["diagnostics"] = det.get("diagnostics", [])
@@ -316,7 +330,10 @@ def attach(hass, entry, rt):
     async def send(row, episode, det, place, reason):
         if rt.closed:
             return
-        results = await deliver(hass, det, place, reason)
+        from .feedback19 import begin
+
+        tracking = begin(rt, row, det, episode, int(time()))
+        results = await deliver(hass, det, place, reason, tracking=tracking)
         if rt.closed or not results:
             return
         complete(row, episode, results)
@@ -354,6 +371,9 @@ def attach(hass, entry, rt):
 
     for eid, (key, det) in devices.items():
         row = rt.household[key][eid]
+        for rec in row.get("calls19", []):
+            if rec.get("status") == "Pending":
+                rec["status"] = "Outcome unknown"
         if row.get("delivery") == "Pending":
             row["delivery"] = "Outcome unknown"
         observe(row, read(det, hass.states.get(eid)), int(time()), initial=True)

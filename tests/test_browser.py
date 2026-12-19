@@ -1573,3 +1573,48 @@ def test_review9_patch181(browser):
     }""")
     assert all(result.values()), result
     page.close()
+
+
+@pytest.mark.parametrize("width,height", [(320, 640), (844, 390), (1536, 864)])
+def test_review9_command13(browser, width, height):
+    page = browser.new_page(viewport={"width": width, "height": height}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    result = page.evaluate("""async()=>{
+       const c=document.querySelector('fire-watch-za'),q=s=>c.root.querySelector(s),ok={},act=x=>c.click(x);
+       const fits=()=>q('.frame').scrollWidth<=q('.frame').clientWidth+1;
+       const t=c.data.now,rows=c.data.detectors16[c.place.id],d=rows[0];
+       d.state="on";d.open=t-300;d.room="PRIVATE ROOM";
+       d.phones19=[{phone:"mobile_app_private",profile:"ios_fire",online:true,last:{at:t-10,status:"Service accepted",receipt:t-8}}];
+       c.render();
+       ok.live=q(".emergency19")?.textContent.includes("PRIVATE ROOM")&&fits();
+       act("tab:12");ok.setup=!!q("#setup19")&&q(".route19").textContent.includes("Service accepted")&&!q('[data-do^="prepare19"]')&&fits();
+       act("setup19");ok.qr=q("#setup19").open&&q("#setup19 img").src.startsWith("data:image")&&fits();
+       act("tab:8");ok.wind=!!q(".scroll19")&&!!q(".adjust19")&&fits();
+       act("tab:1");c.playAt(t-3600);act("a18");c.playAt(t-60);act("b18");
+       const slider=q('#split19');slider.value=32;slider.dispatchEvent(new Event('input'));
+       ok.swipe=q(".overlap19").style.getPropertyValue("--split")==="32%"&&q("#diff19")?.textContent.includes("B")&&fits();
+       ok.tracks=!!q(".row19")&&!!q(".emergency19")&&!!q("#cat19alarm");
+       q("#cat19alarm").checked=true;act("list19");ok.timeline=!!q("#result19 .reasons19");
+       act("print19");const body=q("#result19").innerHTML;
+       ok.print=!!q("#result19 a[download]")&&!body.includes("PRIVATE ROOM")&&!body.includes("mobile_app_private")&&!body.includes(String(c.place.location.longitude));
+       act("sheet19");ok.fold=q(".frame").classList.contains("fold19");act("sheet19");
+       c.playAt(t-50);
+       await new Promise(resolve=>setTimeout(resolve,450));
+       ok.settled=!!q("#length19")&&!!q("#lanes16")&&!!q(".emergency19")&&!q(".moving19");
+       c.data.demo=false;d.open=null;d.state="off";
+       const calls=[];
+       c._hass={user:{id:"test",is_admin:true},states:{[d.entity]:{state:"off",attributes:{device_class:d.kind}}},callWS:async x=>{calls.push(x.item.stage);return {token:"fake"}}};
+       c.tab=12;c.render();await c.phone19("0-0",false);
+       ok.guarded=!!q("[data-do^='confirm19']")&&calls.join()==="prepare";
+       act("cancelPhone19");await c.phone19("0-0",true);
+       ok.cancel=calls.join()==="prepare";
+       c.mask11=true;c.update16();
+       ok.hidden=!q(".restricted19,.emergency19")&&!c.root.textContent.includes("mobile_app_private");
+       return ok
+    }""")
+    assert not errors, errors
+    assert all(result.values()), [key for key in result if not result[key]]
+    page.close()
