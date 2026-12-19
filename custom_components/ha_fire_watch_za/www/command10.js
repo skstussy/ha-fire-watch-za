@@ -97,6 +97,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
             return esc(name+" · "+(s?.state??"—")+(s?.attributes?.unit_of_measurement||""))
         });
         return `<article id="det16-${i}" tabindex="-1"><h3>${esc(d.room)} · ${label(d,af)}</h3><strong>${this.lost16?"Disconnected · last snapshot":word(d.state,af)}</strong>
+         ${d.replaced?"<p>Replacement detected · previous routes held off. Review the mapping in Configure.</p>":""}
          <p>${health.join(" · ")||"No health readings reported"}</p>
          <small>${af?"Laaste verslag":"Last report"} · ${when(d.reported)}<br>${af?"Foonwaarskuwings":"Phone alerts"} · ${d.routes?d.routes+" selected":af?"Af":"Off"} ${esc(d.delivery||"")}</small>
          ${gap(d)&&d.open?"<p>Previous alarm has no reported clear.</p>":""}

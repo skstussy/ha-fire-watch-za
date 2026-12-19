@@ -12,6 +12,8 @@ Update in Marketplace or HACS, restart Home Assistant and refresh the dashboard.
 
 ![Command Centre 11 with fictional data](command11.png)
 
+**Upgrading from v1.6.1.** A replaced detector with the same entity ID could reacquire a prior phone route on a second restart if legacy options were still stored. This release retains the replacement marker through repeated reloads. Review the mapping before assigning routes. If a replacement has already been through multiple restarts on an earlier version, verify its routing manually. The original identity may no longer be recoverable.
+
 ### History and the map
 
 Select History, then scrub to a time or use Previous and Next in the evidence panel. These stop playback and jump among recorded detector transitions, satellite receipts, locally entered notices and changes in overlapping forecast values. The main map and lanes follow the cursor. The household strip continues to show live states. On mobile or in fullscreen select Evidence to open the overlay and Close review to return space to the map.

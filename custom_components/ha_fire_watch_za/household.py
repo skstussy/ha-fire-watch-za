@@ -98,7 +98,10 @@ def bind(rt, registry):
             det = dict(original)
             eid = det["entity"]
             row = rows[eid]
-            identity = det.get("identity") or row.get("identity")
+            # Options from a legacy install can outlive the original registry entry.
+            # Keep the replacement isolated until a configuration save binds its identity.
+            pending = row.get("replaced") and det.get("identity") != row.get("identity")
+            identity = row.get("identity") if pending else det.get("identity") or row.get("identity")
             if identity:
                 current = registry.async_get_entity_id(*identity[:3])
                 if current:
@@ -107,7 +110,12 @@ def bind(rt, registry):
             new = [obj.domain, obj.platform, obj.unique_id, obj.id, obj.device_id] if obj else None
             if (new and identity and new != identity) or row.get("kind", det["kind"]) != det["kind"]:
                 row = {}
+                pending = True
+            if pending:
                 det.update(targets=[], health={}, room=eid)
+                row["replaced"] = True
+            else:
+                row.pop("replaced", None)
             if new:
                 det["identity"] = new
             det["entity"] = eid

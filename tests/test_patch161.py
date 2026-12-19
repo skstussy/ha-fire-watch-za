@@ -138,3 +138,32 @@ async def test_delivery_and_storage(monkeypatch):
     for order in (targets, targets[::-1]):
         result = await h.deliver(hass, dict(targets=order), "", "")
         assert h.outcome(result) == "Mixed · Service accepted 1, Timed out 1, Unavailable 1"
+
+
+@pytest.mark.parametrize("legacy", [True, False])
+def test_replacement_survives_multiple_reloads(legacy):
+    obj = NS(domain="binary_sensor", platform="demo", unique_id="one", id="id", device_id="d")
+    registry = NS(async_get=lambda _: obj, async_get_entity_id=lambda *_: "same")
+    det = dict(entity="same", room="Original", kind="gas", targets=["mobile_app_fixture"])
+    store = {}
+
+    def load(detector):
+        places = {"k": {"detectors": [detector]}}
+        rt = NS(places=places, household=h.initialise(places, store))
+        h.bind(rt, registry)
+        store.update(rt.household)
+        return rt.places["k"]["detectors"][0]
+
+    old = load(det)
+    if not legacy:
+        det = old
+    store["k"]["same"]["open"] = 100
+    obj.device_id = "replacement"
+    assert not load(det)["targets"]
+    assert "open" not in store["k"]["same"]
+    store["k"]["same"]["open"] = 300
+    for _ in range(3):
+        new = load(det)
+        assert not new["targets"]
+        assert store["k"]["same"]["open"] == 300
+    assert load(dict(new, targets=["mobile_app_new"]))["targets"] == ["mobile_app_new"]
