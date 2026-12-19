@@ -50,6 +50,11 @@ async def async_setup(hass, config):
                     "drill16",
                     "archive15",
                     "backtest14",
+                    "shared17",
+                    "support17",
+                    "preview17",
+                    "mark17",
+                    "exercise17",
                     "compare15",
                     "simulate",
                     "read",
@@ -87,11 +92,24 @@ async def async_setup(hass, config):
             connection.send_error(msg["id"], "not_loaded", "Fire Watch ZA is not loaded")
             return
         action = msg["action"]
-        if action not in ("read", "places"):
+        from . import review17
+
+        if action not in ("read", "places", "shared17"):
             if not connection.user.is_admin:
                 connection.send_error(msg["id"], "unauthorized", "Administrator access required")
                 return
             try:
+                if action == "support17":
+                    connection.send_result(msg["id"], review17.support(rt))
+                    return
+                if action == "exercise17":
+                    connection.send_result(msg["id"], review17.rehearsal())
+                    return
+                if action == "preview17":
+                    connection.send_result(
+                        msg["id"], review17.route_preview(hass, rt.places[msg["place"]])
+                    )
+                    return
                 if action == "drill16":
                     from .household import drill
 
@@ -133,7 +151,9 @@ async def async_setup(hass, config):
                         msg["id"], simulate(rt.places[key], msg["item"], rt.states[key])
                     )
                     return
-                if action in (
+                if action == "mark17":
+                    await review17.mark(rt, msg["place"], msg["item"])
+                elif action in (
                     "area",
                     "remove_area",
                     "note",
@@ -169,6 +189,15 @@ async def async_setup(hass, config):
             if not allowed or (msg.get("place") and msg["place"] not in allowed):
                 connection.send_error(msg["id"], "unauthorized", "Place access required")
                 return
+        if action == "shared17":
+
+            def permitted(eid):
+                return connection.user.is_admin or connection.user.permissions.check_entity(
+                    eid, POLICY_READ
+                )
+
+            connection.send_result(msg["id"], review17.public_counts(rt, allowed, permitted))
+            return
         if action == "places":
             connection.send_result(
                 msg["id"],

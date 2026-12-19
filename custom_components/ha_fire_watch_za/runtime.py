@@ -369,6 +369,8 @@ class Watch:
         self.client.blocked = data.get("blocked", {})
         from .household import initialise
 
+        self.notices17 = {k: data.get("notices17", {}).get(k, []) for k in self.places}
+        self.review17 = {k: data.get("review17", {}).get(k, []) for k in self.places}
         self.household = initialise(self.places, data.get("household", {}))
         self.calendar15 = data.get("calendar15", {})
         self.coverage14 = data.get("coverage14", data.get("coverage", []))[:]
@@ -431,6 +433,8 @@ class Watch:
                 mutes=self.mutes,
                 blocked=self.client.blocked,
                 coverage=self.coverage,
+                notices17=self.notices17,
+                review17=self.review17,
                 household={
                     key: {eid: dict(row, saved=int(time())) for eid, row in rows.items()}
                     for key, rows in self.household.items()
@@ -1250,6 +1254,13 @@ class Watch:
             )
             if self.closed:
                 return
+            from .review17 import sustained
+
+            for key, place in self.places.items():
+                if sustained(self.states[key], place, self.snap[key], t):
+                    events.setdefault(key, {})["sustained_wind"] = (
+                        "Sustained forecast alignment. Smoke exposure remains uncertain."
+                    )
             messages = []
             reminders = []
             for token, action in list(self.actions.items()):
@@ -1958,6 +1969,8 @@ class Watch:
             days=self.days,
             archive=self.history_slice(t, hours, place),
             calendar15=self.calendar15,
+            notices17=self.notices17 if admin else {},
+            reviewed17=self.review17 if admin else {},
             detectors16=self.detector_data() if admin else {},
             sensors15={k: inspector15.readiness(self.hass, p, t) for k, p in self.places.items()}
             if admin

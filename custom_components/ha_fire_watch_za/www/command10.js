@@ -26,8 +26,9 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       if(c===this.connection16)return;
       this.stop16?.();if(!c?.addEventListener)return;
       this.connection16=c;
-      const lost=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.data)this.update16()};
-      const ready=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.data)this.update16();this.read()};
+      const lost=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.config.shared17){this.counts17=null;this.render()}else if(this.data)this.update16()};
+      if(this.config.shared17)this.counts17=null;
+      const ready=()=>{this.connectionEpoch16=(this.connectionEpoch16||0)+1;this.disconnected16=true;if(this.config.shared17){this.counts17=null;this.render()}else if(this.data)this.update16();this.read()};
       c.addEventListener("disconnected",lost);c.addEventListener("ready",ready);
       this.stop16=()=>{c.removeEventListener("disconnected",lost);c.removeEventListener("ready",ready);this.disconnected16=false;this.connection16=null;this.stop16=null}
    }
@@ -173,9 +174,9 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       const t=this.end;
       const lanes=this.alarms16.map(d=>{
         const rows=d.history||[],s=d.breaks?.some(([a,b])=>a<t&&t<b)?"unknown":rows.filter(x=>x[0]<=t).at(-1)?.[1];
-        return `<div class="lane16"><strong>${esc(d.room)} · ${label(d,this.isAf)}</strong><span>${word(s,this.isAf)}</span><div>${rows.filter(x=>Math.abs(t-x[0])<=12*hour).map(([at,status])=>`<button data-do="jump15:${at}" data-state="${esc(status)}" title="${stamp(at)} · ${word(status,this.isAf)}" aria-label="${stamp(at)} · ${word(status,this.isAf)}" style="left:${50+(at-t)/864}%">◆</button>`).join("")}</div></div>`
+        return `<div class="lane16"><strong>${esc(d.room)} · ${label(d,this.isAf)}</strong><span>${word(s,this.isAf)}</span><div>${rows.filter(x=>(!this.original17||x[0]<=t)&&Math.abs(t-x[0])<=12*hour).map(([at,status])=>`<button data-do="jump15:${at}" data-state="${esc(status)}" title="${stamp(at)} · ${word(status,this.isAf)}" aria-label="${stamp(at)} · ${word(status,this.isAf)}" style="left:${50+(at-t)/864}%">◆</button>`).join("")}</div></div>`
       });
-      const later=this.lateRows16(),next=later.length?later.reduce((a,r)=>Math.min(a,r[7]),Infinity):null;
+      const later=this.original17?[]:this.lateRows16(),next=later.length?later.reduce((a,r)=>Math.min(a,r[7]),Infinity):null;
       const gapDay=(this.data.gaps||[]).map(Number).sort((a,b)=>a-b).find(d=>(d+1)*86400>t&&(d+1)*86400<this.data.now);
       let end=gapDay+1;while((this.data.gaps||[]).some(x=>+x===end))end++;
       return `<h3>${this.isAf?"Opname":"Recorded"} · ${stamp(t)}</h3>${lanes.join("")}

@@ -64,7 +64,10 @@
           "room5": "Kamer 5 PM2.5",
           "room6": "Kamer 6 PM2.5",
           "opening": "Buitedeur- of vensterkontak",
-          "hvac": "Ventilasiewaaier of klimaattoestel"
+          "hvac": "Ventilasiewaaier of klimaattoestel",
+          "persist17": "Aaneenlopende windure (0 = af)",
+          "cool17": "Windwagtyd",
+          "reset17": "Minute buite windrigting vir herstel"
         }
       },
       "providers": {
@@ -167,7 +170,10 @@
           "room5": "Kamer 5 PM2.5",
           "room6": "Kamer 6 PM2.5",
           "opening": "Buitedeur- of vensterkontak",
-          "hvac": "Ventilasiewaaier of klimaattoestel"
+          "hvac": "Ventilasiewaaier of klimaattoestel",
+          "persist17": "Aaneenlopende windure (0 = af)",
+          "cool17": "Windwagtyd",
+          "reset17": "Minute buite windrigting vir herstel"
         }
       },
       "providers": {
@@ -1776,6 +1782,15 @@
         "place": {
           "name": "Pleknaam",
           "description": "Laat leeg vir enige plek."
+        },
+        "entity": {
+          "name": "Verklikker"
+        },
+        "room": {
+          "name": "Kamer"
+        },
+        "detector": {
+          "name": "Alarmtipe"
         }
       }
     },
@@ -1786,6 +1801,15 @@
         "place": {
           "name": "Pleknaam",
           "description": "Laat leeg vir enige plek."
+        },
+        "entity": {
+          "name": "Verklikker"
+        },
+        "room": {
+          "name": "Kamer"
+        },
+        "detector": {
+          "name": "Alarmtipe"
         }
       }
     },
@@ -1796,12 +1820,40 @@
         "place": {
           "name": "Pleknaam",
           "description": "Laat leeg vir enige plek."
+        },
+        "entity": {
+          "name": "Verklikker"
+        },
+        "room": {
+          "name": "Kamer"
+        },
+        "detector": {
+          "name": "Alarmtipe"
         }
       }
     },
     "detector_restored": {
       "name": "Verklikkerstatus herstel",
       "description": "Plaaslike verklikkerverandering. Onafhanklik van veldbrandreëls.",
+      "fields": {
+        "place": {
+          "name": "Pleknaam",
+          "description": "Laat leeg vir enige plek."
+        },
+        "entity": {
+          "name": "Verklikker"
+        },
+        "room": {
+          "name": "Kamer"
+        },
+        "detector": {
+          "name": "Alarmtipe"
+        }
+      }
+    },
+    "sustained_wind": {
+      "name": "Volgehoue windrigting",
+      "description": "Stel die ure by die ligging in.",
       "fields": {
         "place": {
           "name": "Pleknaam",

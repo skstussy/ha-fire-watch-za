@@ -179,12 +179,36 @@ async def test_install_reload_remove(tmp_path):
                 hass, TriggerConfig(key=DOMAIN + ".detector_alarm", target=None, options={})
             )
             handle = Mock()
+            filtered = Mock()
+            watcher = WatchTrigger(
+                hass,
+                TriggerConfig(
+                    key=DOMAIN + ".detector_alarm",
+                    target=None,
+                    options={"room": "Test room", "entity": eid, "detector": "smoke"},
+                ),
+            )
+            stop_filter = await watcher.async_attach_runner(filtered)
+            async_dispatcher_send(
+                hass,
+                DOMAIN + "_household",
+                "detector_alarm",
+                "Home",
+                "Fixture",
+                "Test room",
+                "gas",
+                eid,
+            )
+            await hass.async_block_till_done(wait_background_tasks=True)
+            filtered.assert_not_called()
             remove = await signal.async_attach_runner(handle)
             for state in ("on", "unavailable", "on", "off"):
                 hass.states.async_set(eid, state, {"device_class": "smoke"})
                 await hass.async_block_till_done(wait_background_tasks=True)
             handle.assert_called_once()
             assert handle.call_args.args[0]["detector"] == "smoke"
+            filtered.assert_called_once()
+            stop_filter()
             remove()
             assert len(pushed) == count
             assert await entries.async_reload(entry.entry_id)

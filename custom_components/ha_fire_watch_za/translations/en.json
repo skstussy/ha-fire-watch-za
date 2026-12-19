@@ -64,7 +64,10 @@
           "room5": "Room 5 PM2.5",
           "room6": "Room 6 PM2.5",
           "opening": "Exterior door or window contact",
-          "hvac": "Ventilation fan or climate entity"
+          "hvac": "Ventilation fan or climate entity",
+          "persist17": "Consecutive forecast wind hours for trigger (0 = off)",
+          "cool17": "Wind trigger cooldown",
+          "reset17": "Minutes outside alignment to reset wind trigger"
         }
       },
       "providers": {
@@ -167,7 +170,10 @@
           "room5": "Room 5 PM2.5",
           "room6": "Room 6 PM2.5",
           "opening": "Exterior door or window contact",
-          "hvac": "Ventilation fan or climate entity"
+          "hvac": "Ventilation fan or climate entity",
+          "persist17": "Consecutive forecast wind hours for trigger (0 = off)",
+          "cool17": "Wind trigger cooldown",
+          "reset17": "Minutes outside alignment to reset wind trigger"
         }
       },
       "providers": {
@@ -1777,6 +1783,15 @@
         "place": {
           "name": "Location name",
           "description": "Leave blank for any saved location."
+        },
+        "entity": {
+          "name": "Detector entity"
+        },
+        "room": {
+          "name": "Room label"
+        },
+        "detector": {
+          "name": "Alarm type"
         }
       }
     },
@@ -1787,6 +1802,15 @@
         "place": {
           "name": "Location name",
           "description": "Leave blank for any saved location."
+        },
+        "entity": {
+          "name": "Detector entity"
+        },
+        "room": {
+          "name": "Room label"
+        },
+        "detector": {
+          "name": "Alarm type"
         }
       }
     },
@@ -1797,12 +1821,40 @@
         "place": {
           "name": "Location name",
           "description": "Leave blank for any saved location."
+        },
+        "entity": {
+          "name": "Detector entity"
+        },
+        "room": {
+          "name": "Room label"
+        },
+        "detector": {
+          "name": "Alarm type"
         }
       }
     },
     "detector_restored": {
       "name": "Detector state restored",
       "description": "Local detector transition. Independent of wildfire rules.",
+      "fields": {
+        "place": {
+          "name": "Location name",
+          "description": "Leave blank for any saved location."
+        },
+        "entity": {
+          "name": "Detector entity"
+        },
+        "room": {
+          "name": "Room label"
+        },
+        "detector": {
+          "name": "Alarm type"
+        }
+      }
+    },
+    "sustained_wind": {
+      "name": "Sustained forecast wind alignment",
+      "description": "Set consecutive hours in the location settings. An estimate only.",
       "fields": {
         "place": {
           "name": "Location name",

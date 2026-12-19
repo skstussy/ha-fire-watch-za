@@ -75,6 +75,9 @@ def place_schema(hass, p):
         vol.Optional(
             "purifier", description={"suggested_value": p["purifier"]} if p.get("purifier") else {}
         ): selector({"entity": {"filter": [{"domain": "fan"}, {"domain": "switch"}]}}),
+        vol.Required("persist17", default=p.get("persist17", 0)): number(0, 12, "h"),
+        vol.Required("cool17", default=p.get("cool17", 180)): number(0, 1440, "min"),
+        vol.Required("reset17", default=p.get("reset17", 30)): number(5, 180, "min"),
         vol.Required("group_push", default=p.get("group_push", False)): bool,
         vol.Required("pair_radius", default=p.get("pair_radius", 2)): number(1, 10, "km"),
         vol.Required("pair_minutes", default=p.get("pair_minutes", 90)): number(10, 360, "min"),
@@ -256,7 +259,13 @@ class Manage(config_entries.OptionsFlowWithReload):
         self.settings = dict(self.config_entry.options)
         rt = self.config_entry.runtime_data
         self.places = [
-            dict(p, detectors=rt.places[p["id"]].get("detectors", []))
+            dict(
+                p,
+                detectors=[
+                    {k: v for k, v in d.items() if k != "diagnostics"}
+                    for d in rt.places[p["id"]].get("detectors", [])
+                ],
+            )
             if rt and p["id"] in rt.places
             else p
             for p in self.settings.pop("places")

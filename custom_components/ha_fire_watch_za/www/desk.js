@@ -21,7 +21,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
    get forecast(){return this.snap.outlook||[]}
    get selectedWind(){
      const index=this.height6||0,a=this.archived;
-     if(this.past)return a?.[8]?.[index]||(!index?[a?.[1],a?.[2]]:[]);
+     if(this.past)return index?a?.[8]?.[index]||[]:[a?.[1],a?.[2]];
      return this.forecast[this.hour6||0]?.levels?.[index]||(!this.hour6?this.profile[index]:null)||(!index&&!this.hour6?[this.snap.wind,this.snap.direction]:[])
    }
    compass6(){

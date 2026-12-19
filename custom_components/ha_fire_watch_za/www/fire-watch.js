@@ -1,3 +1,4 @@
+import { command11 } from "./command11.js";
 import { command10 } from "./command10.js";
 import { command9 } from "./command9.js";
 import { situationDesk } from "./command8.js";
@@ -248,6 +249,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       if (action === "mute") cmd.revision = context.revision;
       const auth=[this._hass.user?.id,this._hass.user?.is_admin,this.connectionEpoch16];
       const d = {...await shareRead(this._hass,cmd)};
+      if(this.config.shared17)return;
       if(auth[0]!==this._hass.user?.id||auth[1]!==this._hass.user?.is_admin||auth[2]!==this.connectionEpoch16){this.again=true;return}
       if(!this._hass.user?.is_admin)d.detectors16={};
       if(d.tail&&this.data?.revision===d.revision&&cmd.prefix===this.data.rows.length)d.rows=this.data.rows.concat(d.tail);
@@ -269,6 +271,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
         if(this.data?.revision===d.revision&&this.data?.rows?.length===d.rows.length&&this.data.sorted)d.sorted=this.data.sorted;
         else d.sorted=await this.order6(d.rows)
       }
+      if(this.config.shared17)return;
       if(auth[0]!==this._hass.user?.id||auth[1]!==this._hass.user?.is_admin||auth[2]!==this.connectionEpoch16){this.again=true;return}
       this.data = d;
       this.disconnected16=false;
@@ -1294,7 +1297,8 @@ class ObservationBase extends observatoryDesk(StudioBase,{btn,esc,fmt,stamp,tm,p
 class MissionBase extends missionDesk(ObservationBase,{btn,esc,fmt,stamp,tm,polar,title,localize}){}
 class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,title,polar,Atlas}){}
 const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
-class FireWatch extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
+class HouseholdBase extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
+class FireWatch extends command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}){}
 class Editor extends HTMLElement {
   constructor() {
     super();
@@ -1336,7 +1340,8 @@ class Editor extends HTMLElement {
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
     ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"],["influence","Smoke influence"],["investigation","Investigation timeline"],["matrix","Property matrix"],["rooms","Room air quality"],["confidence","Forecast confidence"],["briefing","Fire Watch briefing"]])}
-  ${menu("display14","Command Centre 9",[["command","Command Centre"],["everyday","Everyday"],["situation","Situation Room"]])}
+  <label>Shared screen · anonymous counts only<input type="checkbox" name="shared17" ${c.shared17?"checked":""}></label>
+  ${menu("display14","Command Centre 11",[["command","Command Centre"],["everyday","Everyday"],["situation","Situation Room"]])}
   ${menu("order","First section",[["","Overview"],["map","Map"]])}
   ${menu("mapSize","Map size",[["","Standard"],["large","Large"]])}
   <label>Rotate wall views<input type="checkbox" name="rotate" ${c.rotate?"checked":""}></label>

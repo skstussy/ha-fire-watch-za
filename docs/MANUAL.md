@@ -1,8 +1,46 @@
 # Fire Watch ZA · User manual
 
-**Version 1.6.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 1.7.0** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## Using v1.7.0
+
+Command Centre 11 includes synchronised evidence playback, event navigation, ranked wind windows, station comparisons, an optional sustained wind trigger, per-detector automation filters, room maintenance records, an isolated three-detector rehearsal, reviewed items, a count-only shared screen and a redacted support export.
+
+Update in Marketplace or HACS, restart Home Assistant and refresh the dashboard. New wind triggers start disabled. No new phone recipients are added. Published reports use manually supplied citations. Heat observations and wind forecasts do not confirm fire or smoke exposure.
+
+![Command Centre 11 with fictional data](command11.png)
+
+### History and the map
+
+Select History, then scrub to a time or use Previous and Next in the evidence panel. These stop playback and jump among recorded detector transitions, satellite receipts, locally entered notices and changes in overlapping forecast values. The main map and lanes follow the cursor. The household strip continues to show live states. On mobile or in fullscreen select Evidence to open the overlay and Close review to return space to the map.
+
+**Known then** limits visible heat to points with observation and receipt times at or before the cursor. It hides future lane transitions and later citations. **Later evidence** allows delayed observations to be compared using their actual acquisition and receipt times. The optional cyan overlay highlights later receipts. The panel is a reconstruction from retained data. Older legacy records, unknown intervals, changed filters and bounded history can leave gaps. An archived wind direction is a model estimate at the selected height.
+
+<img src="mobile11.png" width="320" alt="Mobile evidence sheet with fictional alarms"> <img src="wind11.png" width="320" alt="Forecast windows by heat source">
+
+### Smoke and forecast verification
+
+On Smoke, open Ranked wind windows. Choose 6 h or 24 h and select a source. Each diamond represents a surface wind of at least 5 km/h from within 30 degrees of the source bearing. A dot is outside the cone. A question mark excludes missing, calm, conflicting or unsupported evidence. The list favours persistent alignment, available observations, shorter distance and younger detections. Source age is shown separately. Changes compare overlapping wind values with the most recent different saved forecast. The provider does not expose a reliable issue ID here, so identical values are treated as unchanged. Earlier coverage can be partial.
+
+Measured direction comparisons require compatible local wind and direction observations in the target hour. A target hour counts at most once. The first eligible forecast within the previous day is used. Check sample count and gaps before interpreting angular error. PM2.5 comparison uses paired local indoor and outdoor sensors, timestamps and sample ages. Configure them in integration settings. Modelled PM2.5 stays separate.
+
+Under Configure, edit a location to enable consecutive forecast wind hours. Zero disables this trigger. Set a cooldown and the time outside alignment required before rearming. Use the **Sustained forecast wind alignment** visual trigger in an automation. It requires consecutive eligible hours for the same source from the current hour. Missing or conflicting data blocks activation and breaks reset continuity. No direct notification route is created.
+
+### Household and review
+
+Select a detector tile. Group by room to place alarms together while keeping their individual binary states. Select a room button in the maintenance section to open the native HA entity. The startup review lists the initial observation and any unobserved interval. Inspect diagnostics for additional entities and missing units. A blank gas unit has no concentration interpretation. Record test, battery, manufacturing and replacement dates under manual records. The latest 64 records are retained per detector. A recorded test cannot verify hardware readiness.
+
+Filter any of the four native detector triggers by entity, room, alarm type and property. Empty filters match any. **Preview routes** checks configured mobile services without calling them. **Rehearse 3 alarms** runs fictional overlapping alarms, disconnection, restart and a delayed result. Select Return to live to close the report. No actual hardware or production event bus is used for rehearsal.
+
+The evidence inbox separates detector history, satellite heat, published notices and forecasts. Only enter notices from a verified source with a public HTTPS URL, without credentials or private details. A resolution requires an explicit statement from the source. Citations record local entry time and are not independently verified. Review marks leave alarms and incidents unchanged. The latest 64 citations and 128 review marks per property are stored locally. These records and detector details require an administrator.
+
+### Privacy, coverage and support
+
+In the visual card editor, enable **Shared screen** for an aggregate alarm, unresolved, unknown and clear count across permitted mappings. This card requests a separate counts-only payload every minute. It is unsuitable for instant alarm monitoring. Use a dedicated restricted account for a shared device. A display option cannot restrict the account itself.
+
+Seven days of source coverage show successful usable checks over attempts per day for the installation. These counts cannot prove satellite visibility over an individual home. See Sources for detailed archive verification. Review storage and missing days before changing retention in integration settings. Download redacted report explicitly generates a local JSON file containing the release, numeric storage and timing summaries, provider error counts and scheduling flags. No household names, coordinates, entity IDs, service IDs, credentials or raw provider errors are included. No report is uploaded.
 
 ## Using v1.6.1
 

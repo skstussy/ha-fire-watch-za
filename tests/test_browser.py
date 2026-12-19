@@ -1390,3 +1390,38 @@ def test_review9_alarm_privacy_and_archive(browser):
       return !q('.alarm16,.rooms16,.lane16')&&!c.data.detectors16.home
     }""")
     page.close()
+
+
+@pytest.mark.parametrize("width", [320, 740, 1280])
+def test_review9_evidence17(browser, width):
+    page = browser.new_page(viewport=dict(width=width, height=800), reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto(build().as_uri())
+    page.locator(".alarm16").first.wait_for()
+    result = page.evaluate("""async()=>{
+        const c=document.querySelector("fire-watch-za"),act=x=>c.click(x),q=s=>c.root.querySelector(s),checks={};
+        act("tab:1");c.playAt(c.data.now-3600);act("mode17");
+        checks.known=c.visible.every(r=>r[7]<=c.end)&&c.original17;
+        const old=c.end;act("before17");
+        checks.skip=c.end<old&&!!q(".lane16")&&!!q(".alarm16");
+        act("panel17");checks.panel=!!q(".body17 .evidence17");
+        const e=c.end;c.playAt(e+600);
+        checks.same=q(".body17 .kicker17").textContent===q("#lanes16 .kicker17").textContent;
+        act("live");act("tab:8");act("hours17:24");
+        checks.wind=q(".run17").children.length===24;
+        act("tab:12");act("plan17");act("queue17:official");
+        checks.records=!!q("#pub17")&&c.root.querySelectorAll(".device17").length===3&&!!q(".days17");
+        const calls=[];
+        c.data.demo=false;
+        c._hass={connected:true,user:{is_admin:true},states:{},callWS:async m=>{
+          calls.push(m.action);return m.action==="shared17"?{alarms:0,clear:3,unknown:0,unresolved:0}:[{name:"Mock",states:["off","on","off"],events:[]}]
+        }};
+        await c.requestData17("exercise17");checks.fake=q("#output17").textContent.includes("No messages");
+        act("return17");c.setConfig({shared17:true});await Promise.resolve();
+        checks.private=!!q(".wall17")&&!q(".alarm16,.map,.private17")&&!c.data&&calls.join()==="exercise17,shared17";
+        c.hass={...c._hass,connected:false};checks.lost=!q(".bands17");
+        return checks
+    }""")
+    assert not errors and all(result.values()), (errors, result)
+    page.close()

@@ -117,6 +117,17 @@ def bind(rt, registry):
                 kind=det["kind"],
                 room=det["room"],
             )
+            if obj and obj.device_id and hasattr(registry, "entities"):
+                from homeassistant.helpers import entity_registry as er
+
+                peers = er.async_entries_for_device(registry, obj.device_id)
+                det["diagnostics"] = [
+                    x.entity_id
+                    for x in peers
+                    if x.domain == "sensor"
+                    and not x.disabled
+                    and x.entity_id not in det.get("health", {}).values()
+                ][:8]
             updated.append(det)
             resolved[eid] = row
         rt.places[key] = dict(p, detectors=updated)
@@ -209,6 +220,7 @@ def payload(rt):
             )
             attrs.pop("identity", None)
             attrs.pop("configured", None)
+            attrs["diagnostics"] = det.get("diagnostics", [])
             attrs["storage_error"] = getattr(rt, "detector_error", False)
             attrs["reported"] = int(ent.last_reported.timestamp()) if ent else None
             items.append(attrs)
@@ -259,7 +271,16 @@ def attach(hass, entry, rt):
         place = rt.places[key]["name"]
         reason = det["room"] + " · " + det["kind"].replace("_", " ") + " · " + state
         for signal in events:
-            rt.dispatch(hass, DOMAIN + "_household", signal, place, reason, det["room"], det["kind"])
+            rt.dispatch(
+                hass,
+                DOMAIN + "_household",
+                signal,
+                place,
+                reason,
+                det["room"],
+                det["kind"],
+                det["entity"],
+            )
         if "detector_alarm" in events and det.get("targets"):
             row["delivery"] = "Pending"
             entry.async_create_background_task(

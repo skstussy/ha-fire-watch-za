@@ -609,4 +609,48 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 :host(:fullscreen) .strip16 :is(time,svg,.mast16 b){display:none}
 :host(:fullscreen) .strip16 :is(small,b,em){font-size:10px}
 @media(max-height:490px){:host(:fullscreen) .strip16 .alarm16 em{display:inline}}
+
+/* Command Centre 11 · live states and historical evidence */
+.frame .strip16{background:linear-gradient(105deg,#101e2c,#122d3a 65%,#0b1c2a);border-block:1px solid #72bcd52e;scrollbar-width:thin}
+.frame .alarm16{box-shadow:inset 3px 0 var(--accent);transition:background .16s}
+.frame .alarm16:hover{background:#275166}
+.panel17,.wall17,.float17.active17,.demo17{--ink17:#f2f8ff;--quiet17:#b8cfdd;color:var(--ink17);background:radial-gradient(ellipse at 105% -20%,#22607770,transparent 55%),linear-gradient(125deg,#112538,#0b1724 70%);border:1px solid #365066;border-radius:18px;min-width:0;padding:16px;overflow-wrap:anywhere;box-shadow:0 8px 24px #0002}
+.private17{display:grid;gap:14px;min-width:0}
+.panel17 h3,.demo17 h3{font-size:clamp(16px,2.2cqw,21px);margin:6px 0 14px;color:#fff;font-weight:650;line-height:1.25}
+.kicker17{color:#ffba78;font:700 11px/1.5 "Segoe UI",sans-serif;letter-spacing:1.7px;text-transform:uppercase}
+.panel17 :is(p,small,label,summary),.float17 :is(p,small),.wall17 small{color:var(--quiet17);font-size:12px;line-height:1.55}
+.panel17 :is(button,input,select),.float17 button{color:white;background:#203c52;border:1px solid #47677f;padding:7px 10px;min-height:38px;border-radius:10px;max-width:100%;margin:2px;font-size:13px;white-space:normal}
+.panel17 a,.panel17 summary{color:#8ee8f4}
+.panel17 button.primary,.float17 button.primary{background:#ffba78;color:#20202a}
+:is(.panel17,.float17) button:hover{border-color:#ffba78}
+.bands17,.suite17{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,105px),1fr));gap:7px;margin:10px 0}
+.suite17{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.bands17 span,.device17,.item17{border:1px solid #7bacc02e;background:#729fbd12;border-radius:12px;padding:10px;display:block;min-width:0}
+.bands17 b,.bands17 small{display:block;font-variant-numeric:tabular-nums}
+.bands17 b{font-size:17px;line-height:1.5;color:#fff}
+.wall17 .bands17 span:first-child{border-color:#ef865e}
+.device17,.item17,.source17{margin-top:8px}
+.source17{padding:12px 0;border-top:1px solid #789db640}
+.source17 strong,.source17 small{display:block;margin:4px 0}
+.controls17{display:flex;gap:3px;flex-wrap:wrap}
+.controls17 button{flex:1}
+.run17{display:flex;gap:2px;margin:8px 0;flex-wrap:wrap}
+.run17 i{flex:1 1 12px;min-width:9px;text-align:center;padding:5px 0;background:#274257;color:#c4dbea;border-radius:4px;font:600 11px/1.5 "Segoe UI",sans-serif}
+.run17 i[data-v=true]{background:#66dfcb;color:#113039}
+.run17 i[data-v=null]{background:repeating-linear-gradient(-45deg,#374658 0 4px,#253745 4px 8px);color:white}
+.days17 i{flex-basis:27px}
+.float17{position:absolute;right:12px;bottom:48px;max-width:min(360px,calc(100% - 28px));pointer-events:auto;z-index:7}
+.float17.active17{max-height:83%;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 48px #0007}
+.frame .map .float17:not(.active17) button{background:#102233ee;color:#8ce5ee;border-color:#6bb7cd}
+@media(max-width:760px){.frame .map .float17{bottom:102px;right:9px}.frame .map .active17{bottom:8px;left:8px;max-width:none;border-top:3px solid #ffad70}.panel17{padding:11px}.panel17 button{min-height:43px}}
+@media(prefers-reduced-motion:reduce){.frame .alarm16{transition:none}}
+
+.evidence17 .bands17{grid-template-columns:repeat(3,minmax(0,1fr))}
+.evidence17 .bands17 span{padding:7px}
+.evidence17 .bands17 b{font-size:13px}
+.float17.active17{padding:10px}
+.float17 .controls17{position:sticky;bottom:0;background:#0e1d2d}
+.float17 .controls17 button{font-size:12px;padding:5px}
+@container (min-width:1010px){:host(:not(:fullscreen)) .frame .float17{display:none}}
+@media(max-height:490px){.frame .map .float17.active17{max-width:330px;left:auto;max-height:95%;bottom:4px}.float17 .evidence17 p{display:none}}
 `;

@@ -112,6 +112,7 @@ def air(p, s, state, t):
             if j < len(outside) and abs(outside[j][0] - at) <= 300:
                 pairs.append((at, val, outside[j][1], outside[j][0]))
                 j += 1
+        row["sample17"] = list(pairs[-1][1:3]) if pairs else []
         row["paired_at"] = [pairs[-1][0], pairs[-1][3]] if pairs else []
         row["pairs16"] = len(pairs)
         row["trend16"] = None

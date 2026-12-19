@@ -15,18 +15,30 @@ class WatchTrigger(Trigger):
 
     @classmethod
     async def async_validate_config(cls, hass, config):
-        return vol.Schema({vol.Required("options", default=dict): {vol.Optional("place"): str}})(config)
+        return vol.Schema(
+            {
+                vol.Required("options", default=dict): {
+                    vol.Optional(k): str for k in ("place", "room", "detector", "entity")
+                }
+            }
+        )(config)
 
     async def async_attach_runner(self, run_action, did_not_trigger=None):
         @callback
-        def fire(event, place, reason, room=None, detector=None):
+        def fire(event, place, reason, room=None, detector=None, entity=None):
+            options = self._config.options or {}
+            if any(
+                options.get(k) and options[k].casefold() != (v or "").casefold()
+                for k, v in (("room", room), ("detector", detector), ("entity", entity))
+            ):
+                return
             name = (self._config.options or {}).get("place")
             if event == self._config.key.removeprefix(DOMAIN + ".") and (
                 not name or name.casefold() == place.casefold()
             ):
                 values = {"place": place, "reason": reason, "kind": event}
                 if detector:
-                    values.update(room=room, detector=detector)
+                    values.update(room=room, detector=detector, entity=entity)
                 run_action(values, reason)
 
         suffix = "_household" if self._config.key.startswith(DOMAIN + ".detector_") else "_event"
