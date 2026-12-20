@@ -337,6 +337,7 @@ export function command11(Base,{btn,esc,fmt,tm,stamp,direction,polar,styles}){
          const d=stale?null:this.counts17;
          this.root.innerHTML=`<style>${styles}</style><section class="wall17"><div class="kicker17">FIRE WATCH ZA  /  HOUSEHOLD</div>
             ${d&&!Object.values(d).some(Boolean)?"No permitted detectors":d?bands([["Alarm",d.alarms],["Unresolved",d.unresolved],["Unknown",d.unknown],["Clear",d.clear]])+"<small>Last check · "+tm(this.checked17/1000)+" · checks every minute</small>":stale?"Stale · refresh required":"Waiting for verified counts"}</section>`;
+         this.applyAppearance(this.root.querySelector(".wall17"));
          return
       }
       super.render();

@@ -192,6 +192,12 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
   set hass(hass) {
     const changed=this._hass&&hass.connection!==this._hass.connection;
     this._hass = hass;
+    // Theme tokens inherit through the shadow root. Update mode without disturbing replay or inputs.
+    const dark=hass.themes?.darkMode;
+    if(this.lastDarkMode!==dark){
+      this.lastDarkMode=dark;
+      this.applyAppearance(this.root.querySelector(".frame,.wall17"));
+    }
     if(changed&&this.isConnected&&!this.pending){clearTimeout(this.retry);this.read();return}
     if (!this.data && this.isConnected && !this.error) this.read();
   }
@@ -1263,11 +1269,6 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
     if (this.data.rows && this.selected && !this.data.rows.includes(this.selected))
       this.selected = this.data.rows.find((r) => r.slice(0, 4).join() == this.selected.slice(0, 4).join());
     this.compute();
-    const theme =
-      this.config.theme === "light" ||
-      (this.config.theme === "auto" && this._hass?.themes?.darkMode === false)
-        ? "light"
-        : "";
     const last = Math.min(...["N20", "N21", "MODIS"].map((k) => d.health[k]?.ok || 0));
     const notes = [
       this.error,
@@ -1288,7 +1289,7 @@ class FireWatchBase extends views({btn,ico,fmt,stamp,direction,day,tm,esc,title,
       !Object.keys(d.snap).length ? "Waiting for the first provider checks…" : "",
     ].filter(Boolean);
     this.map.resize?.disconnect();
-    this.root.innerHTML = `${cardStyle20(this.root)}<div class="frame ${theme} ${this.overlay?.still||this.config.reduced?"still6":""} ${this.overlay?.vision||this.config.accessible?"vision6":""} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
+    this.root.innerHTML = `${cardStyle20(this.root)}<div class="frame ${this.overlay?.still||this.config.reduced?"still6":""} ${this.overlay?.vision||this.config.accessible?"vision6":""} ${this.widget?"widget":""} ${this.config.mapSize==="large"?"wider":""} ${this.config.order==="map"?"mapfirst":""} layout-${["mobile","wall"].includes(this.layout)?this.layout:"command"} ${this.config.contrast?"contrast":""} ${this.expanded?"wide":""}">
    <header><img src="${this.asset("mark.svg")}" alt=""><div class="grow"><h1>Fire Watch <span>ZA</span></h1><small>${d.demo ? "Fictional sample · " : ""}FIRMS ${last ? tm(last) + " SAST" : "pending"}</small></div>
    ${this.config.widget?(this.drillDown?btn("returnWidget","prev","Back to card","ghost"):btn("tab:0","layers","Open dashboard","ghost")):""}
    ${btn("locale",null,"English / Afrikaans","ghost",this.isAf?"EN":"AF")}<span class="hide-sm">${d.demo ? warn("Demo") : this.offline?warn("Offline") : (failed.length||this.snap.missing_fields?.length) ? warn("Partial data") : ok("Connected")}</span>
@@ -1350,8 +1351,8 @@ class Editor extends HTMLElement {
     const c = this.cfg || {},
       ls = { ...defaults, ...c.layers };
     const menu = (key, name, options) =>
-      `<label>${name}<select name="${key}">${options.map(([k, v]) => `<option value="${esc(k)}" ${String(c[key]) === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
-    this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px}input{width:18px;height:18px}</style>
+      `<label>${name}<select name="${key}">${options.map(([k, v]) => `<option value="${esc(k)}" ${String(c[key]??(key==="theme"?"auto":"")) === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select></label>`;
+    this.root.innerHTML = `<style>label{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:12px 0}select{font:inherit;max-width:65%;padding:8px;color:var(--primary-text-color,inherit);background:var(--card-background-color,Canvas);border:1px solid var(--divider-color,currentColor);border-radius:8px}input{width:18px;height:18px}</style>
   ${menu("place", "Location", [["", "First location"], ...(this.places || []).map((p) => [p.id, p.name])])}
   ${menu("language","Language / Taal",[["","Automatic"],["af","Afrikaans"],["en","English"]])}
     ${menu("widget","Card content",[["","Full dashboard"],["overview","Overview"],["map","Map"],["smoke","Smoke"],["weather","Weather"],["properties","Properties"],["air","Air quality"],["timeline","Timeline"],["status","Status strip"],["compass","Wind compass"],["exposure","Smoke exposure outlook"],["nearest","Nearest detection"],["health","Provider health"],["history","Mini fire history"],["corridor","Wind corridor"],["accuracy","Forecast accuracy"],["comparison","Property comparison"],["evidence","Smoke evidence"],["outlook48","Exposure timeline"],["sources","Aligned observations"],["maintenance","Recovery centre"],["influence","Smoke influence"],["investigation","Investigation timeline"],["matrix","Property matrix"],["rooms","Room air quality"],["confidence","Forecast confidence"],["briefing","Fire Watch briefing"]])}

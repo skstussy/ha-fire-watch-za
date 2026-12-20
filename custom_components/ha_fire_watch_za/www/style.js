@@ -946,4 +946,89 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .air20{container-type:inline-size}
 @container(max-width:910px){.deck20,.split20{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:500px){.hero20{flex-direction:column;text-align:center}.air20 .row20{align-items:flex-start}.readings20{gap:12px}.air20 button{padding:9px}.tag20{letter-spacing:.06em}}
+
+/* Home Assistant appearance. Read the view's inherited tokens, including custom themes.
+   Keep explicit contrast, OLED, imagery and emergency treatments independent. */
+.ha-theme{
+  --ha-surface:var(--ha-card-background,var(--card-background-color,var(--primary-background-color,Canvas)));
+  --ha-action:var(--primary-color,Highlight);
+  --ha-on-action:var(--text-primary-color,HighlightText);
+  --ha-ink:var(--primary-text-color,CanvasText);
+  --ha-subtle:var(--secondary-text-color,color-mix(in srgb,var(--ha-ink) 75%,var(--ha-surface)));
+  --ha-edge:var(--ha-card-border-color,var(--divider-color,color-mix(in srgb,var(--ha-ink) 20%,transparent)));
+  --ha-soft:var(--secondary-background-color,color-mix(in srgb,var(--ha-ink) 7%,var(--ha-surface)));
+  color-scheme:dark
+}
+.ha-theme.light{color-scheme:light}
+.frame.ha-theme:not(.contrast):not(.contrast9):not(.oled13),.wall17.ha-theme{
+  --base:var(--primary-background-color,var(--ha-surface));--panel:var(--ha-surface);--soft:var(--ha-soft);
+  --ink:var(--ha-ink);--dim:var(--ha-subtle);--line:var(--ha-edge);
+  --blue:color-mix(in srgb,var(--ha-action) 62%,var(--ink));
+  --orange:color-mix(in srgb,var(--ha-action) 55%,var(--ink));
+  --green:color-mix(in srgb,var(--success-color,#36a877) 64%,var(--ink));
+  --red:color-mix(in srgb,var(--error-color,#dc4533) 66%,var(--ink));
+  --warm:color-mix(in srgb,var(--warning-color,#f90) 12%,var(--panel));
+  --glow13:var(--green);--ink17:var(--ink);--quiet17:var(--dim);
+  --edge18:var(--line);--base18:var(--panel);--heat18:var(--orange);--mint18:var(--green);
+  --fire19:var(--orange);--sea19:var(--green);--line19:var(--line);--ink19:var(--ink);--muted19:var(--dim);
+  background:var(--base);color:var(--ink);border-color:var(--line);
+  font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,inherit));
+  border-radius:var(--ha-card-border-radius,16px);box-shadow:var(--ha-card-box-shadow,none)
+}
+.frame.ha-theme:not(.contrast,.contrast9,.oled13){
+  & header,& nav,& .strip16,& .horizon18,& .panel18,& .details19,& .fw19,& .device19:not([data-condition=on]),
+  & .panel17,& .demo17,& .float17.active17,& .float17 .controls17,& .rule18,& .overlap19 article,
+  & .hero6,& .status8,& .banner12,& .hero20,& .banner12 .tools9{
+    background:var(--panel);color:var(--ink);border-color:var(--line);
+    --ink17:var(--ink);--quiet17:var(--dim)
+  }
+  & .banner12,& .hero6,& .status8,& .hero20,& .horizon18{
+    background:linear-gradient(120deg,color-mix(in srgb,var(--ha-action) 8%,transparent),transparent 70%),var(--panel)
+  }
+  & .banner12 :is(span,small),& .hero6 :is(p,small,.caps,.ticks),& .status8 :is(p,small),& .metrics18 span,
+  & .panel18 :is(p,small),& .horizon18 small,& .panel17 :is(p,small),& .delta18 span,
+  & .alarm16[data-state=off] :is(small,time){color:var(--dim)}
+  & :is(.banner12,.hero6,.panel17,.panel18,.horizon18,.demo17,.status8) :is(h2,h3),
+  & .bands17 b,& .hero6 strong,& .status8 strong{color:var(--ink)}
+  & .hero6 .windBar6{color:var(--ink)}
+  & .hero6 .status6{color:var(--violet)}
+  & .hero6 .windBar6:is(:hover,.picked){background:var(--soft);border-color:var(--line)}
+  & .tag18,& .visit15 b,& .levels15 small,& .kicker17,& .panel17 :is(a,summary),& .axis15 .next15 .status15{color:var(--orange)}
+  & .mast16:not(.lost16) span,& .levels15 i,& .axis15 .status15{color:var(--green)}
+  & .strip16 .alarm16[data-state=off]{
+    --accent:var(--green);background:color-mix(in srgb,var(--green) 9%,var(--panel));
+    border-color:color-mix(in srgb,var(--green) 28%,var(--line));color:var(--ink)
+  }
+  & .device19[data-condition=on]{color:#fff;--muted19:#ffe8dd}
+  & .device19[data-condition=off]>strong{color:var(--green)}
+  & .device19[data-condition=off]:before{background:var(--green)}
+  & .air20,& .hero20{--receipt20:var(--red);--aqua20:var(--green);--gold20:color-mix(in srgb,var(--warning-color,#ef9e22) 58%,var(--ink))}
+  & .hero20{--dim:var(--ha-subtle);--orange:var(--blue)}
+  & .air20 .keys20 span:nth-child(4){color:var(--red)}
+  & .situation14 [data-do="air20"] svg{color:var(--green)}
+  & .hero20[data-gap=true]{--aqua20:var(--orange)}
+  & .dial20{background:var(--base);border-color:var(--line);box-shadow:inset 0 0 0 5px var(--soft)}
+  & .horizon18 .metrics18 button,& .checks18>div,& .duo18>article,
+  & :is(.panel17,.float17.active17,.panel18,.horizon18,.details19) :is(button,input,select,option),
+  & .banner12 .ghost,& .hero6 button.ghost,& .reasons19 button{
+    color:var(--ink);background:var(--soft);border-color:var(--line)
+  }
+  & nav button.active,& .extra18 button.active,& .horizon18 .metrics18 button[aria-pressed=true],
+  & .panel18 button[aria-pressed=true],& .panel18 button:hover,& .horizon18 button:hover{
+    background:color-mix(in srgb,var(--ha-action) 13%,var(--panel));color:var(--ink);
+    box-shadow:inset 0 -3px var(--ha-action)
+  }
+  & .primary,& .horizon18 .control18 button:first-child,& .panel18 button.primary,
+  & .panel17 button.primary,& .float17 button.primary{
+    background:var(--ha-action);color:var(--ha-on-action);border-color:var(--ha-action)
+  }
+  & .primary:hover{filter:brightness(1.1)}
+  & .panel18 .device19[data-condition=on] :is(small,p){color:#ffe8dd}
+  & .hours18 button[data-level=supported],& .track18 button[data-v="✓"]{background:color-mix(in srgb,var(--green) 14%,var(--panel))}
+  & .hours18 button[data-level=conflict],& .track18 button[data-v="×"]{background:var(--warm);color:var(--red)}
+  & :focus-visible{outline:2px solid var(--ha-action);outline-offset:2px}
+}
+.frame.ha-theme.light.home18.summary18 .lead19 .banner12 .ridge13,.frame.ha-theme.light .summit13 .ridge13{opacity:.23}
+.wall17.ha-theme .bands17 b{color:var(--ink)}
+.wall17.ha-theme .kicker17{color:var(--orange)}
 `;

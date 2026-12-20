@@ -17,7 +17,7 @@ export function consoleViews(Base,{btn,ico,fmt,stamp,direction,esc,tm,polar,day,
    get desk(){return this.data.desks?.[this.place.id]||{}}
    get deckKey(){return this.key+(this.data.demo?"-sample":"")+"-desk"}
    get saved(){try{return JSON.parse(localStorage.getItem(this.deckKey)||"{}")||{}}catch{return {}}}
-   saveLocal(item){try{localStorage.setItem(this.deckKey,JSON.stringify({...this.saved,...item}));this.message="Saved"}catch{this.message="Storage unavailable"}}
+   saveLocal(item){try{if("scheme" in item)item={...item,schemeBase:this.config.theme||"auto"};localStorage.setItem(this.deckKey,JSON.stringify({...this.saved,...item}));this.message="Saved"}catch{this.message="Storage unavailable"}}
    get forecast(){return this.snap.outlook||[]}
    get selectedWind(){
      const index=this.height6||0,a=this.archived;

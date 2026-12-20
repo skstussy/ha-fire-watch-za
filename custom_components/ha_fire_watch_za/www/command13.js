@@ -413,7 +413,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      if(a==="setup19"){const e=this.root.getElementById("setup19");e.open=!e.open;e.scrollIntoView({block:"nearest"});return}
      if(a==="preview19"){
        const out=this.root.getElementById("audio19");if(!out)return;
-       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.0/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
+       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.1/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
        this.sound19=sound;sound.volume=.08;
        sound.onended=()=>{out.textContent=l("Preview finished","Voorskou klaar");this.sound19=null};
        sound.play().then(()=>{out.textContent=l("Local preview","Plaaslike voorskou")}).catch(()=>{out.textContent=l("Preview unavailable","Voorskou onbeskikbaar")});return

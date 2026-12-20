@@ -51,7 +51,7 @@ export function airReview(Base,{esc,tm,stamp,fmt}){
        ${samples.map(([a,v,,wind])=>`<circle cx="${x(a)}" cy="${y(v)}" r="2.8" fill="var(--aqua20)"><title>${tm(a)} · ${num(v)}</title></circle>
        <text x="${x(a)}" y="205" text-anchor="middle" fill="var(--aqua20)">${wind==null?"?":wind?"↑":"·"}</text>`).join("")}
        ${manual.map(m=>`<path d="M${x(m.at)} ${y(m.pm25)}m0 -6 6 6 -6 6 -6 -6z" fill="var(--gold20)"><title>${tm(m.at)} · ${num(m.pm25)}</title></path>`).join("")}
-       ${receipts.map(px=>`<path fill="var(--orange)" d="M${px} 171l5 9h-10z"/>`).join("")}
+       ${receipts.map(px=>`<path fill="var(--receipt20,var(--orange))" d="M${px} 171l5 9h-10z"/>`).join("")}
        </svg></div>
        <p>${samples.length} ${l("reports","verslae")} · ${manual.length} ${l("spot checks","kolmetings")} · ${l("Indoor limit","Binnelimiet")} ${limit} µg/m³ · ↑ ${l("aligned wind","belynde wind")} · ? ${l("unknown","onbekend")}</p>
        ${empty?"<p>"+l("No retained samples in this interval.","Geen metings in dié tydperk nie.")+"</p>":""}

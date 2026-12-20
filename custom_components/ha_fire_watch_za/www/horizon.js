@@ -7,7 +7,19 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
  const labels={hero:"Wind profile",summary:"Live metrics",brief:"Briefing",board:"Map and observations",places:"Property comparison"};
  const conditions={same_pass:"Repeat pixels consolidated",expired_heat:"Original heat no longer eligible",accepted:"Accepted by notify service",failed:"Service failed for one or more devices",quiet:"Delayed by location quiet hours",expired:"No continuing match after quiet hours",snooze:"Location snoozed",cooldown:"Within cooldown",filtered:"Device or event policy excluded",recorded:"Recorded without direct push",selected:"Selected for delivery",pending:"Awaiting service result",matched:"Matched recipient policy",device_hours:"Device quiet hours",disabled:"Device off",cancelled:"Reminder cancelled by current conditions or policy",escalated:"Backup requested",reminder:"Still relevant and unacknowledged"};
  return class extends Base{
-   get scheme7(){return this.saved.scheme||this.config.theme||"auto"}
+   get scheme7(){
+     const card=this.config.theme||"auto";
+     const saved=this.data&&!this.config.shared17?this.saved:{};
+     // A per-browser override belongs to the card appearance it was made against.
+     return saved.scheme&&(!saved.schemeBase||saved.schemeBase===card)?saved.scheme:card
+   }
+   applyAppearance(frame){
+     if(!frame)return;
+     const mode=this.scheme7,auto=mode==="auto";
+     frame.classList.toggle("ha-theme",auto);
+     frame.classList.toggle("night7",mode==="night");
+     frame.classList.toggle("light",mode==="light"||auto&&this._hass?.themes?.darkMode===false)
+   }
    get layout7(){const allowed=Object.keys(labels),stored=this.saved.sections||[];
      return [...new Set([...stored,...allowed])].filter(k=>allowed.includes(k))}
    overview7(){
@@ -250,8 +262,7 @@ export function horizon(Base,{btn,ico,esc,fmt,polar,stamp,tm,title,date,names,lo
    render(){
      super.render();if(!this.data)return;
      const frame=this.root.querySelector(".frame");
-     frame.classList.toggle("night7",this.scheme7==="night");
-     frame.classList.toggle("light",this.scheme7==="light"||this.scheme7==="auto"&&this._hass?.themes?.darkMode===false);
+     this.applyAppearance(frame);
      if(this.widget)return;
      if(this.tab===0&&!this.past){
        const order=this.layout7;

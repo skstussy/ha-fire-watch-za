@@ -1674,3 +1674,51 @@ def test_review9_air20(browser, width, height):
     assert not errors, errors
     assert all(result.values()), [k for k, v in result.items() if not v]
     page.close()
+
+
+@pytest.mark.parametrize("width", [360, 1366])
+def test_review9_ha_appearance(browser, width):
+    """Use the view's actual palette and keep open controls intact across theme changes."""
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    checks = page.evaluate("""()=>{
+        const c=document.querySelector("fire-watch-za"), q=s=>c.root.querySelector(s),
+              css=s=>getComputedStyle(q(s)), ok={}, theme=(k,v)=>c.style.setProperty("--"+k,v);
+        const config=theme=>c.setConfig(theme?{theme}:{}), fits=()=>q(".frame").scrollWidth<=q(".frame").clientWidth+1;
+        const setMode=darkMode=>{c.hass={themes:{darkMode}}};
+        const local=value=>{const select=q("#scheme7");select.value=value;select.dispatchEvent(new Event("change",{bubbles:true}))};
+        const base="rgb(240, 240, 250)",panel="rgb(247, 251, 253)",ink="rgb(33, 41, 44)";
+        const editor=document.createElement("fire-watch-za-editor");editor.setConfig({});
+        ok.editor=editor.shadowRoot.querySelector("[name=theme]").value==="auto";
+        theme("primary-background-color",base);theme("card-background-color",panel);
+        theme("primary-text-color",ink);theme("secondary-text-color","#4a4541");theme("primary-color","#003765");
+        config();setMode(false);
+        ok.light=!!q(".frame.light.ha-theme")&&css(".frame").backgroundColor===base&&css(".frame").color===ink&&fits();
+        ok.inherit=["header",".strip16",".horizon18"].every(sel=>css(sel).backgroundColor===panel)
+             &&css(".horizon18 h2").color===ink&&css(".horizon18 .control18 button").backgroundColor==="rgb(0, 55, 101)";
+        theme("ha-card-background","#dadce0");
+        ok.custom=css("header").backgroundColor==="rgb(218, 220, 224)";
+        c.click("air20");c.click("entry20");const room=q("#room20");room.value="Draft";
+        theme("primary-background-color","#101316");theme("ha-card-background","#242128");
+        theme("primary-text-color","#f5faf6");setMode(true);
+        ok.switch=room===q("#room20")&&room.value==="Draft"&&!q(".light")&&fits()
+            &&css(".frame").backgroundColor==="rgb(16, 19, 22)"&&css(".hero20").color==="rgb(245, 250, 246)";
+        c.click("tab:1");c.playAt(c.data.now-7200);
+        const cursor=c.cursor;setMode(false);ok.replay=!!q(".frame.light")&&c.cursor===cursor&&c.tab===1;
+        c.click("tab:0");local("night");setMode(true);
+        ok.override=!!q(".night7")&&!q(".ha-theme")&&q("#scheme7").value==="night";
+        local("auto");ok.reset=!!q(".ha-theme")&&!q(".night7");
+        config("dark");setMode(false);ok.dark=!q(".light,.ha-theme,.night7");
+        config("light");setMode(true);ok.fixed=!!q(".light")&&!q(".ha-theme");
+        config("auto");c.data.detectors16[c.place.id][0].state="on";c.render();
+        ok.alarm=!!q(".emergency19")&&css('.alarm16[data-state=on]').backgroundImage.includes("gradient");
+        c.setConfig({widget:"map",theme:"auto"});ok.widget=!!q(".frame.ha-theme");
+        c.setConfig({shared17:true,theme:"auto"});ok.private=!!q(".wall17.ha-theme")&&!q(".frame");
+        return ok
+    }""")
+    assert not errors, errors
+    assert all(checks.values()), [key for key, passed in checks.items() if not passed]
+    page.close()

@@ -1,6 +1,12 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 2.0.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 2.0.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Gebruik die Home Assistant-tema
+
+Kies **Appearance → Home Assistant** in die kaartredigeerder. Gaan ook **Customize dashboard → Appearance** op die tuisblad na. Die blaaier onthou dié keuse per ligging. Kies **Home Assistant** daar om die aktiewe tema te volg sonder om die uitleg te herstel.
+
+Die agtergrond, kaarte, teks, skeidslyne en knoppies volg die gekose ligte, donker of pasgemaakte kleure. Die kaartbeelde en aktiewe alarms behou hul eie kleure. Ember Dark, Satellite Night en Daylight bly as vaste opsies beskikbaar.
 
 ## Weergawe 2.0.0
 
