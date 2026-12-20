@@ -4,6 +4,10 @@
 
 [![GitHub release](https://img.shields.io/github/v/release/skstussy/ha-fire-watch-za?color=e17032)](https://github.com/skstussy/ha-fire-watch-za/releases/latest) [![Validation](https://github.com/skstussy/ha-fire-watch-za/actions/workflows/validate.yml/badge.svg)](https://github.com/skstussy/ha-fire-watch-za/actions/workflows/validate.yml) [![Add to HACS](https://img.shields.io/badge/HACS-Custom-41BDF5)](https://my.home-assistant.io/redirect/hacs_repository/?owner=skstussy&repository=ha-fire-watch-za&category=integration)
 
+<p align="center">
+  <strong>☕ Tip Me</strong> · <a href="https://ko-fi.com/skstussy43571">Ko-fi</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU">PayPal</a>
+</p>
+
 Monitor satellite heat detections, compare observations across all nine provinces and see when forecast wind could carry smoke towards a saved location anywhere in mainland South Africa.
 
 **v2.1.0 · Home Assistant Core 2026.12+ · Visual setup · No mandatory API keys · Free for personal use**
@@ -54,6 +58,10 @@ Run `python tools/package.py` for the manual installation ZIP, offline HTML demo
 
 ## Support
 
-All features are free for personal use. [Support on Ko-fi](https://ko-fi.com/skstussy43571) · [Donate with PayPal](https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU)
+All features are free for personal use.
 
 Independent project by [skstussy](https://github.com/skstussy). [MIT licence](LICENSE) for project code. Third-party datasets retain their own terms.
+
+<p align="center">
+  <strong>☕ Tip Me</strong> · <a href="https://ko-fi.com/skstussy43571">Ko-fi</a> · <a href="https://www.paypal.com/donate/?hosted_button_id=G2PU9CH6A53HU">PayPal</a>
+</p>
