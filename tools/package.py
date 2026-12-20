@@ -20,10 +20,11 @@ def package():
                 z.write(path, path.relative_to(ROOT))
         for path in sorted((ROOT / "blueprints").rglob("*.yaml")):
             z.write(path, path.relative_to(ROOT))
-        for name in ["LICENSE", "README.md", ".github/workflows/validate.yml"]:
+        for name in ["LICENSE", "README.md", "CHANGELOG.md", ".github/workflows/validate.yml"]:
             z.write(ROOT / name, name)
     with ZipFile(dest) as z:
         assert z.testzip() is None
+        assert {"CHANGELOG.md", "docs/MANUAL.md", "docs/REFERENCE.md"}.issubset(z.namelist())
         assert "custom_components/ha_fire_watch_za/manifest.json" in z.namelist()
     audio = []
     for name in ("FireWatchZA.wav", "FireWatchZA-Android.wav"):
