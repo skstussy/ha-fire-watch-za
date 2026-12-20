@@ -69,7 +69,11 @@ export function readiness(Base,{esc}){
      node.innerHTML=`<summary>${l("System readiness","Stelselstatus")} · v${esc(this.data.version||"—")} <span>${reviewed?l("Reviewed","Nagegaan"):l("Check after upgrade","Gaan na ná opgradering")}</span> <b class="state202"></b></summary>
        <section>${this.checks202().map(row).join("")}</section>
        <p>${l("Inspect each area. This checklist sends nothing and does not test physical alarms.","Gaan elke area na. Geen boodskappe of fisiese toetse nie.")} ${reviewed?"":button("done202",l("Mark reviewed","Merk as nagegaan"))}</p>`;
-     main.prepend(node);this.refresh202()
+     if(this.tab===0){
+       node.style.order="5";
+       main.append(node)
+     }else main.prepend(node);
+     this.refresh202()
    }
  }
 }
