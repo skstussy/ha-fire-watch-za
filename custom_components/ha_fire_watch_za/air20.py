@@ -5,6 +5,7 @@ from secrets import token_hex
 from statistics import median
 from time import time
 
+from . import air21
 from .const import DAY, DOMAIN
 from .review17 import aligned
 
@@ -54,6 +55,8 @@ def restore(data, p, old, history):
         data.pop("journal", None)
         data.pop("trace", None)
         data.pop("periods", None)
+        data.pop("hours21", None)
+        data.pop("since21", None)
     return data
 
 
@@ -182,6 +185,9 @@ def episode(data, p, s, t, history=True, observations=None):
         match = None
     data["match"] = match
     if history:
+        data.setdefault("since21", stamp)
+        if stamp >= data["settled"]:
+            air21.accumulate(data, stamp, value)
         row = [
             stamp,
             value,
@@ -191,6 +197,9 @@ def episode(data, p, s, t, history=True, observations=None):
             s.get("equipment", {}).get("opening"),
             s.get("local") if s.get("local_time") and abs(stamp - s["local_time"]) <= 300 else None,
             point[:6] if match else None,
+            s.get("local_time")
+            if s.get("local_time") and abs(stamp - s["local_time"]) <= 300
+            else None,
         ]
         data["trace"] = [*[r for r in data.get("trace", []) if 0 <= t - r[0] < DAY][-287:], row]
     if stamp < data["settled"]:
@@ -242,6 +251,7 @@ def evaluate(data, p, s, t, history, days, observations=None):
         return {}
     old = data.get("evaluated")
     results = episode(data, p, s, t, history, observations)
+    air21.trim(data, t, days)
     data["evaluated"] = t
     if not old or not data.get("verified"):
         return {}
@@ -317,4 +327,8 @@ async def change(rt, place, item):
             raise ValueError
         await rt.save()
     rt.dispatch(rt.hass, DOMAIN + "_update")
-    return dict(saved=True, now=now, data={**data, "context": context(rt.hass, place_config, now)})
+    return dict(
+        saved=True,
+        now=now,
+        data={**air21.payload(data, place_config, now), "context": context(rt.hass, place_config, now)},
+    )

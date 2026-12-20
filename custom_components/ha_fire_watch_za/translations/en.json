@@ -247,6 +247,13 @@
           "place": "Location"
         }
       },
+      "discover21": {
+        "title": "Find an air monitor",
+        "description": "Optional. Pick a fresh indoor PM2.5 sensor after checking its display. The next step suggests supported channels on that same HA device. Check each suggestion before saving. Leave blank for manual setup or to keep existing selections. If a Tuya channel is missing, check disabled entities and the Smart Life device.",
+        "data": {
+          "primary": "Indoor PM2.5 to review"
+        }
+      },
       "airmap20": {
         "title": "Air monitor setup",
         "description": "Select existing Home Assistant entities. Use different sensors for inside and outside. Leave unsupported channels empty. Removing an existing selection unmaps it. Review existing alerts first. Enable the new advisory rules separately on Household after checking your display.",

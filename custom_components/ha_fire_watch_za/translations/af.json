@@ -246,6 +246,13 @@
           "place": "Plek"
         }
       },
+      "discover21": {
+        "title": "Vind ’n lugmonitor",
+        "description": "Opsioneel. Kies ’n vars PM2.5-binnesensor ná ’n skermkontrole. Gaan die voorgestelde kanale op dieselfde HA-toestel na voordat jy stoor. Laat leeg vir handmatige opstelling of om bestaande keuses te behou. Kyk vir gedeaktiveerde entiteite en kyk in Smart Life vir ontbrekende kanale.",
+        "data": {
+          "primary": "PM2.5-binnesensor vir hersiening"
+        }
+      },
       "airmap20": {
         "title": "Lugmonitoropstelling",
         "description": "Kies bestaande Home Assistant-entiteite. Gebruik aparte sensors binne en buite. Laat onbeskikbare kanale leeg. As jy ’n keuse uitvee, word die koppeling verwyder. Hersien bestaande waarskuwings. Bevestig die nuwe reëls eers ná ’n skermkontrole in Huishouding.",

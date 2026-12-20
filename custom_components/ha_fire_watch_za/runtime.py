@@ -6,7 +6,7 @@ from hashlib import sha256
 from secrets import token_hex
 from time import monotonic, time
 
-from . import air20, assessment, flows14, inspector15, mission, studio
+from . import air20, air21, assessment, flows14, inspector15, mission, studio
 from . import intelligence14 as intel
 from . import watchdesk as desk
 from .analytics import mapped, power
@@ -377,6 +377,8 @@ class Watch:
             )
             for k, p in self.places.items()
         }
+        for feed in self.air20.values():
+            air21.trim(feed, now, self.days)
         self.samples18 = {
             k: data.get("samples18", {}).get(k, []) if unchanged and self.history else []
             for k in self.places
@@ -2024,7 +2026,10 @@ class Watch:
             calendar15=self.calendar15,
             notices17=self.notices17 if admin else {},
             air20={
-                k: {**v, "context": air20.context(self.hass, self.places[k], t)}
+                k: {
+                    **air21.payload(v, self.places[k], t),
+                    "context": air20.context(self.hass, self.places[k], t),
+                }
                 for k, v in self.air20.items()
                 if not place or k == place
             }

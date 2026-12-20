@@ -171,6 +171,21 @@ async def test_install_reload_remove(tmp_path):
             assert not entry.runtime_data.payload()["air20"]
             assert key in entry.runtime_data.payload(admin=True)["air20"]
             entries.options.async_abort(monitor["flow_id"])
+            hass.states.async_set(
+                "sensor.monitor_test", "7", {"device_class": "pm25", "unit_of_measurement": "µg/m³"}
+            )
+            guide = await entries.options.async_init(entry.entry_id)
+            guide = await entries.options.async_configure(
+                guide["flow_id"], {"next_step_id": "monitor20"}
+            )
+            assert guide["step_id"] == "discover21"
+            mapping = await entries.options.async_configure(
+                guide["flow_id"], {"primary": "sensor.monitor_test"}
+            )
+            assert mapping["step_id"] == "airmap20"
+            assert not entry.runtime_data.places[key].get("indoor_pm")
+            entries.options.async_abort(mapping["flow_id"])
+            hass.states.async_remove("sensor.monitor_test")
             eid = "binary_sensor.fictional_smoke"
             hass.states.async_set(eid, "off", {"device_class": "smoke", "friendly_name": "Test room"})
             flow = await entries.options.async_init(entry.entry_id)

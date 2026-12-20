@@ -20,13 +20,13 @@ export function readiness(Base,{esc}){
    checks202(){
      const l=this.l19.bind(this),a=this.alarms16,p=this.place,d=this.data;
      const issues=a.filter(x=>x.state!=="off"||x.open||x.replaced||x.storage_error);
-     const bad=Object.values(d.health||{}).filter(h=>!h.ok||h.failed||h.valid_by_place&&!(h.valid_by_place[p.id]>d.now));
+     const bad=Object.values(d.health||{}).filter(h=>!h.ok||h.failed||h.error||h.valid_until&&h.valid_until<=d.now||h.valid_by_place&&!(h.valid_by_place[p.id]>d.now));
      const flags=[this.saved.oled13&&"OLED",(this.config.contrast||this.saved.contrast9)&&l("High contrast","Hoë kontras")].filter(Boolean);
      const enabled=p.targets&&p.alerts?.length, phones=a.flatMap(x=>x.phones19||[]);
      const air={absent:l("Not linked","Nie gekoppel"),gap:l("Report gap","Verslaggaping"),flat:l("Unchanged ≥ 1 h · check display","Onveranderd ≥ 1 u · gaan skerm na"),irregular:l("Repeated gaps","Herhaalde gapings"),verified:l("Reporting","Rapporteer"),review:l("Unverified","Onbevestig")};
      return [
        [l("Detectors","Verklikkers"),this.lost16?l("Disconnected","Ontkoppel"):!a.length?l("None mapped","Geen gekoppel"):a.some(x=>x.state==="on")?l("Alarm","Alarm"):a.some(x=>x.open)?l("Unresolved","Onopgelos"):issues.length?l("Check","Gaan na")+" · "+issues.length:a.length+" / "+a.length+" "+l("clear","normaal"),"tab:12",l("Check mappings and latest reports.","Gaan koppelings en verslae na.")],
-       [l("Sources","Bronne"),this.lost16||!Object.keys(d.health||{}).length?l("Unknown","Onbekend"):bad.length||this.snap.failed?.length||this.snap.missing_fields?.length?l("Check coverage","Gaan dekking na"):l("Reporting","Rapporteer"),"tab:4",l("Check validation times and missing feeds.","Gaan tye en ontbrekende bronne na.")],
+       [l("Sources","Bronne"),this.lost16||!Object.keys(d.health||{}).length||!this.snap.evaluated||d.now-this.snap.evaluated>900?l("Unknown","Onbekend"):bad.length||this.snap.failed?.length||this.snap.missing_fields?.length?l("Check coverage","Gaan dekking na"):l("Reporting","Rapporteer"),"tab:4",l("Check validation times and missing feeds.","Gaan tye en ontbrekende bronne na.")],
        [l("Indoor PM2.5","Binne-PM2.5"),this.lost16?"—":air[this.signal202()],"air20",l("Compare the display, units and timing. Stable values can be real.","Vergelyk die skerm, eenhede en tyd. Stabiele waardes kan korrek wees.")],
        [l("Phones","Fone"),d.notification_error||phones.some(x=>!x.online)?l("Review","Hersien"):enabled||phones.length||a.some(x=>x.routes)?l("Configured","Ingestel"):l("Off","Af"),"tab:3",l("Review location and detector routes separately. Delivery untested.","Hersien ligging en verklikkers apart. Aflewering ongetoets.")],
        [l("Appearance","Voorkoms"),flags.length?l("Override","Oorheersing")+" · "+flags.join(" + "):this.scheme7==="auto"?"Home Assistant":l("Fixed","Vas"),"tab:0",l("Review OLED under All details, contrast and the card editor.","Gaan OLED, kontras en die kaartredigeerder na.")]

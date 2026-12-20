@@ -1761,3 +1761,34 @@ def test_review9_readiness202(browser, width):
     }""")
     page.close()
     assert all(checks.values()), checks
+
+
+@pytest.mark.parametrize("width", [320, 390, 768, 1366])
+def test_review9_daily21(browser, width):
+    """Keep live detector precedence, opt-in display and private air review on every layout."""
+    page = browser.new_page(viewport={"width": width, "height": 940}, reduced_motion="reduce")
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    checks = page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za"),q=s=>c.root.querySelector(s),ok={},act=k=>c.click(k),fits=()=>q(".frame").scrollWidth<=q(".frame").clientWidth+1;
+      c.setConfig({theme:"auto"});
+      c.saveLocal({contrast9:true,oled13:true,scheme:"night",keep21:123});c.render();
+      act("theme21");ok.restore=!!q(".ha-theme:not(.oled13,.contrast9)")&&c.saved.keep21===123;
+      act("focus21");
+      ok.everyday=!!q(".daily21 .today21")&&fits()&&!!q(".strip16")&&q(".map").getBoundingClientRect().top<925;
+      act("review21");ok.ready=q(".review202").open&&fits();
+      const report=JSON.stringify(c.snapshot21());
+      ok.private=!["sensor.","latitude","longitude","mobile_app","room","service",c.place.name].some(v=>report.includes(v));
+      act("quick21");ok.quick=!!q(".urgent21")&&fits()&&!!q(".emRows21 article")&&!q(".guide21");
+      const d=c.alarms16[0];d.state="on";d.open=c.data.now;c.update16();
+      ok.alarm=!!q(".emergency19")&&!!q('.emRows21 article[data-active="true"]');
+      d.state="missing";c.update16();ok.gap=q(".emRows21").textContent.includes("Unresolved");
+      act("tab:5");ok.contacts=c.root.textContent.includes("Emergency contacts");
+      act("air20");act("step21:2");
+      ok.guide=q(".guide21").textContent.includes("Compare readings")&&!!q(".findings21")&&fits();
+      act("tab:0");act("focus21");ok.back=!q(".today21")&&!!q(".lead19")&&fits();
+      c.setConfig({shared17:true});ok.hidden=!q(".urgent21,.tools21,.review202,.today21,.guide21");
+      return ok
+    }""")
+    page.close()
+    assert all(checks.values()), [k for k, v in checks.items() if not v]

@@ -213,7 +213,7 @@ export function command12(Base,{btn,esc,tm,stamp,fmt,direction,polar}){
    }
    records17(){
      const rows=this.alarms16;
-     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.2/":"/ha_fire_watch_za/";
+     const downloads=this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.1.0/":"/ha_fire_watch_za/";
      const sound=box("FIRE WATCH ZA  /  6.75 s",this.t18("Emergency sound","Noodklank"),
        `<p>One original tone · optional for new detector alarms. Set it up on each phone before opting in. Downloads are silent.</p>
        <div class="control18"><a download="FireWatchZA.wav" href="${downloads}FireWatchZA.wav">↓ iPhone · Float WAV</a><a download="FireWatchZA-Android.wav" href="${downloads}FireWatchZA-Android.wav">↓ Android · PCM WAV</a></div>

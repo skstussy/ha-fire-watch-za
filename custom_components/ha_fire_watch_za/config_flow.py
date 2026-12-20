@@ -1,6 +1,7 @@
 """One shared installation with individually editable monitoring places."""
 
 import re
+from time import time
 from uuid import uuid4
 
 import probatio as vol
@@ -8,7 +9,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers.selector import selector
 
-from . import air20
+from . import air20, air21
 from .analytics import conflicts
 from .const import ADVANCED, DOMAIN, INTERVALS, NAME, PARTICLES
 from .household import SOUNDS, destinations, sound_routes
@@ -348,7 +349,32 @@ class Manage(config_entries.OptionsFlowWithReload):
         if not user_input and len(self.places) > 1:
             return self.choose("monitor20")
         self.site20 = user_input["place"] if user_input else self.places[0]["id"]
+        self.suggestions21 = {}
+        self.candidates21 = air21.monitor_channels(
+            self.hass, self.hass.states.async_all("sensor"), int(time())
+        )
+        if "indoor_pm" in self.candidates21.values():
+            return await self.async_step_discover21()
         return await self.async_step_airmap20()
+
+    async def async_step_discover21(self, user_input=None):
+        from homeassistant.helpers import entity_registry as er
+
+        p = next(v for v in self.places if v["id"] == self.site20)
+        if user_input is not None:
+            primary = user_input.get("primary")
+            if primary:
+                reg = er.async_get(self.hass)
+                fresh = air21.monitor_channels(
+                    self.hass, self.hass.states.async_all("sensor"), int(time())
+                )
+                devices = {eid: item.device_id for eid in fresh if (item := reg.async_get(eid))}
+                self.suggestions21 = air21.suggestions(primary, fresh, devices, p)
+            return await self.async_step_airmap20()
+        candidates = sorted(k for k, v in self.candidates21.items() if v == "indoor_pm")
+        return self.async_show_form(
+            step_id="discover21", data_schema=vol.Schema({vol.Optional("primary"): choices(candidates)})
+        )
 
     async def async_step_airmap20(self, user_input=None):
         p = next(v for v in self.places if v["id"] == self.site20)
@@ -383,7 +409,7 @@ class Manage(config_entries.OptionsFlowWithReload):
             else:
                 self.places = [updated if v["id"] == p["id"] else v for v in self.places]
                 return self.finish()
-        defaults = user_input if user_input is not None else p
+        defaults = user_input if user_input is not None else {**p, **self.suggestions21}
         fields = {vol.Required("room20", default=defaults.get("room20", "Indoor")): str}
         for k, kind in roles.items():
             match = {"domain": "sensor"}

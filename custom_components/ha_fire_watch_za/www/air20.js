@@ -158,7 +158,7 @@ export function airReview(Base,{esc,tm,stamp,fmt}){
    household(){
      if(!this.airPrivate)return super.household();
      const ui=this.session18;
-     if(!ui.air20)return '<div class="restricted19 airLink20">'+act("air20",this.l19("Air monitor","Lugmonitor")+"  ↗",true)+'</div>'+super.household();
+     if(!ui.air20)return super.household();
      return `<div class="restricted19 air20">${this.intro20()}<div role="status" aria-live="polite" id="feedback20"></div>${ui.input20?this.entry20():""}${ui.setup20?this.setup20():""}${this.chart20()}${this.insights20()}${this.journal20()}${ui.setup20?"":this.setup20()}</div>`
    }
    air(){return this.tab===12&&this.airPrivate&&this.session18.air20?"":super.air()}

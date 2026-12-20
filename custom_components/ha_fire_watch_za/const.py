@@ -1,7 +1,7 @@
 """Fire Watch ZA shared settings."""
 
 DOMAIN = "ha_fire_watch_za"
-VERSION = "2.0.2"
+VERSION = "2.1.0"
 NAME = "Fire Watch ZA"
 DAY = 86400
 SENSORS = {

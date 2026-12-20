@@ -23,12 +23,16 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
        this.alarms16.forEach((d,i)=>{
          const card=this.root.querySelector("#device19-"+i);
          if(!card)return;
-         card.dataset.condition=this.lost16?"gap":d.state;
-         card.querySelector("strong").textContent=this.status19(d);
-         const label=card.querySelector(".last19");
-         if(label)label.textContent=time(d.reported);
-         const stamp=card.querySelector(".changed19");
-         if(stamp)stamp.textContent=time(d.changed)
+         // HA also sends unrelated state changes. Leave unchanged accessibility nodes intact.
+         const condition=this.lost16?"gap":d.state;
+         if(card.dataset.condition!==condition)card.dataset.condition=condition;
+         const write=(selector,value)=>{
+           const node=card.querySelector(selector);
+           if(node&&node.textContent!==value)node.textContent=value
+         };
+         write("strong",this.status19(d));
+         write(".last19",time(d.reported));
+         write(".changed19",time(d.changed))
        })
      }
      const old=el.parentNode.querySelector(".emergency19"),l=this.l19.bind(this);
@@ -413,7 +417,7 @@ export function command13(Base,{btn,esc,tm,stamp,fmt,polar,localize}){
      if(a==="setup19"){const e=this.root.getElementById("setup19");e.open=!e.open;e.scrollIntoView({block:"nearest"});return}
      if(a==="preview19"){
        const out=this.root.getElementById("audio19");if(!out)return;
-       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.2/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
+       this.stopSound19();const sound=new Audio(this.data.demo?"https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.1.0/FireWatchZA-Android.wav":this.asset("FireWatchZA-Android.wav"));
        this.sound19=sound;sound.volume=.08;
        sound.onended=()=>{out.textContent=l("Preview finished","Voorskou klaar");this.sound19=null};
        sound.play().then(()=>{out.textContent=l("Local preview","Plaaslike voorskou")}).catch(()=>{out.textContent=l("Preview unavailable","Voorskou onbeskikbaar")});return

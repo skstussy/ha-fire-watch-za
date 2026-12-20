@@ -1,6 +1,14 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 2.0.2** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 2.1.0** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Daaglikse oorsig
+
+Kies **Meer → Daagliks** vir die windkompas, satelliet-hitte, binnenshuise deeltjies, databronne en kaart. Kies **Gevorderd** vir die volledige paneel. Onder **Meer → Noodoorsig** verskyn die jongste verklikkerverslae en ’n skakel na noodkontakte. Die paneel bel niemand nie.
+
+Kies **Lugmonitor** om ’n beskikbare PM2.5-sensor na te gaan. Bevestig die kamer en elke kanaal voordat jy stoor. Vir Tuya moet die kanale in HA beskikbaar wees. Die verwysing verg minstens 24 waargenome ure oor drie datums. Die persentasie toon intervalle met verslae oor hoogstens ses ure. Gehalte en oorsaak bly onseker. Herhaalde oorvleueling met buitedeeltjies en wind bevestig nie rook nie.
+
+Kies **Herstel Home Assistant-voorkoms** onder Stelselstatus om die plaaslike kleuropsies te herstel. Gaan die anonieme diagnostiese voorskou na voordat jy dit plaaslik stoor.
 
 ## Stelselstatus
 
@@ -69,7 +77,7 @@ Kies Command Centre 8, Everyday of Situation Room in die kaartredigeerder. Die v
 
 Vergelyk binne- en buitemetings en die duur van hoë lesings. History bied ’n tydlyn en vier gekoppelde aansigte met afsonderlike zoem. Hersien privaat besonderhede voordat jy die verslag of JSON aflaai. ’n Waarnemingsgaping bevestig nooit dat ’n brand geblus is nie.
 
-Toets reëls met Backtest en Save in shadow mode in Automation Studio 2.0. Skadumodus stuur geen boodskappe nie. Bestaande waarskuwings bly onafhanklik. Direkte kennisgewings vereis uitdruklike keuses. Sources wys betroubaarheid oor sewe en dertig dae. Laat ekstra skyfspasie toe vir ’n plaaslike kopie van die waarnemings. Twaalf opsionele entiteite is by verstek af. Herbegin Home Assistant ná die opdatering en verfris die paneel. [Volledige instruksies](MANUAL.md#using-v140).
+Toets reëls met Backtest en Save in shadow mode in Automation Studio 2.0. Skadumodus stuur geen boodskappe nie. Bestaande waarskuwings bly onafhanklik. Direkte kennisgewings vereis uitdruklike keuses. Sources wys betroubaarheid oor sewe en dertig dae. Laat ekstra skyfspasie toe vir ’n plaaslike kopie van die waarnemings. Twaalf opsionele entiteite is by verstek af. Herbegin Home Assistant ná die opdatering en verfris die paneel. [Volledige instruksies](REFERENCE.md#using-v140).
 
 ## Nuut in 1.3.1
 
@@ -85,7 +93,7 @@ Herbegin Home Assistant ná die opdatering en herlaai die paneel. Hou die lys to
 - Vergelyk die tyd van waarneming en ontvangs of twee satellietverbygange. Vorige groeperings kan eers ná hierdie opdatering vasgelê word.
 - Toets twee reëls sonder om boodskappe te stuur. Administrateurs kan die laaste besluite nagaan. Twaalf bykomende sensors is opsioneel.
 
-[Sien die volledige Engelse handleiding](MANUAL.md#using-v130).
+[Sien die volledige Engelse handleiding](REFERENCE.md#using-v130).
 
 ## Nuut in 1.2.1
 
@@ -99,7 +107,7 @@ Die gevalverkenner vergelyk tot 64 groepe per geval. Vergelyk slegs dieselfde pl
 
 Die rookpaneel verg vereenselwigbare wind vir dieselfde pixel en verhoogde voorspelde PM2.5 vir albei opeenvolgende ure. Pyle wys wind op drie hoogtes. Geen rookbron of brandverspreiding word bevestig nie. Die binnenshuise vergelyking beheer geen toestel nie.
 
-Die toetssentrum gebruik gestoorde of denkbeeldige lesings sonder aflewering. Bewaar ses konsepte sonder ontvangers. Drie nuwe snellers dek oorvleueling, ’n volgehoue prioriteitsgeval van 15 minute en hoë binnenshuise deeltjies. Ses nuwe sensors is by verstek af. Raadpleeg die stelselgereedheid vir kapasiteit en die volgende poging na ’n onderbreking. [Volledige besonderhede](MANUAL.md#using-v120).
+Die toetssentrum gebruik gestoorde of denkbeeldige lesings sonder aflewering. Bewaar ses konsepte sonder ontvangers. Drie nuwe snellers dek oorvleueling, ’n volgehoue prioriteitsgeval van 15 minute en hoë binnenshuise deeltjies. Ses nuwe sensors is by verstek af. Raadpleeg die stelselgereedheid vir kapasiteit en die volgende poging na ’n onderbreking. [Volledige besonderhede](REFERENCE.md#using-v120).
 
 ## Nuut in 1.1.2
 
@@ -111,7 +119,7 @@ Die volskermkaart vul nou die ruimte bo die tydlyn. Die speelknoppie, spoed en t
 
 ## Nuut in 1.1.0
 
-Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 153 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](MANUAL.md#using-v120).
+Maak ’n rugsteunkopie, werk die integrasie by, herbegin Home Assistant en verfris die paneel. Jou bestaande instellings bly beskikbaar. Die bykomende 25 sensors is aanvanklik afgeskakel. Kies uit 153 snellers, 26 afsonderlike kaarte en [20 outomatiseringsjablone](REFERENCE.md#using-v120).
 
 ### Wind, rook en afspeel
 
@@ -145,7 +153,7 @@ Kies een van tot 20 plekke. Vergelyk die piekstralingskrag, afstand tussen pixel
 
 Merk herhalende hittebronne onder **Aktiwiteit**. Die biblioteek onder **Plekke** gebruik koördinate wat tot twee desimale afgerond is. Meer as een bron kan in dieselfde gebied val. Etikette bly plaaslik bewaar. Hersien die radius en wagtyd voordat jy ’n profiel toepas.
 
-Gee ’n reël ’n naam en kies toestelle en dae. ’n Leë keuse geld elke dag. Maandag 22:00 tot 05:00 sluit Dinsdagoggend in. Toets eers die reël met gestoorde lesings. Die simulasie stuur geen kennisgewings nie. Daar is nou 120 snellers, 20 bykomende opsionele sensors en [12 outomatiseringsjablone](MANUAL.md#using-v100). Stel afsonderlike stilte-ure vir selfstandige outomatiserings in.
+Gee ’n reël ’n naam en kies toestelle en dae. ’n Leë keuse geld elke dag. Maandag 22:00 tot 05:00 sluit Dinsdagoggend in. Toets eers die reël met gestoorde lesings. Die simulasie stuur geen kennisgewings nie. Daar is nou 120 snellers, 20 bykomende opsionele sensors en [12 outomatiseringsjablone](REFERENCE.md#using-v100). Stel afsonderlike stilte-ure vir selfstandige outomatiserings in.
 
 ### Rook en luggehalte
 
@@ -223,7 +231,7 @@ Provinsiale tellings vergelyk satellietpixels oor dae, weke en maande. Volledige
 
 Die radius bly verpligtend. Kies EN of OF vir bykomende wind- en deeltjievoorwaardes. Vereis desgewenst wind en afstand vir dieselfde waarneming. Kies die duur en wagtyd vir elke reël. Simuleer, dupliseer of onderbreek dit. Uurlikse geskiedenis kan kort veranderings mis. Groepering van herhaalde oorgange en herkontrole van oorspronklike hitte ná stil ure is opsioneel.
 
-Daar is 75 visuele snellers en tot elf bykomende sensors. Die herstelsentrum toon reaksietye, publikasie-ouderdom, winddekking, mislukkings en beraamde kapasiteit. Kontroleer eenhede, toestemmings en verbindings voordat jy die indeks herbou. Die ontpersoonlikte aflaai laat koördinate, notas en foonname uit. Sien die [Engelse handleiding](MANUAL.md#using-v080) vir presiese drempels.
+Daar is 75 visuele snellers en tot elf bykomende sensors. Die herstelsentrum toon reaksietye, publikasie-ouderdom, winddekking, mislukkings en beraamde kapasiteit. Kontroleer eenhede, toestemmings en verbindings voordat jy die indeks herbou. Die ontpersoonlikte aflaai laat koördinate, notas en foonname uit. Sien die [Engelse handleiding](REFERENCE.md#changes-since-v080) vir presiese drempels.
 
 ## Nuut in 0.7.1
 
@@ -243,7 +251,7 @@ Kies **Dag 1** of **Dag 2** en dan ’n uur. Die 48 uur begin by die huidige uur
 
 **Simuleer reël** toets die afstand, wind en PM2.5 teen uurlikse geskiedenis sonder om boodskappe te stuur. Kies die herinnering waarop die rugsteuntoestel moet reageer, of skakel dit af. Die besluitgeskiedenis wys waarom boodskappe gestuur, uitgestel of teruggehou is. Diensaanvaarding bewys geen ontvangs nie. Gebruik **Stelseltoets** om stoorplek, sensors en instellings na te gaan, die indeks te herbou of plaaslike voorspellingsvergelykings te herstel.
 
-Die tien nuwe snellers dek ’n vlak menglaag, skerp windverandering, hoër ventilasie, windbelyning op dag twee, groot PM2.5- en windrigtingfoute, volgehoue hoë en herstellende binnenshuise vlakke, kamerverskille en hitte op ’n ongewone uur. Dit is plaaslike aanduidings. Raadpleeg die [Engelse tabel](MANUAL.md#audit-notifications-and-maintain-the-installation) vir presiese drempels.
+Die tien nuwe snellers dek ’n vlak menglaag, skerp windverandering, hoër ventilasie, windbelyning op dag twee, groot PM2.5- en windrigtingfoute, volgehoue hoë en herstellende binnenshuise vlakke, kamerverskille en hitte op ’n ongewone uur. Dit is plaaslike aanduidings. Raadpleeg die [Engelse tabel](REFERENCE.md#audit-notifications-and-maintain-the-installation) vir presiese drempels.
 
 ## Nuut in 0.6.1
 

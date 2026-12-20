@@ -399,6 +399,12 @@ def sample():
                 verified=t - 86400,
                 gap=600,
                 base=8,
+                review21=dict(
+                    baseline=dict(hours=108, days=6, typical=9.5),
+                    coverage=dict(percent=94, count=68, expected=72),
+                    evidence="none",
+                ),
+                ended=[t - 8100, t - 2400, False],
                 n=48,
                 evaluated=t,
                 settled=t - 83000,
@@ -512,6 +518,7 @@ def build():
             "command13.js",
             "air20.js",
             "readiness.js",
+            "daily21.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

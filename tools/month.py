@@ -31,6 +31,9 @@ async def main(days=30):
             cooldown=30,
             threshold=35,
             indoor_pm=f"sensor.indoor{i}",
+            # Hourly ticks exceed the gap limit and restart settling each hour.
+            # Use pre-settled synthetic channels for this sparse, accelerated run.
+            settle20=0,
             detectors=[dict(entity=f"binary_sensor.synthetic{i}", kind="smoke", room="Test")],
             phones=[],
             alerts=[],
@@ -126,6 +129,9 @@ async def main(days=30):
     assert all(len(v) == days * 24 for v in w.archive.values())
     assert all(len(v["samples9"]) <= 577 for v in w.states.values())
     assert all(0 < len(d["trace"]) <= 288 and d["last"] == t for d in w.air20.values())
+    # The seven-day context must remain bounded across outages and restores.
+    assert all(0 < len(d["hours21"]) <= 169 for d in w.air20.values())
+    assert all(d["hours21"][0][0] >= t - 7 * 86400 for d in w.air20.values())
     assert ticks == days * 28 and outages == days * 2
     print(
         f"{ticks} ticks, {ticks * 20} property evaluations, {days - 1} restarts,",
