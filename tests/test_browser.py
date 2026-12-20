@@ -1722,3 +1722,42 @@ def test_review9_ha_appearance(browser, width):
     assert not errors, errors
     assert all(checks.values()), [key for key, passed in checks.items() if not passed]
     page.close()
+
+
+@pytest.mark.parametrize("width", [360, 1280])
+def test_review9_readiness202(browser, width):
+    """Initialisation is bounded and never hides a real alarm or an unresolved episode."""
+    page = browser.new_page(viewport={"width": width, "height": 900}, reduced_motion="reduce")
+    page.goto(build().as_uri(), timeout=90000)
+    page.locator(".horizon18").first.wait_for()
+    checks = page.evaluate("""()=>{
+      const c=document.querySelector("fire-watch-za"),q=s=>c.root.querySelector(s),ok={},t=c.data.now;
+      const d=c.alarms16[0],r=c.feed20;
+      Object.assign(d,{open:null,state:"missing",changed:t,boots18:[[t,"missing"]],history:Array.from({length:128},(_,i)=>[t-128+i,"unknown"])});
+      c.render();
+      ok.boot=q(".strip16").textContent.includes("Initialising")&&c.status19(d).includes("unknown");
+      d.open=t-1;c.update16();ok.open=q(".strip16").textContent.includes("Unresolved")&&!c.starting202(d);
+      d.state="on";c.update16();ok.on=!!q(".emergency19")&&!c.starting202(d);
+      d.open=null;d.state="missing";c.data.now=t+90;c.update16();
+      ok.end=q(".strip16").textContent.includes("Missing")&&!c.starting202(d);
+      c.data.now=t;d.state="off";c.click("tab:12");
+      const count=()=>q("#det16-0").querySelectorAll('[data-do^="jump15:"]').length;
+      ok.bounded=count()===12;
+      c.click("older202:0");ok.older=count()===36;
+      c.place.indoor_pm="synthetic";
+      Object.assign(r,{fresh:true,gap:600,last:t,trace:Array.from({length:13},(_,i)=>[t-3600+i*300,6,t])});
+      ok.flat=c.signal202()==="flat";
+      r.trace=[[t-1800,2,t],[t-900,3,t],[t,3,t]];
+      ok.irregular=c.signal202()==="irregular";
+      r.last=t-601;ok.stale=c.signal202()==="gap";
+      c.saveLocal({oled13:true,contrast9:true});c.render();
+      ok.override=q(".review202 summary").textContent.includes("OLED + High contrast");
+      q(".review202").open=true;
+      ok.fit=q(".frame").scrollWidth<=q(".frame").clientWidth+1;
+      c.click("done202");ok.checked=q(".review202 summary").textContent.includes("Reviewed");
+      c.data.version="future";c.render();ok.again=!!q('[data-do="done202"]');
+      c.setConfig({shared17:true});ok.mask=!q(".review202");
+      return ok
+    }""")
+    page.close()
+    assert all(checks.values()), checks

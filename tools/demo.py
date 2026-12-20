@@ -511,6 +511,7 @@ def build():
             "command12.js",
             "command13.js",
             "air20.js",
+            "readiness.js",
             "fire-watch.js",
         ]
         for line in (WWW / name).read_text(encoding="utf8").splitlines()

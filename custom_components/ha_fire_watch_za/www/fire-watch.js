@@ -1,4 +1,5 @@
 import { command12 } from "./command12.js";
+import { readiness } from "./readiness.js";
 import { airReview } from "./air20.js";
 import { command13 } from "./command13.js";
 import { command11 } from "./command11.js";
@@ -1314,7 +1315,7 @@ class SituationBase extends situationDesk(MissionBase,{btn,esc,fmt,tm,stamp,titl
 const EvidenceBase=command9(SituationBase,{btn,esc,fmt,tm,stamp,title,polar});
 class HouseholdBase extends command10(EvidenceBase,{btn,esc,fmt,tm,stamp,title,polar}){}
 class AirBase extends command13(command12(command11(HouseholdBase,{btn,esc,fmt,tm,stamp,direction,polar,styles}),{btn,esc,fmt,tm,stamp,direction,polar}),{btn,esc,fmt,tm,stamp,polar,localize}){}
-class FireWatch extends airReview(AirBase,{esc,tm,stamp,fmt}){}
+class FireWatch extends readiness(airReview(AirBase,{esc,tm,stamp,fmt}),{esc,stamp}){}
 class Editor extends HTMLElement {
   constructor() {
     super();

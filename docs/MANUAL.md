@@ -1,8 +1,18 @@
 # Fire Watch ZA · User manual
 
-**Version 2.0.1** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
+**Version 2.0.2** · [Overview](../README.md) · [Source checks and limitations](SOURCES.md)
 
 Fire Watch ZA displays observed heat, forecast weather and possible smoke near places you choose. It cannot dispatch help or verify a fire is out. Follow local authorities. Never wait for an alert from this integration before responding to an emergency.
+
+## System readiness
+
+Open **Home → System readiness** on the private dashboard. Check detectors, provider coverage, indoor reporting, phone routes and any appearance override. Each shortcut opens the relevant area. Mark reviewed records the version on this browser for this location. It does not change system status, place calls or test devices.
+
+During startup, Initialising means unknown for up to 90 seconds after an unavailable first observation. An alarm or unresolved episode takes precedence. An unexpected reporting gap remains visible. Detector mapping history loads the latest 12 events first. Use Show older for additional batches.
+
+With private history enabled, at least six consecutive equal PM2.5 readings spanning an hour or two reporting gaps among the last 48 samples prompt a display check. Stable readings can be genuine. The check never changes the sensor value or triggers a notification.
+
+If the readiness row shows OLED, use **Home → All details → OLED** to switch it off. Review High contrast in the card editor and the Home toolbar. Explicit accessibility choices remain available.
 
 ## Following your Home Assistant theme
 
@@ -118,8 +128,8 @@ Version 1.8.1 isolates recipient failures, retains outstanding reminders separat
 Fire Watch ZA includes one original 6.75-second rising and falling tone encoded for both platforms. All detector phone destinations are optional. Nothing plays automatically during setup. With no recipients, phone delivery stays off. A configured household alarm can notify during regional quiet hours. The app cannot verify handset permissions, silence settings or receipt.
 
 1. Choose Household and find Emergency sound. Download the version for your phone. The files are also attached to the release.
-2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.1/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
-3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.1/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
+2. **iPhone** — Import [FireWatchZA.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.2/FireWatchZA.wav) into Home Assistant Companion notification sounds. Keep the filename unchanged. This is a 48 kHz, 32-bit floating-point WAV. Follow the [Companion sounds guide](https://companion.home-assistant.io/docs/notifications/notification-sounds/). Allow critical alerts in iOS. The default critical option works without a custom filename. Both critical options request full volume and can override mute and Focus.
+3. **Android** — Save [FireWatchZA-Android.wav](https://github.com/skstussy/ha-fire-watch-za/releases/download/v2.0.2/FireWatchZA-Android.wav) in Notifications. When the Fire Watch ZA channel exists, select that file as its sound in the phone’s notification settings. Channel creation can require a first notification. Until configured, the channel may use the device default. Alternatively choose the alarm stream, which uses the device alarm settings. The stream does not install the custom tone. See [notification channels](https://companion.home-assistant.io/docs/notifications/notifications-basic/) and [critical notifications](https://companion.home-assistant.io/docs/notifications/critical-notifications/).
 4. In the integration options open detector phone delivery, select a detector and choose recipients. Assign at most one optional sound profile per selected phone. Leave profiles empty to use standard delivery. Remove both the profile and the recipient to disable a phone. Unavailable destinations remain until explicitly removed. Preview routes is silent.
 5. Critical payloads apply only to a new physical detector alarm episode reported through HA. Replays, wind estimates, smoke forecasts, reminders, scans and drills never use the emergency tone. Phone notifications are supplementary. Physical alarms remain essential.
 

@@ -1,6 +1,10 @@
 # Fire Watch ZA · Afrikaanse handleiding
 
-**Weergawe 2.0.1** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+**Weergawe 2.0.2** · [English](MANUAL.md) · [Databronne en lisensies](SOURCES.md)
+
+## Stelselstatus
+
+Kies Tuis → Stelselstatus. Gaan die verklikkers, databronne, PM2.5, fone en voorkoms na. Die hersieningsmerk geld vir dié weergawe en ligging in hierdie blaaier. Inisialisering beteken dat die toestand onbekend is. ’n Bestaande alarm bly sigbaar. Vergelyk onveranderde waardes of herhaalde gapings met die toestel. Kies Wys ouer vir meer geskiedenis.
 
 ## Gebruik die Home Assistant-tema
 

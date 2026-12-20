@@ -20,7 +20,7 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       if(this.data&&!this.data.demo)this.update16()
    }
    connectedCallback(){super.connectedCallback();this.listen16()}
-   disconnectedCallback(){this.stop16?.();super.disconnectedCallback()}
+   disconnectedCallback(){clearTimeout(this.bootTimer202);this.pendingBoot202=null;this.stop16?.();super.disconnectedCallback()}
    listen16(){
       const c=this._hass?.connection;
       if(c===this.connection16)return;
@@ -53,13 +53,21 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
       })
    }
    get lost16(){return !this.data.demo&&(this.disconnected16||this.offline||this._hass?.connected===false||this._hass?.connection?.connected===false)}
+   starting202(d){
+      const boot=d.boots18?.at(-1);
+      return !this.lost16&&!d.open&&gap(d)&&boot&&!["on","off"].includes(boot[1])&&
+        (d.changed||0)<=boot[0]&&this.data.now>=boot[0]&&this.data.now-boot[0]<90&&boot[0]!==this.expired202
+   }
+   display202(d){
+      return this.starting202(d)?(this.isAf?"Inisialisering · onbekend":"Initialising · unknown"):word(d.state,this.isAf)
+   }
    strip16(){
       const af=this.isAf,a=this.alarms16,stale=this.lost16;
       if(!a.length)return "";
       const text=stale?(af?"Ontkoppel":"Disconnected"):this.data.demo?"Demo":af?"Regstreeks":"Live";
       return `<div class="mast16 ${stale?"lost16":""}"><span><i></i>${text}</span><b>${af?"Huishouding":"Household"}</b></div>`+a.map((d,i)=>{
          const key=stale?"stale":d.state;
-         const state=(stale?(af?"Laaste · ":"Last · "):"")+(d.state==="on"?"▲ ":gap(d)?"? ":"✓ ")+word(d.state,af);
+         const state=(stale?(af?"Laaste · ":"Last · "):"")+(d.state==="on"?"▲ ":gap(d)?"? ":"✓ ")+this.display202(d);
          const warning=(gap(d)&&d.open?(af?" · Geen herstel":" · Unresolved"):"")+(d.storage_error?" · Save failed":"");
          const info=label(d,af)+" · "+d.room+" · "+state+warning;
          return `<button class="alarm16" data-state="${esc(key)}" data-do="room16:${i}" aria-label="${esc(info)}">${glyph(d.kind)}<span><small>${esc(d.room)}</small><b>${label(d,af)} <em>${state}${warning}</em></b><time>${when(stale?d.reported:d.changed)}</time></span></button>`
@@ -73,12 +81,20 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
         this.root.querySelector(".strip16")?.replaceChildren();return
       }
       const bar=this.root.querySelector(".strip16");if(!bar)return;
+      const boot=this.alarms16.find(d=>this.starting202(d))?.boots18.at(-1)[0];
+      if(boot!==this.pendingBoot202){
+        clearTimeout(this.bootTimer202);this.pendingBoot202=boot;
+        if(boot)this.bootTimer202=setTimeout(()=>{
+          this.expired202=boot;
+          if(this.isConnected&&this.data)this.update16()
+        },(90+boot-this.data.now)*1000)
+      }
       const html=this.strip16();
       if(html===this.lastStrip16&&bar.firstChild)return;
       this.lastStrip16=html;
       for(const [i,d] of this.alarms16.entries()){
           const value=this.root.querySelector("#det16-"+i+" strong");
-          if(value)value.textContent=this.lost16?"Disconnected · last snapshot":word(d.state,this.isAf)
+          if(value)value.textContent=this.lost16?"Disconnected · last snapshot":this.display202(d)
       }
       const tmp=document.createElement("template");tmp.innerHTML=html;
       if(bar.children.length!==tmp.content.children.length){bar.replaceChildren(tmp.content);return}
@@ -86,6 +102,11 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
         const old=bar.children[i];if(node.isEqualNode(old))return;
         const focus=this.root.activeElement===old;old.replaceWith(node);if(focus)node.focus({preventScroll:true})
       })
+   }
+   history202(d,i){
+      const rows=d.history||[], limit=this.session18.history202?.[i]||12;
+      return rows.slice(-limit).reverse().map(([t,s,name])=>tool("jump15:"+t,stamp(t)+" · "+word(s,this.isAf)+(name?" · "+name:""))).join("")+
+        (rows.length>limit?tool("older202:"+i,(this.isAf?"Wys ouer":"Show older")+" · "+(rows.length-limit)):"")
    }
    rooms16(){
       const af=this.isAf;
@@ -96,13 +117,14 @@ export function command10(Base,{btn,esc,fmt,stamp,tm,polar,title}){
             const s=states[id],name=k.replace("binary_","").replace("problem","fault");
             return esc(name+" · "+(s?.state??"—")+(s?.attributes?.unit_of_measurement||""))
         });
-        return `<article id="det16-${i}" tabindex="-1"><h3>${esc(d.room)} · ${label(d,af)}</h3><strong>${this.lost16?"Disconnected · last snapshot":word(d.state,af)}</strong>
+        return `<article id="det16-${i}" tabindex="-1"><h3>${esc(d.room)} · ${label(d,af)}</h3><strong>${this.lost16?"Disconnected · last snapshot":this.display202(d)}</strong>
          ${d.replaced?"<p>Replacement detected · previous routes held off. Review the mapping in Configure.</p>":""}
          <p>${health.join(" · ")||"No health readings reported"}</p>
          <small>${af?"Laaste verslag":"Last report"} · ${when(d.reported)}<br>${af?"Foonwaarskuwings":"Phone alerts"} · ${d.routes?d.routes+" selected":af?"Af":"Off"} ${esc(d.delivery||"")}</small>
          ${gap(d)&&d.open?"<p>Previous alarm has no reported clear.</p>":""}
          <details><summary>${af?"Besonderhede":"Mapping and history"}</summary>${esc(d.entity)}<p>${when(d.since)} · recording began</p>
-         ${(d.history||[]).slice().reverse().map(([t,s,name])=>tool("jump15:"+t,stamp(t)+" · "+word(s,af)+(name?" · "+name:""))).join("")}</details></article>`
+         ${this.history202(d,i)}
+         </details></article>`
       });
       return box(af?"Huishoudelike verklikkers":"Household detectors","home",`<div class="rooms16">${sensors.join("")}</div>
         <p>${af?"Slegs gerapporteerde alarmstatus. Volg die fisiese alarm.":"Reported alarm states only. Follow the physical alarm. An outage leaves the previous alarm unresolved."}</p>

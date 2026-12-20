@@ -1031,4 +1031,13 @@ textarea,.card input[type=datetime-local],.card input[type=time]{font:inherit;co
 .frame.ha-theme.light.home18.summary18 .lead19 .banner12 .ridge13,.frame.ha-theme.light .summit13 .ridge13{opacity:.23}
 .wall17.ha-theme .bands17 b{color:var(--ink)}
 .wall17.ha-theme .kicker17{color:var(--orange)}
+.review202{order:-4;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 8px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.review202 summary{cursor:pointer;font-weight:650}
+.review202 summary span{color:var(--dim);font-weight:400;margin-inline:8px}
+.review202 summary b{color:var(--orange)}
+.review202 section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));gap:8px;margin-top:12px}
+.review202 section>div{display:grid;align-content:start;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px}
+.review202 small{color:var(--dim);font-size:12px}
+.review202 button{white-space:normal}
+.review202 p{margin:10px 0 0}
 `;
